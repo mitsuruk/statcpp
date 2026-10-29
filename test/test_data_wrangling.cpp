@@ -873,3 +873,45 @@ TEST(DataWranglingNanTest, ClampReturnsNaN) {
     EXPECT_TRUE(std::isnan(statcpp::clamp(5.0, 0.0, kWNaN)));
     EXPECT_DOUBLE_EQ(statcpp::clamp(5.0, 0.0, 1.0), 1.0);
 }
+
+// ============================================================================
+// Binning input validation (v0.5.1)
+// ============================================================================
+
+/**
+ * @brief Tests that bin_equal_width rejects infinite data
+ * @test Verifies an exception, as R's cut() gives; v0.5.0 cast NaN to size_t (undefined behaviour)
+ */
+TEST(BinEqualWidthTest, InfiniteDataThrows) {
+    const double inf = std::numeric_limits<double>::infinity();
+    EXPECT_THROW(statcpp::bin_equal_width({0.0, 1.0, inf}, 3), std::invalid_argument);
+    EXPECT_THROW(statcpp::bin_equal_width({-inf, 0.0, 1.0}, 3), std::invalid_argument);
+}
+
+/**
+ * @brief Tests bin_equal_width when max - min overflows for finite data
+ * @test Verifies the bins of R's cut(c(-1e308, 0, 1e308), 3); v0.5.0 computed inf / inf = NaN
+ */
+TEST(BinEqualWidthTest, OverflowingRange) {
+    auto bins = statcpp::bin_equal_width({-1e308, 0.0, 1e308}, 3);
+    EXPECT_EQ(bins, (std::vector<std::size_t>{0, 1, 2}));
+}
+
+/**
+ * @brief Tests bin_equal_width with a huge number of bins
+ * @test Verifies the maximum goes to the last bin; the position 2^64 used to overflow the cast
+ */
+TEST(BinEqualWidthTest, HugeBinCount) {
+    const std::size_t max_bins = std::numeric_limits<std::size_t>::max();
+    auto bins = statcpp::bin_equal_width({0.0, 1.0}, max_bins);
+    EXPECT_EQ(bins, (std::vector<std::size_t>{0, max_bins - 1}));
+}
+
+/**
+ * @brief Tests bin_equal_freq with a huge number of bins
+ * @test Verifies one value per bin; the ceiling (n + n_bins - 1) / n_bins wrapped to 0 and divided by zero
+ */
+TEST(BinEqualFreqTest, HugeBinCount) {
+    auto bins = statcpp::bin_equal_freq({2.0, 1.0}, std::numeric_limits<std::size_t>::max());
+    EXPECT_EQ(bins, (std::vector<std::size_t>{1, 0}));
+}

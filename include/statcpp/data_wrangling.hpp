@@ -1096,7 +1096,9 @@ std::vector<std::vector<double>> one_hot_encode(const std::vector<T>& data)
  * @param data Data vector
  * @param n_bins Number of bins
  * @return Vector of bin numbers
+ * @throws std::invalid_argument If n_bins is 0
  * @throws std::invalid_argument If the data contain NaN (docs/NAN_POLICY.md)
+ * @throws std::invalid_argument If the data contain +Inf or -Inf, as R's cut() does
  */
 inline std::vector<std::size_t> bin_equal_width(const std::vector<double>& data, std::size_t n_bins)
 {
@@ -1113,19 +1115,34 @@ inline std::vector<std::size_t> bin_equal_width(const std::vector<double>& data,
     double min_val = *std::min_element(data.begin(), data.end());
     double max_val = *std::max_element(data.begin(), data.end());
 
+    // An infinite range has no equal-width bins; R's cut() is an error here too
+    if (!std::isfinite(min_val) || !std::isfinite(max_val)) {
+        throw std::invalid_argument("statcpp::bin_equal_width: data contains infinite values");
+    }
+
     if (min_val == max_val) {
         return std::vector<std::size_t>(data.size(), 0);
     }
 
-    double bin_width = (max_val - min_val) / static_cast<double>(n_bins);
+    const double n_bins_d = static_cast<double>(n_bins);
+    // For finite data max - min can still overflow (e.g. -1e308 and 1e308), which made
+    // (val - min) / width = inf / inf = NaN. Such a range is computed from halved values;
+    // any other range keeps the original formula, so its bin numbers are unchanged.
+    const bool range_overflows = !std::isfinite(max_val - min_val);
+    const double bin_width = range_overflows ? (max_val / 2.0 - min_val / 2.0) / n_bins_d
+                                             : (max_val - min_val) / n_bins_d;
 
     std::vector<std::size_t> result;
     result.reserve(data.size());
 
     for (double val : data) {
-        auto bin = static_cast<std::size_t>((val - min_val) / bin_width);
-        if (bin >= n_bins) {
-            bin = n_bins - 1;
+        const double offset = range_overflows ? (val / 2.0 - min_val / 2.0) : (val - min_val);
+        const double position = offset / bin_width;
+        // Clamp before the cast: with a huge n_bins the position can reach 2^64, which
+        // does not fit in std::size_t (undefined behaviour)
+        std::size_t bin = n_bins - 1;
+        if (position < n_bins_d) {
+            bin = std::min(static_cast<std::size_t>(position), n_bins - 1);
         }
         result.push_back(bin);
     }
@@ -1153,7 +1170,9 @@ inline std::vector<std::size_t> bin_equal_freq(const std::vector<double>& data, 
     detail::require_no_nan(data.begin(), data.end(), "bin_equal_freq");
     auto sorted_idx = argsort(data);
     std::size_t n = data.size();
-    std::size_t bin_size = (n + n_bins - 1) / n_bins;  // Ceiling
+    // Ceiling of n / n_bins, written so that it cannot wrap around: (n + n_bins - 1)
+    // overflowed for a huge n_bins and gave bin_size = 0, then a division by zero
+    std::size_t bin_size = n / n_bins + (n % n_bins != 0 ? 1 : 0);
 
     std::vector<std::size_t> result(n);
 

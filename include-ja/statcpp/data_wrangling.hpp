@@ -1094,6 +1094,8 @@ std::vector<std::vector<double>> one_hot_encode(const std::vector<T>& data)
  * @param n_bins ビン数
  * @return ビン番号のベクトル
  * @throws std::invalid_argument データが NaN を含む場合(docs-ja/NAN_POLICY.md)
+ * @throws std::invalid_argument n_bins が 0 の場合
+ * @throws std::invalid_argument データが +Inf または -Inf を含む場合(R の cut() と同じ)
  */
 inline std::vector<std::size_t> bin_equal_width(const std::vector<double>& data, std::size_t n_bins)
 {
@@ -1110,19 +1112,34 @@ inline std::vector<std::size_t> bin_equal_width(const std::vector<double>& data,
     double min_val = *std::min_element(data.begin(), data.end());
     double max_val = *std::max_element(data.begin(), data.end());
 
+    // 範囲が無限なら等幅ビンは作れない。R の cut() もエラーになる
+    if (!std::isfinite(min_val) || !std::isfinite(max_val)) {
+        throw std::invalid_argument("statcpp::bin_equal_width: data contains infinite values");
+    }
+
     if (min_val == max_val) {
         return std::vector<std::size_t>(data.size(), 0);
     }
 
-    double bin_width = (max_val - min_val) / static_cast<double>(n_bins);
+    const double n_bins_d = static_cast<double>(n_bins);
+    // 有限のデータでも max - min はあふれうる(例: -1e308 と 1e308)。その場合
+    // (val - min) / width = inf / inf = NaN になっていた。そのような範囲は半分にした値で計算し、
+    // それ以外の範囲は元の式のままにするので、ビン番号は変わらない。
+    const bool range_overflows = !std::isfinite(max_val - min_val);
+    const double bin_width = range_overflows ? (max_val / 2.0 - min_val / 2.0) / n_bins_d
+                                             : (max_val - min_val) / n_bins_d;
 
     std::vector<std::size_t> result;
     result.reserve(data.size());
 
     for (double val : data) {
-        auto bin = static_cast<std::size_t>((val - min_val) / bin_width);
-        if (bin >= n_bins) {
-            bin = n_bins - 1;
+        const double offset = range_overflows ? (val / 2.0 - min_val / 2.0) : (val - min_val);
+        const double position = offset / bin_width;
+        // 変換の前に上限で丸める: n_bins が巨大だと位置が 2^64 に達し、std::size_t に
+        // 収まらない(未定義動作)
+        std::size_t bin = n_bins - 1;
+        if (position < n_bins_d) {
+            bin = std::min(static_cast<std::size_t>(position), n_bins - 1);
         }
         result.push_back(bin);
     }
@@ -1150,7 +1167,9 @@ inline std::vector<std::size_t> bin_equal_freq(const std::vector<double>& data, 
     detail::require_no_nan(data.begin(), data.end(), "bin_equal_freq");
     auto sorted_idx = argsort(data);
     std::size_t n = data.size();
-    std::size_t bin_size = (n + n_bins - 1) / n_bins;  // 切り上げ
+    // n / n_bins の切り上げ。桁あふれしない形で書く: (n + n_bins - 1) は n_bins が巨大なとき
+    // あふれて bin_size = 0 となり、0 除算になっていた
+    std::size_t bin_size = n / n_bins + (n % n_bins != 0 ? 1 : 0);
 
     std::vector<std::size_t> result(n);
 
