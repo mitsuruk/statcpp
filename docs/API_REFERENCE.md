@@ -860,6 +860,11 @@ try {
 }
 ```
 
+Since v0.5.1, inputs that do not fit together are also rejected with `std::invalid_argument`
+instead of being read out of bounds: matrices whose rows differ in length, X whose number
+of columns does not match a fitted model, column or node indices outside the data, and
+integer results that do not fit in their return type ("result is too large to represent").
+
 ### Missing Values (NaN)
 
 Since v0.5.0, every function handles NaN, which statcpp uses for a missing value, the

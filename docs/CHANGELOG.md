@@ -4,7 +4,58 @@ This document records the change history of the statcpp library.
 
 This project follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.5.1] - 2026-10-29
+
+Security fixes. Inputs that read memory out of bounds, invoked undefined behaviour or
+never returned now throw `std::invalid_argument` or return the correct value. Each case
+was reproduced with AddressSanitizer / UndefinedBehaviorSanitizer before the fix.
+**No public signature changes, and results for valid input are unchanged.**
+
+### Fixed
+
+- **Out-of-bounds reads on matrices whose rows differ in length**: `compute_vif()`,
+  `correlation_matrix_determinant()`, `multicollinearity_score()`, `ridge_regression()`,
+  `lasso_regression()`, `elastic_net_regression()` (and so `cv_ridge()` / `cv_lasso()`),
+  `generate_lambda_grid()`, `correlation_matrix_pairwise()` and
+  `compute_residual_diagnostics()` read a short row past its end. They now throw.
+- **Out-of-bounds reads on inconsistent arguments**: `compute_glm_residuals()` and
+  `overdispersion_test()` read past `model.coefficients` when X had more columns than the
+  model, or the model had no coefficients. `compute_residual_diagnostics()` and
+  `generate_lambda_grid()` read `X[0]` of an empty matrix; `generate_lambda_grid()` also
+  read past `y` when X and y differed in size. `impute_conditional_mean()` used column
+  indices outside the data, `cut_dendrogram()` used node indices from the dendrogram
+  unchecked, `interpolate_at()` (public) accepted an empty range and p outside [0, 1], and
+  the post-hoc tests (`tukey_hsd()`, `bonferroni_posthoc()`, `dunnett_posthoc()`,
+  `scheffe_posthoc()`) trusted the vector sizes of `one_way_anova_result`. All now throw.
+- **Undefined behaviour converting a double to an integer**: `sample_size_for_moe_mean()`,
+  `sample_size_for_moe_proportion()`, `sample_size_t_test_one_sample()`,
+  `sample_size_t_test_two_sample()`, `sample_size_prop_test()`, `poisson_quantile()` and
+  `nbinom_quantile()` converted results beyond the integer type (for example 9.6e23 for a
+  margin of error of 1e-12) or Inf. They now throw "result is too large to represent", and
+  an infinite `sigma`, `lambda` or `r` is rejected. `poisson_quantile(p, Inf)` returned 0.
+- **`bin_equal_width()`**: Infinite data was converted to a bin number through NaN; it now
+  throws, as R's `cut()` does. Finite data whose range overflows (for example -1e308 and
+  1e308) is now binned correctly, as R's `cut()` bins it, and a huge `n_bins` no longer
+  overflows the conversion.
+- **`bin_equal_freq()`**: A huge `n_bins` wrapped the bin size to 0 and divided by zero.
+- **Signed overflow in the discrete uniform distribution**: `discrete_uniform_pmf()`,
+  `discrete_uniform_cdf()` and `discrete_uniform_quantile()` computed b - a + 1 in
+  `std::int64_t`, which overflowed for ranges wider than INT64_MAX. They now return the
+  correct result (the quantile to double precision above 2^53).
+- **Infinite loop in `beta_rand()`**: With extremely small shapes (such as 1e-300) both
+  gamma variates underflow to 0 and the re-draw loop never ended. The ratio is now
+  computed from their logs, giving 0 or 1 with probabilities near alpha / (alpha + beta)
+  as R's `rbeta()` does. The random sequence changes only in this case.
+- **`examples/example_power_analysis.cpp`**: The table divided by a baseline that was still
+  0 for its first rows and converted the infinite result to `int`.
+
+### Added
+
+- **`nan_utils.hpp`**: `detail::checked_unsigned_cast()` and `detail::require_param_finite()`,
+  internal helpers used by the fixes above.
+- **Unit tests**: a v0.5.1 validation section in the tests of each affected module. Run
+  against the v0.5.0 headers under the sanitizers, every one fails or hangs. 999 unit
+  tests plus 187 R verification tests, 1186 in total.
 
 ### Documentation
 
@@ -13,6 +64,18 @@ This project follows [Semantic Versioning](https://semver.org/).
   formula in `lgamma_impl()`, which takes the log of a negative number on those intervals,
   and `tgamma()` being computed as exp(`lgamma()`). The behaviour is unchanged; the note
   was added to the Doxygen comments and to [API_REFERENCE.md](API_REFERENCE.md).
+- The Doxygen comments of the fixed functions (in both the English and the Japanese
+  headers) state the new exceptions with `@throws`.
+- [NAN_POLICY.md](NAN_POLICY.md) section 8 lists `bin_equal_width()` as a second exception
+  to treating ±Inf as an ordinary value.
+
+### Upgrade notes
+
+- **Source compatibility**: no public function was added, removed or renamed, and no
+  signature changed.
+- **Result compatibility**: only inputs that previously read out of bounds, invoked
+  undefined behaviour or hung are affected. Every new exception is a
+  `std::invalid_argument`, so code that already catches it needs no change.
 
 ## [0.5.0] - 2026-10-07
 
@@ -130,33 +193,65 @@ below.
 
 ### Fixed
 
-- **`nonparametric_tests.hpp` — `lilliefors_test()` / `ks_test_normal()`**: The p-value now uses the Dallal & Wilkinson (1986) analytic approximation. The previous `p = 2·exp(-2·d_adj²)` tail formula was applied over the whole range and disagreed with `nortest::lillie.test` everywhere: for a near-normal sample it returned 0.0295 where R returns 0.729, **falsely rejecting normality at α = 0.05**. The new form reproduces R exactly for p ≤ 0.05 (723 of 723 samples) and produced no disagreement in the reject/accept decision at α = 0.05 or 0.01 over 2,400 samples. Above p = 0.10 the approximation is outside its published range and only indicates consistency with normality. The D statistic is unchanged.
-- **`special_functions.hpp` — `norm_cdf()`**: Evaluated as `0.5·erfc(-x/√2)` instead of `0.5·(1 + erf(x/√2))`. The old form cancelled catastrophically in the left tail: it was already 40% wrong at x = -8.25 and returned exactly zero from x = -8.327, where the true value is still far inside the representable range. The new form agrees with R to 1.9e-13 relative down to x = -37.5, and also improves the centre from 2.2e-14 to 1.7e-15. `normal_cdf()` and `lognormal_cdf()` inherit the fix.
-- **`parametric_tests.hpp`, `nonparametric_tests.hpp`, `glm.hpp`, `power_analysis.hpp` — upper-tail p-values**: Nineteen sites that formed a p-value as `1 - norm_cdf(z)` now use `norm_sf(z)`. The old form returned exactly zero for `|z| ≥ 8.30`. A Poisson regression intercept p-value went from 0 to 1.2688719e-117 against R's 1.2688719e-117. Affects `z_test()`, `z_test_proportion()`, `z_test_proportion_two_sample()`, `mann_whitney_u_test()`, `wilcoxon_signed_rank_test()`, GLM Wald p-values and the power functions.
+- **`nonparametric_tests.hpp` — `lilliefors_test()` / `ks_test_normal()`**: The p-value now uses the Dallal & Wilkinson
+  (1986) analytic approximation. The previous `p = 2·exp(-2·d_adj²)` tail formula was applied over the whole range and
+  disagreed with `nortest::lillie.test` everywhere: for a near-normal sample it returned 0.0295 where R returns 0.729,
+  **falsely rejecting normality at α = 0.05**. The new form reproduces R exactly for p ≤ 0.05 (723 of 723 samples) and
+  produced no disagreement in the reject/accept decision at α = 0.05 or 0.01 over 2,400 samples. Above p = 0.10 the
+  approximation is outside its published range and only indicates consistency with normality. The D statistic is
+  unchanged.
+- **`special_functions.hpp` — `norm_cdf()`**: Evaluated as `0.5·erfc(-x/√2)` instead of `0.5·(1 + erf(x/√2))`. The old
+  form cancelled catastrophically in the left tail: it was already 40% wrong at x = -8.25 and returned exactly zero from
+  x = -8.327, where the true value is still far inside the representable range. The new form agrees with R to 1.9e-13
+  relative down to x = -37.5, and also improves the centre from 2.2e-14 to 1.7e-15. `normal_cdf()` and `lognormal_cdf()`
+  inherit the fix.
+- **`parametric_tests.hpp`, `nonparametric_tests.hpp`, `glm.hpp`, `power_analysis.hpp` — upper-tail p-values**: Nineteen
+  sites that formed a p-value as `1 - norm_cdf(z)` now use `norm_sf(z)`. The old form returned exactly zero for
+  `|z| ≥ 8.30`. A Poisson regression intercept p-value went from 0 to 1.2688719e-117 against R's 1.2688719e-117. Affects
+  `z_test()`, `z_test_proportion()`, `z_test_proportion_two_sample()`, `mann_whitney_u_test()`,
+  `wilcoxon_signed_rank_test()`, GLM Wald p-values and the power functions.
 
 ### Added
 
-- **`special_functions.hpp` — `norm_sf()`**: Standard normal survival function `P(Z > x)`, evaluated through `erfc`. Use it instead of `1 - norm_cdf(x)` whenever an upper tail probability is needed.
-- **`model_selection.hpp` — `cross_validate_linear()` / `cv_ridge()` / `cv_lasso()`**: Added a trailing `bool shuffle = true` parameter, forwarded to `create_cv_folds()`. Passing `false` produces contiguous, deterministic folds, making cross-validation reproducible. The default preserves 0.3.0 behaviour.
+- **`special_functions.hpp` — `norm_sf()`**: Standard normal survival function `P(Z > x)`, evaluated through `erfc`. Use
+  it instead of `1 - norm_cdf(x)` whenever an upper tail probability is needed.
+- **`model_selection.hpp` — `cross_validate_linear()` / `cv_ridge()` / `cv_lasso()`**: Added a trailing
+  `bool shuffle = true` parameter, forwarded to `create_cv_folds()`. Passing `false` produces contiguous, deterministic
+  folds, making cross-validation reproducible. The default preserves 0.3.0 behaviour.
 
 ### Changed
 
-- **`testWithR/`**: The standalone `verify_vs_r` program (167 hand-transcribed reference values covering 57 functions) has been removed and replaced by a Google Test suite whose reference values are generated from R. It covers **all 321 R-comparable public functions** in 164 tests, comparing 48,598 values. R runs as a separate process at generation time and is not linked, so statcpp and the test binary remain MIT licensed.
-- **`testWithR/VERIFIED_FUNCTIONS.md`, `testWithR/NON_VERIFIABLE_FUNCTIONS.md`**: Replaced by `R_VERIFICATION_INVENTORY.ja.md` (full classification of all public functions) and `VERIFICATION_CHECKLIST.ja.md` (per-function progress).
+- **`testWithR/`**: The standalone `verify_vs_r` program (167 hand-transcribed reference values covering 57 functions)
+  has been removed and replaced by a Google Test suite whose reference values are generated from R. It covers **all 321
+  R-comparable public functions** in 164 tests, comparing 48,598 values. R runs as a separate process at generation time
+  and is not linked, so statcpp and the test binary remain MIT licensed.
+- **`testWithR/VERIFIED_FUNCTIONS.md`, `testWithR/NON_VERIFIABLE_FUNCTIONS.md`**: Replaced by
+  `R_VERIFICATION_INVENTORY.ja.md` (full classification of all public functions) and `VERIFICATION_CHECKLIST.ja.md`
+  (per-function progress).
 
 ### Documentation
 
-- Corrected the public function count in `README.md`, `README.ja.md` and both `API_REFERENCE.md` files: 386 unique names, 538 including overloads. The previous figure of 524 did not match the code at any commit, including the one that introduced it.
+- Corrected the public function count in `README.md`, `README.ja.md` and both `API_REFERENCE.md` files: 386 unique
+  names, 538 including overloads. The previous figure of 524 did not match the code at any commit, including the one
+  that introduced it.
 - Corrected the test count from 793 to 857 unit tests plus 164 verification tests.
-- Added `norm_sf` to both API references, and documented `betainc_impl` / `lgamma_impl` as implementation helpers that are not part of the intended public interface.
+- Added `norm_sf` to both API references, and documented `betainc_impl` / `lgamma_impl` as implementation helpers that
+  are not part of the intended public interface.
 - Removed an incorrect reference to a Cauchy distribution, which the library does not provide (English API reference only).
-- Rewrote `testWithR/METHODOLOGY.md`, which now records 22 measured definition differences against R, including the quantile type, `mad()` versus mean absolute deviation, `fivenum()` versus type 7 quantiles, weighted variance semantics, and the intercept handling of `odds_ratios()`.
+- Rewrote `testWithR/METHODOLOGY.md`, which now records 22 measured definition differences against R, including the
+  quantile type, `mad()` versus mean absolute deviation, `fivenum()` versus type 7 quantiles, weighted variance
+  semantics, and the intercept handling of `odds_ratios()`.
 
 ### Upgrade notes
 
-- **Source compatibility**: nothing was removed or renamed. All 302 `statcpp::` symbols referenced by the known downstream projects still exist.
-- **Result compatibility**: `lilliefors_test()` changes its conclusion for a large fraction of inputs. Over 3,000 random samples the reject/accept decision flipped for 61.6% at α = 0.05, and in every case the 0.3.0 result was a false rejection. Golden files and cross-validation tolerances that pinned the old p-value need regenerating.
-- Everything else changes only in the far tail, where 0.3.0 returned exactly zero. `power_t_test_one_sample()`, `power_t_test_two_sample()` and `power_prop_test()` change by at most 2e-15, and the five `sample_size_*` functions returned identical integers across 3,653 checked cases.
+- **Source compatibility**: nothing was removed or renamed. All 302 `statcpp::` symbols referenced by the known
+  downstream projects still exist.
+- **Result compatibility**: `lilliefors_test()` changes its conclusion for a large fraction of inputs. Over 3,000 random
+  samples the reject/accept decision flipped for 61.6% at α = 0.05, and in every case the 0.3.0 result was a false
+  rejection. Golden files and cross-validation tolerances that pinned the old p-value need regenerating.
+- Everything else changes only in the far tail, where 0.3.0 returned exactly zero. `power_t_test_one_sample()`,
+  `power_t_test_two_sample()` and `power_prop_test()` change by at most 2e-15, and the five `sample_size_*` functions
+  returned identical integers across 3,653 checked cases.
 
 ## [0.3.0] - 2026-07-09
 
@@ -165,36 +260,60 @@ public signatures are unchanged, but several functions now return corrected valu
 
 ### Fixed
 
-- **`linear_regression.hpp` — `compute_residual_diagnostics()`**: Cook's distance denominator corrected from `(1-h)` to `(1-h)²` in the English header (the Japanese header was already correct in 0.2.0; this resolves an `include/` vs `include-ja/` drift). High-leverage points were under-reported by up to ~6x.
-- **`discrete_distributions.hpp` — `poisson_quantile()` / `geometric_quantile()` / `nbinom_quantile()`**: Added `prob == 1.0` guard. Previously cast `+inf` to `uint64` (undefined behavior); now returns `std::numeric_limits<uint64_t>::max()` for these infinite-support distributions.
-- **`continuous_distributions.hpp` — `beta_rand()`**: Re-draw when both gamma variates underflow to 0 (extremely small shapes, e.g. α=β=0.001), which previously produced silent NaN.
-- **`data_wrangling.hpp` — `rolling_mean()` / `rolling_sum()`**: A NaN now contaminates only the windows that actually contain it. The incremental sum previously stayed NaN for all subsequent windows. Now consistent with `rolling_std/min/max`.
-- **`glm.hpp` — `glm_fit()` coefficient SE**: Apply the dispersion φ to the coefficient covariance (`φ·(XᵀWX)⁻¹`). φ is fixed at 1 for binomial/poisson and estimated by the Pearson statistic / residual df for gaussian/gamma (as in R's `summary.glm`). Gaussian SEs now match OLS; z-statistics and p-values follow.
-- **`glm.hpp` — Poisson null log-likelihood**: Added the missing `-lgamma(y+1)` term so McFadden's pseudo-R² is consistent between the null and fitted models.
-- **`glm.hpp` — gamma log-likelihood**: Corrected to the exact gamma(shape=ν, mean=μ) density `ν·log(ν/μ) − logΓ(ν) + (ν−1)·log(y) − ν·y/μ` (previously missing the `ν·log ν` term and using a `2ν−2` coefficient on `log y`). Affects gamma AIC/BIC.
-- **`nonparametric_tests.hpp` — `kruskal_wallis_test()`**: All-tied input previously divided by a zero tie-correction factor, giving `-inf`/NaN. Now returns H=0, p=1.
-- **`nonparametric_tests.hpp` — `shapiro_wilk_test()`**: For W ≥ 1 (maximally normal, e.g. perfectly equispaced data) the p-value was ~0.001 (strongly rejecting normality); it is now ~1.
+- **`linear_regression.hpp` — `compute_residual_diagnostics()`**: Cook's distance denominator corrected from `(1-h)` to
+  `(1-h)²` in the English header (the Japanese header was already correct in 0.2.0; this resolves an `include/` vs
+  `include-ja/` drift). High-leverage points were under-reported by up to ~6x.
+- **`discrete_distributions.hpp` — `poisson_quantile()` / `geometric_quantile()` / `nbinom_quantile()`**: Added
+  `prob == 1.0` guard. Previously cast `+inf` to `uint64` (undefined behavior); now returns
+  `std::numeric_limits<uint64_t>::max()` for these infinite-support distributions.
+- **`continuous_distributions.hpp` — `beta_rand()`**: Re-draw when both gamma variates underflow to 0 (extremely small
+  shapes, e.g. α=β=0.001), which previously produced silent NaN.
+- **`data_wrangling.hpp` — `rolling_mean()` / `rolling_sum()`**: A NaN now contaminates only the windows that actually
+  contain it. The incremental sum previously stayed NaN for all subsequent windows. Now consistent with
+  `rolling_std/min/max`.
+- **`glm.hpp` — `glm_fit()` coefficient SE**: Apply the dispersion φ to the coefficient covariance (`φ·(XᵀWX)⁻¹`). φ is
+  fixed at 1 for binomial/poisson and estimated by the Pearson statistic / residual df for gaussian/gamma (as in R's
+  `summary.glm`). Gaussian SEs now match OLS; z-statistics and p-values follow.
+- **`glm.hpp` — Poisson null log-likelihood**: Added the missing `-lgamma(y+1)` term so McFadden's pseudo-R² is
+  consistent between the null and fitted models.
+- **`glm.hpp` — gamma log-likelihood**: Corrected to the exact gamma(shape=ν, mean=μ) density
+  `ν·log(ν/μ) − logΓ(ν) + (ν−1)·log(y) − ν·y/μ` (previously missing the `ν·log ν` term and using a `2ν−2` coefficient on
+  `log y`). Affects gamma AIC/BIC.
+- **`nonparametric_tests.hpp` — `kruskal_wallis_test()`**: All-tied input previously divided by a zero tie-correction
+  factor, giving `-inf`/NaN. Now returns H=0, p=1.
+- **`nonparametric_tests.hpp` — `shapiro_wilk_test()`**: For W ≥ 1 (maximally normal, e.g. perfectly equispaced data)
+  the p-value was ~0.001 (strongly rejecting normality); it is now ~1.
 
 ## [0.2.0] - 2026-03-13
 
 ### Added
 
-- **`nonparametric_tests.hpp` — `mann_whitney_u_test()`**: Added `bool correct = true` parameter for continuity correction (matches R's `wilcox.test` default).
-- **`basic_statistics.hpp`, `dispersion_spread.hpp`, `order_statistics.hpp`**: Added new weight API overloads with explicit `WeightIterator` parameters. Old 3-argument overloads marked `[[deprecated]]`.
+- **`nonparametric_tests.hpp` — `mann_whitney_u_test()`**: Added `bool correct = true` parameter for continuity
+  correction (matches R's `wilcox.test` default).
+- **`basic_statistics.hpp`, `dispersion_spread.hpp`, `order_statistics.hpp`**: Added new weight API overloads with
+  explicit `WeightIterator` parameters. Old 3-argument overloads marked `[[deprecated]]`.
 - **`basic_statistics.hpp`, `order_statistics.hpp`**: Added `static_assert` for random access iterator requirement.
-- **`dispersion_spread.hpp` — `weighted_variance()` / `weighted_stddev()`**: Added new overloads accepting separate weight iterators with reliability weights semantics.
+- **`dispersion_spread.hpp` — `weighted_variance()` / `weighted_stddev()`**: Added new overloads accepting separate
+  weight iterators with reliability weights semantics.
 
 ### Fixed
 
 - **`robust.hpp` — `biweight_midvariance()`**: Fixed denominator weight function from `(1-u²)²` to `(1-u²)`.
-- **`order_statistics.hpp` — `weighted_median()` / `weighted_percentile()`**: Skip zero-weight elements when cumulative weight reaches the boundary, finding the next positive-weight element.
-- **`special_functions.hpp` — `erf()` / `erfc()`**: Replaced custom approximation (Abramowitz & Stegun, ~1.5e-7 precision) with `std::erf()` / `std::erfc()`.
-- **`discrete_distributions.hpp` — `discrete_uniform_quantile()`**: Changed calculation from `floor(p * range)` to `ceil(p * range - 1)`.
-- **`linear_regression.hpp` — `cook_distance()`**: Fixed denominator from `(1-h)` to `(1-h)²` (both simple and multiple regression).
+- **`order_statistics.hpp` — `weighted_median()` / `weighted_percentile()`**: Skip zero-weight elements when cumulative
+  weight reaches the boundary, finding the next positive-weight element.
+- **`special_functions.hpp` — `erf()` / `erfc()`**: Replaced custom approximation (Abramowitz & Stegun, ~1.5e-7
+  precision) with `std::erf()` / `std::erfc()`.
+- **`discrete_distributions.hpp` — `discrete_uniform_quantile()`**: Changed calculation from `floor(p * range)` to
+  `ceil(p * range - 1)`.
+- **`linear_regression.hpp` — `cook_distance()`**: Fixed denominator from `(1-h)` to `(1-h)²` (both simple and multiple
+  regression).
 - **`glm.hpp` — `glm_fit()`**: Preserved original `y_mean` before clipping for binomial/poisson null deviance calculation.
-- **`clustering.hpp` — `kmeans()`**: Added fallback for `total_dist=0` in K-means++ initialization. Added farthest-point reinitialization for empty clusters.
-- **`power_analysis.hpp` — `power_prop_test()`**: Rewrote to 2-stage method: `se_null` for rejection boundary, `se_alt` for power.
-- **`data_wrangling.hpp` — `rank_transform()`**: Handle NaN values by assigning NaN ranks and computing ranks only for non-NaN elements.
+- **`clustering.hpp` — `kmeans()`**: Added fallback for `total_dist=0` in K-means++ initialization. Added farthest-point
+  reinitialization for empty clusters.
+- **`power_analysis.hpp` — `power_prop_test()`**: Rewrote to 2-stage method: `se_null` for rejection boundary, `se_alt`
+  for power.
+- **`data_wrangling.hpp` — `rank_transform()`**: Handle NaN values by assigning NaN ranks and computing ranks only for
+  non-NaN elements.
 - **`basic_statistics.hpp` — `weighted_harmonic_mean()`**: Unified near-zero detection with `harmonic_mean`.
 - **`continuous_distributions.hpp` — `beta_pdf()` / `gamma_pdf()`**: Fixed boundary value handling.
 - **`missing_data.hpp`**: Added `m >= 2` validation and row-length consistency checks.
@@ -205,11 +324,15 @@ public signatures are unchanged, but several functions now return corrected valu
 
 ### Changed
 
-- **`nonparametric_tests.hpp` — `ks_test_normal()`**: Renamed to `lilliefors_test()`. Old name retained as `[[deprecated]]` alias.
-- **`missing_data.hpp` — `test_mcar_simple()`**: Softened naming from "Little's MCAR test" to "Simple MCAR test (mean-difference based)".
-- **`dispersion_spread.hpp` — `weighted_variance()`**: Documented as "reliability weights" (previously undocumented weight semantics).
+- **`nonparametric_tests.hpp` — `ks_test_normal()`**: Renamed to `lilliefors_test()`. Old name retained as
+  `[[deprecated]]` alias.
+- **`missing_data.hpp` — `test_mcar_simple()`**: Softened naming from "Little's MCAR test" to "Simple MCAR test
+  (mean-difference based)".
+- **`dispersion_spread.hpp` — `weighted_variance()`**: Documented as "reliability weights" (previously undocumented
+  weight semantics).
 - **Header guards**: Unified all headers to `#pragma once`.
-- **`model_selection.hpp`**: Extracted `detail::standardize_features()` and `detail::rescale_coefficients()` helpers to reduce code duplication.
+- **`model_selection.hpp`**: Extracted `detail::standardize_features()` and `detail::rescale_coefficients()` helpers to
+  reduce code duplication.
 - **`estimation.hpp` — `ci_mean_diff_pooled()`**: Simplified to delegate to `ci_mean_diff()` (identical logic).
 
 ### Tests

@@ -164,7 +164,10 @@ expects sorted input, on unsorted data and filled with the wrong median (for
 
 - The handling of ±Inf (kept as ordinary values). The one exception is
   `moving_average`, whose running sum turned Inf - Inf into NaN and made every
-  later window NaN; v0.5.0 computes it per window, as R's `stats::filter` does.
+  later window NaN; v0.5.0 computes it per window, as R's `stats::filter` does. The
+  second exception is `bin_equal_width`: data containing ±Inf has no finite range and
+  used to be converted to a bin number through NaN (undefined behaviour); since v0.5.1
+  it throws `std::invalid_argument`, as R's `cut()` errors.
 - The handling of finite but invalid parameters (unchanged, as stated in section 5).
 - Distinguishing kinds of NaN (signaling or quiet, sign, payload).
 

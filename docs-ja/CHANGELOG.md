@@ -4,13 +4,61 @@ statcpp ライブラリの変更履歴を記録します.
 
 このプロジェクトは [Semantic Versioning](https://semver.org/) に従います.
 
-## [Unreleased]
+## [0.5.1] - 2026-10-29
+
+セキュリティ修正. メモリを範囲外まで読む, 未定義動作になる, 終わらない入力は, `std::invalid_argument` を送出するか
+正しい値を返すようになった. 各ケースは修正前に AddressSanitizer / UndefinedBehaviorSanitizer で再現を確認した.
+**公開シグネチャの変更はなく, 正当な入力に対する結果も変わらない.**
+
+### Fixed (修正)
+
+- **行の長さが不揃いな行列での範囲外読み取り**: `compute_vif()`, `correlation_matrix_determinant()`,
+  `multicollinearity_score()`, `ridge_regression()`, `lasso_regression()`, `elastic_net_regression()`
+  (したがって `cv_ridge()` / `cv_lasso()` も), `generate_lambda_grid()`, `correlation_matrix_pairwise()`,
+  `compute_residual_diagnostics()` が短い行の末尾を越えて読んでいた. 例外を送出するようにした.
+- **引数の不整合による範囲外読み取り**: `compute_glm_residuals()` と `overdispersion_test()` は, X の列がモデルより多い
+  場合や係数のないモデルで `model.coefficients` の末尾を越えて読んでいた. `compute_residual_diagnostics()` と
+  `generate_lambda_grid()` は空行列の `X[0]` を読み, `generate_lambda_grid()` は X と y のサイズが異なると `y` の
+  末尾も越えて読んでいた. `impute_conditional_mean()` はデータに無い列番号を, `cut_dendrogram()` はデンドログラムの
+  ノード番号を検査せずに使い, 公開関数 `interpolate_at()` は空の範囲と [0, 1] 外の p を受け付け, 事後検定
+  (`tukey_hsd()`, `bonferroni_posthoc()`, `dunnett_posthoc()`, `scheffe_posthoc()`)は `one_way_anova_result` の
+  ベクトルサイズを信用していた. いずれも例外を送出するようにした.
+- **double から整数への変換の未定義動作**: `sample_size_for_moe_mean()`, `sample_size_for_moe_proportion()`,
+  `sample_size_t_test_one_sample()`, `sample_size_t_test_two_sample()`, `sample_size_prop_test()`,
+  `poisson_quantile()`, `nbinom_quantile()` が整数型を超える結果(例: 誤差幅 1e-12 で 9.6e23)や Inf を変換していた.
+  "result is too large to represent" を送出し, 無限大の `sigma`, `lambda`, `r` を拒否するようにした.
+  `poisson_quantile(p, Inf)` は 0 を返していた.
+- **`bin_equal_width()`**: 無限大を含むデータを NaN 経由でビン番号に変換していた. R の `cut()` と同じく例外を送出する.
+  範囲があふれる有限のデータ(例: -1e308 と 1e308)は R の `cut()` と同じく正しくビン分けし, 巨大な `n_bins` でも
+  変換があふれないようにした.
+- **`bin_equal_freq()`**: 巨大な `n_bins` でビンサイズが一周して 0 になり, 0 除算していた.
+- **離散一様分布の符号付きオーバーフロー**: `discrete_uniform_pmf()`, `discrete_uniform_cdf()`,
+  `discrete_uniform_quantile()` が b - a + 1 を `std::int64_t` で計算しており, INT64_MAX より広い範囲であふれていた.
+  正しい結果を返すようにした(分位点は 2^53 を超える範囲では double の精度).
+- **`beta_rand()` の無限ループ**: 極端に小さい形状パラメータ(1e-300 など)では両方のガンマ変量が 0 にアンダーフローし,
+  再抽選のループが終わらなかった. 対数から比を求め, R の `rbeta()` と同じく alpha / (alpha + beta) に近い確率で 0 か 1 を
+  返すようにした. 乱数列が変わるのはこの場合だけ.
+- **`examples/example_power_analysis.cpp`**: 表の先頭の行で, まだ 0 のベースラインで割り, 無限大の結果を `int` に変換していた.
+
+### Added (追加)
+
+- **`nan_utils.hpp`**: 上記の修正で使う内部ヘルパ `detail::checked_unsigned_cast()` と `detail::require_param_finite()`.
+- **単体テスト**: 影響を受ける各モジュールのテストに v0.5.1 の入力検証の節を追加. v0.5.0 のヘッダに対して
+  サニタイザ付きで実行すると, すべて失敗するか終わらない. 単体テスト 999 件と R 検証テスト 187 件, 計 1186 件.
 
 ### Documentation (ドキュメント)
 
+- 修正した関数の Doxygen コメント(英語版と日本語版のヘッダ)に, 新たな例外を `@throws` で明記.
+- [NAN_POLICY.md](NAN_POLICY.md) 第 8 節に, ±Inf を通常の値として扱う方針の2つめの例外として `bin_equal_width()` を追記.
 - **`lgamma()` / `tgamma()`**: Γ(x) < 0 となる負の非整数 x((-1, 0), (-3, -2), ...)で, どちらも NaN を返すことを明記.
   原因は, `lgamma_impl()` の反射公式がこの区間で負の数の対数を取ることと, `tgamma()` を exp(`lgamma()`) で
   計算していること. 動作は変更していない. Doxygen コメントと [API_REFERENCE.md](API_REFERENCE.md) に注記した.
+
+### アップグレード時の注意
+
+- **ソース互換性**: 公開関数の追加, 削除, 改名はなく, シグネチャも変わらない.
+- **結果の互換性**: 影響するのは, これまで範囲外を読む, 未定義動作になる, 終わらない入力だけ. 新たな例外はすべて
+  `std::invalid_argument` なので, すでにこれを捕捉しているコードは変更不要.
 
 ## [0.5.0] - 2026-10-07
 
@@ -101,19 +149,31 @@ R と異なる値を返し(多くは黙って誤った値), 22 関数が未定�
 
 ### Fixed (修正)
 
-- **`nonparametric_tests.hpp` — `lilliefors_test()` / `ks_test_normal()`**: p 値を Dallal & Wilkinson (1986) の解析的近似に是正. 従来の `p = 2·exp(-2·d_adj²)` は裾用の式を全域に適用しており, `nortest::lillie.test` と全域で乖離していた. 正規に近い標本で R が 0.729 を返すところ 0.0295 を返し, **α = 0.05 で正規性を誤って棄却**していた. 新しい式は p ≤ 0.05 の範囲で R と完全一致(723/723 標本)し, 2,400 標本において α = 0.05 / 0.01 の棄却判定の不一致は 0 件. p > 0.10 は公表された適用範囲外であり, 正規性と矛盾しないことを示すのみ. D 統計量は不変.
-- **`special_functions.hpp` — `norm_cdf()`**: `0.5·(1 + erf(x/√2))` から `0.5·erfc(-x/√2)` に変更. 従来の形は左裾で桁落ちし, x = -8.25 で既に 40% ずれ, x = -8.327 以降は厳密に 0 を返していた(真の値はまだ十分表現可能な範囲にある). 新しい形は x = -37.5 まで R と相対誤差 1.9e-13 で一致し, 中央域も 2.2e-14 から 1.7e-15 に改善. `normal_cdf()` と `lognormal_cdf()` も同時に是正される.
-- **`parametric_tests.hpp`, `nonparametric_tests.hpp`, `glm.hpp`, `power_analysis.hpp` — 上側 p 値**: p 値を `1 - norm_cdf(z)` の形で求めていた 19 箇所を `norm_sf(z)` に変更. 従来は `|z| ≥ 8.30` で厳密に 0 を返していた. ポアソン回帰の切片 p 値は 0 から 1.2688719e-117 になり, R の 1.2688719e-117 と一致. `z_test()`, `z_test_proportion()`, `z_test_proportion_two_sample()`, `mann_whitney_u_test()`, `wilcoxon_signed_rank_test()`, GLM の Wald p 値, 検出力関数が対象.
+- **`nonparametric_tests.hpp` — `lilliefors_test()` / `ks_test_normal()`**: p 値を Dallal & Wilkinson (1986) の解析的近似に是正.
+  従来の `p = 2·exp(-2·d_adj²)` は裾用の式を全域に適用しており, `nortest::lillie.test` と全域で乖離していた. 正規に近い標本で R が 0.729 を返すところ 0.0295 を返し,
+  **α = 0.05 で正規性を誤って棄却**していた. 新しい式は p ≤ 0.05 の範囲で R と完全一致(723/723 標本)し, 2,400 標本において α = 0.05 / 0.01 の棄却判定の不一致は 0 件.
+  p > 0.10 は公表された適用範囲外であり, 正規性と矛盾しないことを示すのみ. D 統計量は不変.
+- **`special_functions.hpp` — `norm_cdf()`**: `0.5·(1 + erf(x/√2))` から `0.5·erfc(-x/√2)` に変更. 従来の形は左裾で桁落ちし, x = -8.25
+  で既に 40% ずれ, x = -8.327 以降は厳密に 0 を返していた(真の値はまだ十分表現可能な範囲にある). 新しい形は x = -37.5 まで R と相対誤差 1.9e-13 で一致し, 中央域も 2.2e-14 から
+  1.7e-15 に改善. `normal_cdf()` と `lognormal_cdf()` も同時に是正される.
+- **`parametric_tests.hpp`, `nonparametric_tests.hpp`, `glm.hpp`, `power_analysis.hpp` — 上側 p 値**: p 値を
+  `1 - norm_cdf(z)` の形で求めていた 19 箇所を `norm_sf(z)` に変更. 従来は `|z| ≥ 8.30` で厳密に 0 を返していた. ポアソン回帰の切片 p 値は 0 から 1.2688719e-117
+  になり, R の 1.2688719e-117 と一致. `z_test()`, `z_test_proportion()`, `z_test_proportion_two_sample()`,
+  `mann_whitney_u_test()`, `wilcoxon_signed_rank_test()`, GLM の Wald p 値, 検出力関数が対象.
 
 ### Added (追加)
 
 - **`special_functions.hpp` — `norm_sf()`**: 標準正規分布の上側確率 `P(Z > x)` を `erfc` 経由で計算. 上側確率が必要な場面では `1 - norm_cdf(x)` ではなく本関数を使用すること.
-- **`model_selection.hpp` — `cross_validate_linear()` / `cv_ridge()` / `cv_lasso()`**: 末尾に `bool shuffle = true` を追加し `create_cv_folds()` へ委譲. `false` を渡すと連続ブロックの決定的な fold となり, 交差検証が再現可能になる. 既定値は 0.3.0 と同じ挙動.
+- **`model_selection.hpp` — `cross_validate_linear()` / `cv_ridge()` / `cv_lasso()`**: 末尾に `bool shuffle = true` を追加し
+  `create_cv_folds()` へ委譲. `false` を渡すと連続ブロックの決定的な fold となり, 交差検証が再現可能になる. 既定値は 0.3.0 と同じ挙動.
 
 ### Changed (変更)
 
-- **`testWithR/`**: 単独プログラム `verify_vs_r`(57 関数を対象に 167 個の期待値を手作業で転記)を廃止し, 期待値を R から生成する Google Test 群に置き換え. **R と照合可能な公開関数 321 個すべて**を 164 テストで網羅し, 48,598 個の数値を突き合わせる. R は生成時に別プロセスとして実行するだけでリンクしないため, statcpp とテストバイナリは MIT ライセンスのまま.
-- **`testWithR/VERIFIED_FUNCTIONS.md`, `testWithR/NON_VERIFIABLE_FUNCTIONS.md`**: `R_VERIFICATION_INVENTORY.ja.md`(全公開関数の分類)と `VERIFICATION_CHECKLIST.ja.md`(関数単位の進捗)に置き換え.
+- **`testWithR/`**: 単独プログラム `verify_vs_r`(57 関数を対象に 167 個の期待値を手作業で転記)を廃止し, 期待値を R から生成する Google Test 群に置き換え. **R
+  と照合可能な公開関数 321 個すべて**を 164 テストで網羅し, 48,598 個の数値を突き合わせる. R は生成時に別プロセスとして実行するだけでリンクしないため, statcpp とテストバイナリは MIT
+  ライセンスのまま.
+- **`testWithR/VERIFIED_FUNCTIONS.md`, `testWithR/NON_VERIFIABLE_FUNCTIONS.md`**:
+  `R_VERIFICATION_INVENTORY.ja.md`(全公開関数の分類)と `VERIFICATION_CHECKLIST.ja.md`(関数単位の進捗)に置き換え.
 
 ### Documentation (ドキュメント)
 
@@ -121,13 +181,15 @@ R と異なる値を返し(多くは黙って誤った値), 22 関数が未定�
 - テスト数を 793 から, 単体テスト 857 件 + 照合テスト 164 件に是正.
 - 両 API リファレンスに `norm_sf` を追加し, `betainc_impl` / `lgamma_impl` を公開インターフェースとして意図されていない実装補助関数として明記.
 - 実装されていない Cauchy 分布への言及を削除(英語版 API リファレンスのみ).
-- `testWithR/METHODOLOGY.md` を全面改訂. 分位数の type, `mad()` と平均絶対偏差の別物問題, `fivenum()` と type 7 分位数, 重み付き分散の意味論, `odds_ratios()` の切片の扱いなど, 実測した R との定義差 22 項目を記録.
+- `testWithR/METHODOLOGY.md` を全面改訂. 分位数の type, `mad()` と平均絶対偏差の別物問題, `fivenum()` と type 7 分位数, 重み付き分散の意味論,
+  `odds_ratios()` の切片の扱いなど, 実測した R との定義差 22 項目を記録.
 
 ### アップグレード時の注意
 
 - **ソース互換性**: 削除・改名は一切なし. 既知の下流プロジェクトが参照する 302 個の `statcpp::` シンボルはすべて存在する.
 - **結果の互換性**: `lilliefors_test()` は多くの入力で結論が変わる. 3,000 標本のうち α = 0.05 で 61.6% の棄却判定が反転し, そのすべてが 0.3.0 側の誤った棄却だった. 旧 p 値を固定していたゴールデンファイルや照合の許容誤差は再生成が必要.
-- それ以外の変化は, 0.3.0 が厳密に 0 を返していた遠方の裾に限られる. `power_t_test_one_sample()`, `power_t_test_two_sample()`, `power_prop_test()` の変化は最大 2e-15, `sample_size_*` 5 関数は 3,653 ケースすべてで同一の整数を返した.
+- それ以外の変化は, 0.3.0 が厳密に 0 を返していた遠方の裾に限られる. `power_t_test_one_sample()`, `power_t_test_two_sample()`, `power_prop_test()`
+  の変化は最大 2e-15, `sample_size_*` 5 関数は 3,653 ケースすべてで同一の整数を返した.
 
 ## [0.3.0] - 2026-07-09
 
@@ -136,13 +198,19 @@ R と異なる値を返し(多くは黙って誤った値), 22 関数が未定�
 
 ### Fixed (修正)
 
-- **`linear_regression.hpp` — `compute_residual_diagnostics()`**: Cook's 距離の分母を英語版ヘッダで `(1-h)` から `(1-h)²` に是正(日本語版は 0.2.0 で修正済み. `include/` と `include-ja/` の同期ずれを解消). 高レバレッジ点で最大約6倍の過小評価だった.
-- **`discrete_distributions.hpp` — `poisson_quantile()` / `geometric_quantile()` / `nbinom_quantile()`**: `prob == 1.0` のガードを追加. 従来は `+inf` を `uint64` へキャスト(未定義動作). 無限台のため `std::numeric_limits<uint64_t>::max()` を返す.
-- **`continuous_distributions.hpp` — `beta_rand()`**: 極小 shape(例 α=β=0.001)で両 gamma 変量が 0 にアンダーフローした場合に再抽選. 従来は無警告で NaN を返していた.
-- **`data_wrangling.hpp` — `rolling_mean()` / `rolling_sum()`**: NaN は実際に含む窓のみを NaN にする. 従来は差分更新の和が一度 NaN になると以降すべて NaN だった. `rolling_std/min/max` と整合.
-- **`glm.hpp` — `glm_fit()` の係数 SE**: 係数共分散に分散 φ を適用(`φ·(XᵀWX)⁻¹`). φ は binomial/poisson で 1 固定, gaussian/gamma は Pearson 統計量 / 残差df で推定(R の `summary.glm` と同じ). gaussian の SE が OLS と一致し, z 統計量・p 値も連動して是正.
+- **`linear_regression.hpp` — `compute_residual_diagnostics()`**: Cook's 距離の分母を英語版ヘッダで `(1-h)` から `(1-h)²` に是正(日本語版は
+  0.2.0 で修正済み. `include/` と `include-ja/` の同期ずれを解消). 高レバレッジ点で最大約6倍の過小評価だった.
+- **`discrete_distributions.hpp` — `poisson_quantile()` / `geometric_quantile()` / `nbinom_quantile()`**: `prob == 1.0`
+  のガードを追加. 従来は `+inf` を `uint64` へキャスト(未定義動作). 無限台のため `std::numeric_limits<uint64_t>::max()` を返す.
+- **`continuous_distributions.hpp` — `beta_rand()`**: 極小 shape(例 α=β=0.001)で両 gamma 変量が 0 にアンダーフローした場合に再抽選. 従来は無警告で NaN
+  を返していた.
+- **`data_wrangling.hpp` — `rolling_mean()` / `rolling_sum()`**: NaN は実際に含む窓のみを NaN にする. 従来は差分更新の和が一度 NaN になると以降すべて NaN
+  だった. `rolling_std/min/max` と整合.
+- **`glm.hpp` — `glm_fit()` の係数 SE**: 係数共分散に分散 φ を適用(`φ·(XᵀWX)⁻¹`). φ は binomial/poisson で 1 固定, gaussian/gamma は
+  Pearson 統計量 / 残差df で推定(R の `summary.glm` と同じ). gaussian の SE が OLS と一致し, z 統計量・p 値も連動して是正.
 - **`glm.hpp` — Poisson の null 対数尤度**: 欠落していた `-lgamma(y+1)` 項を追加. McFadden 擬似 R² が null とモデルで整合.
-- **`glm.hpp` — gamma の対数尤度**: 厳密な gamma(shape=ν, mean=μ) 密度 `ν·log(ν/μ) − logΓ(ν) + (ν−1)·log(y) − ν·y/μ` に是正(従来は `ν·log ν` 項が欠落し `log y` の係数が `2ν−2`). gamma の AIC/BIC に影響.
+- **`glm.hpp` — gamma の対数尤度**: 厳密な gamma(shape=ν, mean=μ) 密度 `ν·log(ν/μ) − logΓ(ν) + (ν−1)·log(y) − ν·y/μ` に是正(従来は
+  `ν·log ν` 項が欠落し `log y` の係数が `2ν−2`). gamma の AIC/BIC に影響.
 - **`nonparametric_tests.hpp` — `kruskal_wallis_test()`**: 全同値入力で tie 補正の除数が 0 となり `-inf`/NaN を返していた. H=0, p=1 を返すよう是正.
 - **`nonparametric_tests.hpp` — `shapiro_wilk_test()`**: W ≥ 1(最も正規的, 例: 完全等間隔データ)で p 値が約 0.001(正規性を強く棄却)だったのを約 1 に是正.
 
@@ -151,7 +219,8 @@ R と異なる値を返し(多くは黙って誤った値), 22 関数が未定�
 ### Added (追加)
 
 - **`nonparametric_tests.hpp` — `mann_whitney_u_test()`**: 連続性補正パラメータ `correct=true` を追加(R の `wilcox.test` と同等).
-- **`basic_statistics.hpp`, `dispersion_spread.hpp`, `order_statistics.hpp`**: 明示的な `WeightIterator` パラメータを持つ新しい重み付き API オーバーロードを追加. 旧 3 引数オーバーロードは `[[deprecated]]` に.
+- **`basic_statistics.hpp`, `dispersion_spread.hpp`, `order_statistics.hpp`**: 明示的な `WeightIterator` パラメータを持つ新しい重み付き API
+  オーバーロードを追加. 旧 3 引数オーバーロードは `[[deprecated]]` に.
 - **`basic_statistics.hpp`, `order_statistics.hpp`**: ランダムアクセスイテレータ要件の `static_assert` を追加.
 - **`dispersion_spread.hpp` — `weighted_variance()` / `weighted_stddev()`**: 信頼性重み(reliability weights)セマンティクスの新オーバーロードを追加.
 
