@@ -487,6 +487,7 @@ inline std::vector<double> rescale_coefficients(
  * @throws std::invalid_argument lambdaが負の場合、データが空の場合、Xとyのサイズが異なる場合
  * @throws std::invalid_argument データが NaN を含む場合(docs-ja/NAN_POLICY.md)
  * @throws std::invalid_argument lambda、tol が NaN の場合(docs-ja/NAN_POLICY.md 第 5 節)
+ * @throws std::invalid_argument X の行ごとに列数が異なる場合
  */
 inline regularized_regression_result ridge_regression(
     const std::vector<std::vector<double>>& X,
@@ -517,6 +518,12 @@ inline regularized_regression_result ridge_regression(
     }
 
     std::size_t p = X[0].size();
+    // すべての行が p 列であること。短い行は末尾を越えて読まれていた
+    for (const auto& row : X) {
+        if (row.size() != p) {
+            throw std::invalid_argument("statcpp::ridge_regression: inconsistent number of predictors");
+        }
+    }
 
     // データの標準化
     std::vector<double> X_mean(p, 0.0);
@@ -613,6 +620,7 @@ inline regularized_regression_result ridge_regression(
  * @throws std::invalid_argument lambdaが負の場合、データが空の場合、Xとyのサイズが異なる場合
  * @throws std::invalid_argument データが NaN を含む場合(docs-ja/NAN_POLICY.md)
  * @throws std::invalid_argument lambda、tol が NaN の場合(docs-ja/NAN_POLICY.md 第 5 節)
+ * @throws std::invalid_argument X の行ごとに列数が異なる場合
  */
 inline regularized_regression_result lasso_regression(
     const std::vector<std::vector<double>>& X,
@@ -643,6 +651,12 @@ inline regularized_regression_result lasso_regression(
     }
 
     std::size_t p = X[0].size();
+    // すべての行が p 列であること。短い行は末尾を越えて読まれていた
+    for (const auto& row : X) {
+        if (row.size() != p) {
+            throw std::invalid_argument("statcpp::lasso_regression: inconsistent number of predictors");
+        }
+    }
 
     // データの標準化
     std::vector<double> X_mean(p, 0.0);
@@ -746,6 +760,7 @@ inline regularized_regression_result lasso_regression(
  * @throws std::invalid_argument lambdaが負の場合、alphaが[0,1]の範囲外の場合、データが空の場合、Xとyのサイズが異なる場合
  * @throws std::invalid_argument データが NaN を含む場合(docs-ja/NAN_POLICY.md)
  * @throws std::invalid_argument alpha、lambda、tol が NaN の場合(docs-ja/NAN_POLICY.md 第 5 節)
+ * @throws std::invalid_argument X の行ごとに列数が異なる場合
  */
 inline regularized_regression_result elastic_net_regression(
     const std::vector<std::vector<double>>& X,
@@ -781,6 +796,12 @@ inline regularized_regression_result elastic_net_regression(
     }
 
     std::size_t p = X[0].size();
+    // すべての行が p 列であること。短い行は末尾を越えて読まれていた
+    for (const auto& row : X) {
+        if (row.size() != p) {
+            throw std::invalid_argument("statcpp::elastic_net_regression: inconsistent number of predictors");
+        }
+    }
 
     // データの標準化
     std::vector<double> X_mean(p, 0.0);
@@ -1033,6 +1054,7 @@ inline std::pair<double, std::vector<double>> cv_lasso(
  * @param lambda_min_ratio lambda_maxに対するlambda_minの比率（デフォルト: 0.0001）
  * @return 対数スケールで等間隔に配置されたlambda値のベクタ
  * @throws std::invalid_argument データが NaN を含む場合(docs-ja/NAN_POLICY.md)
+ * @throws std::invalid_argument X が空、X と y のサイズが異なる、または X の行ごとに列数が異なる場合
  */
 inline std::vector<double> generate_lambda_grid(
     const std::vector<std::vector<double>>& X,
@@ -1044,7 +1066,19 @@ inline std::vector<double> generate_lambda_grid(
     detail::require_no_nan_matrix(X, "generate_lambda_grid");
     detail::require_no_nan(y.begin(), y.end(), "generate_lambda_grid");
     std::size_t n = X.size();
+    if (n == 0) {
+        throw std::invalid_argument("statcpp::generate_lambda_grid: empty data");
+    }
+    if (n != y.size()) {
+        throw std::invalid_argument("statcpp::generate_lambda_grid: X and y must have same size");
+    }
     std::size_t p = X[0].size();
+    // すべての行が p 列であること。短い行は末尾を越えて読まれていた
+    for (const auto& row : X) {
+        if (row.size() != p) {
+            throw std::invalid_argument("statcpp::generate_lambda_grid: inconsistent number of predictors");
+        }
+    }
 
     // y を中心化
     double y_mean = statcpp::mean(y.begin(), y.end());

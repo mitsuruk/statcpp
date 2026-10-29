@@ -618,3 +618,30 @@ TEST(ModelSelectionNanTest, LambdaSelectionThrows) {
     y_nan[3] = kNaN;
     EXPECT_THROW(statcpp::generate_lambda_grid(kCleanX, y_nan), std::invalid_argument);
 }
+
+// ============================================================================
+// Matrix shape validation (v0.5.1)
+// ============================================================================
+
+/**
+ * @brief Tests that regularized regression rejects ragged predictor matrices
+ * @test Verifies exceptions; v0.5.0 read the short row past its end while standardizing
+ */
+TEST(RegularizedShapeValidationTest, RaggedThrows) {
+    const std::vector<std::vector<double>> X = {{1, 2}, {3}, {4, 5}, {6, 7}, {8, 9}};
+    const std::vector<double> y = {1, 2, 3, 4, 5};
+    EXPECT_THROW(statcpp::ridge_regression(X, y, 0.1), std::invalid_argument);
+    EXPECT_THROW(statcpp::lasso_regression(X, y, 0.1), std::invalid_argument);
+    EXPECT_THROW(statcpp::elastic_net_regression(X, y, 0.1), std::invalid_argument);
+    EXPECT_THROW(statcpp::generate_lambda_grid(X, y), std::invalid_argument);
+}
+
+/**
+ * @brief Tests that generate_lambda_grid rejects empty data and mismatched sizes
+ * @test Verifies exceptions; v0.5.0 read X[0] of an empty matrix and y past its end
+ */
+TEST(RegularizedShapeValidationTest, LambdaGridSizeChecks) {
+    EXPECT_THROW(statcpp::generate_lambda_grid({}, {}), std::invalid_argument);
+    EXPECT_THROW(statcpp::generate_lambda_grid({{1.0}, {2.0}, {3.0}}, {1.0, 2.0}), std::invalid_argument);
+    EXPECT_NO_THROW(statcpp::generate_lambda_grid({{1.0}, {2.0}, {3.0}}, {1.0, 2.0, 4.0}));
+}

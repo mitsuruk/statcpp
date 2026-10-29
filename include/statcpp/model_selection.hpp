@@ -489,6 +489,7 @@ inline std::vector<double> rescale_coefficients(
  * @param tol Convergence tolerance (default: 1e-6)
  * @return Regularized regression result
  * @throws std::invalid_argument If lambda is negative, data is empty, or X and y have different sizes
+ * @throws std::invalid_argument If the rows of X have different numbers of columns
  * @throws std::invalid_argument If the data contain NaN (docs/NAN_POLICY.md)
  * @throws std::invalid_argument If lambda or tol is NaN (docs/NAN_POLICY.md section 5)
  */
@@ -521,6 +522,12 @@ inline regularized_regression_result ridge_regression(
     }
 
     std::size_t p = X[0].size();
+    // Every row must have p columns; a shorter row was read past its end
+    for (const auto& row : X) {
+        if (row.size() != p) {
+            throw std::invalid_argument("statcpp::ridge_regression: inconsistent number of predictors");
+        }
+    }
 
     // Data standardization
     std::vector<double> X_mean(p, 0.0);
@@ -615,6 +622,7 @@ inline regularized_regression_result ridge_regression(
  * @param tol Convergence tolerance (default: 1e-6)
  * @return Regularized regression result
  * @throws std::invalid_argument If lambda is negative, data is empty, or X and y have different sizes
+ * @throws std::invalid_argument If the rows of X have different numbers of columns
  * @throws std::invalid_argument If the data contain NaN (docs/NAN_POLICY.md)
  * @throws std::invalid_argument If lambda or tol is NaN (docs/NAN_POLICY.md section 5)
  */
@@ -647,6 +655,12 @@ inline regularized_regression_result lasso_regression(
     }
 
     std::size_t p = X[0].size();
+    // Every row must have p columns; a shorter row was read past its end
+    for (const auto& row : X) {
+        if (row.size() != p) {
+            throw std::invalid_argument("statcpp::lasso_regression: inconsistent number of predictors");
+        }
+    }
 
     // Data standardization
     std::vector<double> X_mean(p, 0.0);
@@ -748,6 +762,7 @@ inline regularized_regression_result lasso_regression(
  * @param tol Convergence tolerance (default: 1e-6)
  * @return Regularized regression result
  * @throws std::invalid_argument If lambda is negative, alpha is outside [0,1], data is empty, or X and y have different sizes
+ * @throws std::invalid_argument If the rows of X have different numbers of columns
  * @throws std::invalid_argument If the data contain NaN (docs/NAN_POLICY.md)
  * @throws std::invalid_argument If alpha or lambda or tol is NaN (docs/NAN_POLICY.md section 5)
  */
@@ -785,6 +800,12 @@ inline regularized_regression_result elastic_net_regression(
     }
 
     std::size_t p = X[0].size();
+    // Every row must have p columns; a shorter row was read past its end
+    for (const auto& row : X) {
+        if (row.size() != p) {
+            throw std::invalid_argument("statcpp::elastic_net_regression: inconsistent number of predictors");
+        }
+    }
 
     // Data standardization
     std::vector<double> X_mean(p, 0.0);
@@ -1037,6 +1058,8 @@ inline std::pair<double, std::vector<double>> cv_lasso(
  * @param lambda_min_ratio Ratio of lambda_min to lambda_max (default: 0.0001)
  * @return Vector of lambda values equally spaced on logarithmic scale
  * @throws std::invalid_argument If the data contain NaN (docs/NAN_POLICY.md)
+ * @throws std::invalid_argument If X is empty, X and y have different sizes, or the rows of X
+ *         have different numbers of columns
  */
 inline std::vector<double> generate_lambda_grid(
     const std::vector<std::vector<double>>& X,
@@ -1048,7 +1071,19 @@ inline std::vector<double> generate_lambda_grid(
     detail::require_no_nan_matrix(X, "generate_lambda_grid");
     detail::require_no_nan(y.begin(), y.end(), "generate_lambda_grid");
     std::size_t n = X.size();
+    if (n == 0) {
+        throw std::invalid_argument("statcpp::generate_lambda_grid: empty data");
+    }
+    if (n != y.size()) {
+        throw std::invalid_argument("statcpp::generate_lambda_grid: X and y must have same size");
+    }
     std::size_t p = X[0].size();
+    // Every row must have p columns; a shorter row was read past its end
+    for (const auto& row : X) {
+        if (row.size() != p) {
+            throw std::invalid_argument("statcpp::generate_lambda_grid: inconsistent number of predictors");
+        }
+    }
 
     // Center y
     double y_mean = statcpp::mean(y.begin(), y.end());
