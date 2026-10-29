@@ -907,6 +907,7 @@ struct glm_residuals {
  * @param y Response variable vector
  * @return Structure containing various residuals
  * @throws std::invalid_argument If X and Y sizes don't match
+ * @throws std::invalid_argument If a row of X does not have one value per non-intercept coefficient
  *
  * @note Observations (rows) containing NaN are removed before computing, as R's na.omit does
  *       (docs/NAN_POLICY.md).
@@ -924,6 +925,13 @@ inline glm_residuals compute_glm_residuals(
         // Incomplete observations are removed, as R's glm (na.action = na.omit) does (docs/NAN_POLICY.md)
         const auto [X_clean, y_clean] = detail::drop_nan_rows(X, y);
         return compute_glm_residuals(model, X_clean, y_clean);
+    }
+    // Each row needs one value per non-intercept coefficient, as predict_* requires; a wider
+    // row or a model without coefficients was read past the end of model.coefficients
+    for (const auto& row : X) {
+        if (row.size() + 1 != model.coefficients.size()) {
+            throw std::invalid_argument("statcpp::compute_glm_residuals: X dimension mismatch");
+        }
     }
 
     std::vector<double> response(n);
@@ -971,6 +979,8 @@ inline glm_residuals compute_glm_residuals(
  * @param y Response variable vector
  * @return Overdispersion parameter (Pearson chi-square statistic / residual degrees of freedom)
  * @throws std::invalid_argument If model is not Poisson
+ * @throws std::invalid_argument If X and y sizes differ or X does not match the model
+ *         (see compute_glm_residuals)
  *
  * @note Observations (rows) containing NaN are removed before computing, as R's na.omit does
  *       (docs/NAN_POLICY.md).

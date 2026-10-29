@@ -574,3 +574,25 @@ TEST(GlmNanTest, NaNToleranceThrows) {
     EXPECT_THROW(statcpp::logistic_regression(X, y, 100, kNaN), std::invalid_argument);
     EXPECT_THROW(statcpp::poisson_regression(X, y, 100, kNaN), std::invalid_argument);
 }
+
+// ============================================================================
+// Model dimension validation (v0.5.1)
+// ============================================================================
+
+/**
+ * @brief Tests that GLM residuals reject X that does not match the model
+ * @test Verifies exceptions; v0.5.0 read model.coefficients past its end
+ */
+TEST(GlmResidualValidationTest, DimensionMismatchThrows) {
+    const std::vector<std::vector<double>> X = {{1}, {2}, {3}, {4}, {5}, {6}};
+    const std::vector<double> y = {1, 2, 3, 4, 5, 7};
+    auto gaussian_model = statcpp::glm_fit(X, y);
+    const std::vector<std::vector<double>> wide(6, std::vector<double>{1, 2, 3, 4});
+    EXPECT_THROW(statcpp::compute_glm_residuals(gaussian_model, wide, y), std::invalid_argument);
+    EXPECT_THROW(statcpp::compute_glm_residuals(statcpp::glm_result{}, {{1.0}}, {1.0}), std::invalid_argument);
+    EXPECT_NO_THROW(statcpp::compute_glm_residuals(gaussian_model, X, y));
+
+    auto poisson_model = statcpp::glm_fit(X, y, statcpp::distribution_family::poisson, statcpp::link_function::log);
+    EXPECT_THROW(statcpp::overdispersion_test(poisson_model, wide, y), std::invalid_argument);
+    EXPECT_NO_THROW(statcpp::overdispersion_test(poisson_model, X, y));
+}

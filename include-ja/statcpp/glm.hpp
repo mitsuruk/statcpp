@@ -906,6 +906,7 @@ struct glm_residuals {
  * @throws std::invalid_argument XとYのサイズが一致しない場合
  *
  * @note R の na.omit と同じく、NaN を含む観測(行)を除去してから計算する(docs-ja/NAN_POLICY.md)。
+ * @throws std::invalid_argument X の行が切片以外の係数ごとに1つの値を持たない場合
  */
 inline glm_residuals compute_glm_residuals(
     const glm_result& model,
@@ -920,6 +921,13 @@ inline glm_residuals compute_glm_residuals(
         // R の glm (na.action = na.omit) と同じく、欠損を含む観測を除去する(docs-ja/NAN_POLICY.md)
         const auto [X_clean, y_clean] = detail::drop_nan_rows(X, y);
         return compute_glm_residuals(model, X_clean, y_clean);
+    }
+    // predict_* と同じく、各行には切片以外の係数ごとに1つの値が必要。それより広い行や
+    // 係数を持たないモデルでは model.coefficients の末尾を越えて読んでいた
+    for (const auto& row : X) {
+        if (row.size() + 1 != model.coefficients.size()) {
+            throw std::invalid_argument("statcpp::compute_glm_residuals: X dimension mismatch");
+        }
     }
 
     std::vector<double> response(n);
@@ -969,6 +977,8 @@ inline glm_residuals compute_glm_residuals(
  * @throws std::invalid_argument モデルがポアソン分布でない場合
  *
  * @note R の na.omit と同じく、NaN を含む観測(行)を除去してから計算する(docs-ja/NAN_POLICY.md)。
+ * @throws std::invalid_argument X と y のサイズが異なる、または X がモデルと合わない場合
+ *         (compute_glm_residuals を参照)
  */
 inline double overdispersion_test(const glm_result& model,
                                    const std::vector<std::vector<double>>& X,
