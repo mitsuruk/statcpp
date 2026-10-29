@@ -685,3 +685,29 @@ TEST(MissingDataNanTest, BootstrapAllMissingColumnStaysNaN) {
     EXPECT_FALSE(std::isnan(r.pooled_means[0]));
     EXPECT_TRUE(std::isnan(r.imputed_datasets[0][0][1]));
 }
+
+// ============================================================================
+// Shape and index validation (v0.5.1)
+// ============================================================================
+
+/**
+ * @brief Tests that impute_conditional_mean rejects column indices outside the data
+ * @test Verifies exceptions; v0.5.0 read the rows past their end
+ */
+TEST(ImputeConditionalMeanValidationTest, OutOfRangeColumnThrows) {
+    const std::vector<std::vector<double>> data = {{1, 2}, {2, 4}, {3, statcpp::NA}};
+    EXPECT_THROW(statcpp::impute_conditional_mean(data, 10, {0}), std::invalid_argument);
+    EXPECT_THROW(statcpp::impute_conditional_mean(data, 1, {10}), std::invalid_argument);
+    EXPECT_THROW(statcpp::impute_conditional_mean({{1, 2}, {3}}, 1, {0}), std::invalid_argument);
+    EXPECT_NO_THROW(statcpp::impute_conditional_mean(data, 1, {0}));
+    // Empty data keeps its v0.5.0 result
+    EXPECT_TRUE(statcpp::impute_conditional_mean({}, 3, {7}).empty());
+}
+
+/**
+ * @brief Tests that correlation_matrix_pairwise rejects ragged data
+ * @test Verifies an exception; v0.5.0 read the short row past its end
+ */
+TEST(CorrelationMatrixPairwiseValidationTest, RaggedThrows) {
+    EXPECT_THROW(statcpp::correlation_matrix_pairwise({{1, 2}, {3}, {4, 5}}), std::invalid_argument);
+}

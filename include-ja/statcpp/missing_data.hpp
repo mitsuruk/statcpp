@@ -380,6 +380,8 @@ struct multiple_imputation_result {
  * @param target_col 代入対象の列インデックス
  * @param predictor_cols 予測変数として使用する列のインデックス
  * @return std::vector<double> 代入後の target_col の値
+ * @throws std::invalid_argument 行ごとにサイズが異なる場合、または target_col や predictor_cols の
+ *         列番号が data の列に存在しない場合
  */
 inline std::vector<double> impute_conditional_mean(
     const std::vector<std::vector<double>>& data,
@@ -387,6 +389,24 @@ inline std::vector<double> impute_conditional_mean(
     const std::vector<std::size_t>& predictor_cols)
 {
     std::size_t n = data.size();
+    // 空データは従来どおり空の結果を返す。それ以外では、すべての列番号がすべての行に
+    // 存在すること。行の末尾を越える列番号は範囲外を読んでいた
+    if (n > 0) {
+        const std::size_t n_cols = data[0].size();
+        for (const auto& row : data) {
+            if (row.size() != n_cols) {
+                throw std::invalid_argument("statcpp::impute_conditional_mean: inconsistent row sizes");
+            }
+        }
+        if (target_col >= n_cols) {
+            throw std::invalid_argument("statcpp::impute_conditional_mean: target_col is out of range");
+        }
+        for (std::size_t col : predictor_cols) {
+            if (col >= n_cols) {
+                throw std::invalid_argument("statcpp::impute_conditional_mean: predictor column is out of range");
+            }
+        }
+    }
     std::vector<double> result;
     result.reserve(n);
 
@@ -1116,6 +1136,7 @@ inline complete_case_result extract_complete_cases(
  *
  * @param data 入力データ（行: 観測、列: 変数）
  * @return std::vector<std::vector<double>> 相関行列（観測数が不足の場合は NA）
+ * @throws std::invalid_argument 行ごとにサイズが異なる場合
  */
 inline std::vector<std::vector<double>> correlation_matrix_pairwise(
     const std::vector<std::vector<double>>& data)
@@ -1125,6 +1146,12 @@ inline std::vector<std::vector<double>> correlation_matrix_pairwise(
     }
 
     std::size_t n_cols = data[0].size();
+    // すべての行が n_cols 列であること。短い行は末尾を越えて読まれていた
+    for (const auto& row : data) {
+        if (row.size() != n_cols) {
+            throw std::invalid_argument("statcpp::correlation_matrix_pairwise: inconsistent row sizes");
+        }
+    }
     std::vector<std::vector<double>> corr_matrix(n_cols, std::vector<double>(n_cols, 1.0));
 
     for (std::size_t i = 0; i < n_cols; ++i) {

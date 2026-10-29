@@ -371,6 +371,8 @@ struct multiple_imputation_result {
  * @param target_col Column index for imputation target
  * @param predictor_cols Column indices for predictor variables
  * @return std::vector<double> Values of target_col after imputation
+ * @throws std::invalid_argument If row sizes are inconsistent, or target_col or an index in
+ *         predictor_cols is not a column of data
  */
 inline std::vector<double> impute_conditional_mean(
     const std::vector<std::vector<double>>& data,
@@ -378,6 +380,24 @@ inline std::vector<double> impute_conditional_mean(
     const std::vector<std::size_t>& predictor_cols)
 {
     std::size_t n = data.size();
+    // Empty data gives an empty result, as before. Otherwise every column index must exist
+    // in every row; an index past the end of a row was read out of bounds.
+    if (n > 0) {
+        const std::size_t n_cols = data[0].size();
+        for (const auto& row : data) {
+            if (row.size() != n_cols) {
+                throw std::invalid_argument("statcpp::impute_conditional_mean: inconsistent row sizes");
+            }
+        }
+        if (target_col >= n_cols) {
+            throw std::invalid_argument("statcpp::impute_conditional_mean: target_col is out of range");
+        }
+        for (std::size_t col : predictor_cols) {
+            if (col >= n_cols) {
+                throw std::invalid_argument("statcpp::impute_conditional_mean: predictor column is out of range");
+            }
+        }
+    }
     std::vector<double> result;
     result.reserve(n);
 
@@ -1112,6 +1132,7 @@ inline complete_case_result extract_complete_cases(
  *
  * @param data Input data (rows: observations, columns: variables)
  * @return std::vector<std::vector<double>> Correlation matrix (NA if insufficient observations)
+ * @throws std::invalid_argument If row sizes are inconsistent
  */
 inline std::vector<std::vector<double>> correlation_matrix_pairwise(
     const std::vector<std::vector<double>>& data)
@@ -1121,6 +1142,12 @@ inline std::vector<std::vector<double>> correlation_matrix_pairwise(
     }
 
     std::size_t n_cols = data[0].size();
+    // Every row must have n_cols columns; a shorter row was read past its end
+    for (const auto& row : data) {
+        if (row.size() != n_cols) {
+            throw std::invalid_argument("statcpp::correlation_matrix_pairwise: inconsistent row sizes");
+        }
+    }
     std::vector<std::vector<double>> corr_matrix(n_cols, std::vector<double>(n_cols, 1.0));
 
     for (std::size_t i = 0; i < n_cols; ++i) {
