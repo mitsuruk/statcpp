@@ -639,3 +639,57 @@ TEST(ContinuousRandNanTest, RemainingGeneratorsReturnNaN) {
     EXPECT_TRUE(std::isnan(statcpp::weibull_rand(nan, 1.0)));
     EXPECT_TRUE(std::isnan(statcpp::weibull_rand(2.0, nan)));
 }
+
+// ============================================================================
+// Beta random numbers with extremely small shapes (v0.5.1)
+// ============================================================================
+
+/**
+ * @brief Tests that beta_rand terminates for shapes whose gamma variates underflow to 0
+ * @test Verifies results lie in [0, 1]; v0.5.0 re-drew forever with shapes such as 1e-300
+ */
+TEST(BetaRandTinyShapeTest, TerminatesInUnitInterval) {
+    std::mt19937_64 engine(12345);
+    for (double shape : {1e-300, 1e-310, 4.9e-324}) {
+        for (int i = 0; i < 100; ++i) {
+            double x = statcpp::beta_rand(shape, shape, engine);
+            EXPECT_GE(x, 0.0);
+            EXPECT_LE(x, 1.0);
+        }
+    }
+}
+
+/**
+ * @brief Tests the two-point limit of beta_rand for tiny shapes
+ * @test Verifies P(X > 0.5) is near alpha / (alpha + beta), as R's rbeta gives
+ *       (rbeta(10000, 1e-300, 1e-300) has 4918 zeros and 5082 ones)
+ */
+TEST(BetaRandTinyShapeTest, TwoPointLimit) {
+    std::mt19937_64 engine(2026);
+    constexpr int kDraws = 10000;
+    auto share_above_half = [&](double a, double b) {
+        int count = 0;
+        for (int i = 0; i < kDraws; ++i) {
+            if (statcpp::beta_rand(a, b, engine) > 0.5) {
+                ++count;
+            }
+        }
+        return static_cast<double>(count) / kDraws;
+    };
+    EXPECT_NEAR(share_above_half(1e-300, 1e-300), 0.5, 0.03);
+    EXPECT_NEAR(share_above_half(2e-300, 1e-300), 2.0 / 3.0, 0.03);
+}
+
+/**
+ * @brief Tests that beta_rand stays reproducible with a fixed seed
+ * @test Verifies equal seeds give equal sequences, for ordinary and tiny shapes
+ */
+TEST(BetaRandTinyShapeTest, ReproducibleWithSeed) {
+    for (double shape : {2.0, 1e-300}) {
+        std::mt19937_64 engine1(7);
+        std::mt19937_64 engine2(7);
+        for (int i = 0; i < 20; ++i) {
+            EXPECT_EQ(statcpp::beta_rand(shape, shape, engine1), statcpp::beta_rand(shape, shape, engine2));
+        }
+    }
+}

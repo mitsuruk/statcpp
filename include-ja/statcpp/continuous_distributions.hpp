@@ -566,6 +566,41 @@ inline double beta_quantile(double p, double alpha, double beta_param)
     return betaincinv(alpha, beta_param, p);
 }
 
+namespace detail {
+
+/**
+ * @brief Gamma(shape, 1) 変量の対数を構成する2つの部分
+ *
+ * Gamma(a) は U ~ Uniform(0, 1] として Gamma(a + 1) * U^(1/a) と同じ分布に従う
+ * (Marsaglia and Tsang, 2000)。各因子の対数を保持すれば、直接生成すると 0 に
+ * アンダーフローする変量も表現できる。
+ */
+struct log_gamma_parts {
+    double log_g;  ///< Gamma(a + 1, 1) の乱数の対数(有限)
+    double log_u;  ///< Uniform(0, 1] の乱数の対数(有限、0 以下)
+};
+
+/**
+ * @brief Gamma(shape, 1) 変量の対数を構成する部分を生成する
+ *
+ * @tparam Engine 乱数エンジンの型
+ * @param shape 形状パラメータ(> 0)
+ * @param engine 乱数エンジン
+ * @return log_gamma_parts。変量の対数は log_g + log_u / shape
+ */
+template <typename Engine>
+log_gamma_parts draw_log_gamma_parts(double shape, Engine& engine)
+{
+    std::gamma_distribution<double> dist_g(shape + 1.0, 1.0);
+    std::uniform_real_distribution<double> dist_u(0.0, 1.0);
+    const double g = dist_g(engine);
+    // uniform_real_distribution は [0, 1) から生成する。1 - u は (0, 1] にあるので対数は有限
+    const double u = 1.0 - dist_u(engine);
+    return {std::log(g), std::log(u)};
+}
+
+}  // namespace detail
+
 /**
  * @brief ベータ分布の乱数生成（ガンマ変量を使用）
  *
@@ -577,6 +612,9 @@ inline double beta_quantile(double p, double alpha, double beta_param)
  * @throws std::invalid_argument alpha <= 0 または beta_param <= 0 の場合
  *
  * @note R の rbeta() と同じく、パラメータが NaN なら NaN を返す(docs-ja/NAN_POLICY.md)。
+ * @note 極端に小さい形状パラメータ(1e-300 など)では両方のガンマ変量が 0 にアンダーフローする。
+ *       その場合は対数から比を求めるので、R の rbeta() と同じく、結果は 0 か 1(またはその近く)で、
+ *       その確率は alpha / (alpha + beta_param) に近い。以前の版は再抽選のループから抜けなかった。
  */
 template <typename Engine = default_random_engine>
 double beta_rand(double alpha, double beta_param, Engine& engine)
@@ -595,15 +633,26 @@ double beta_rand(double alpha, double beta_param, Engine& engine)
     std::gamma_distribution<double> dist_a(alpha, 1.0);
     std::gamma_distribution<double> dist_b(beta_param, 1.0);
 
-    double x = dist_a(engine);
-    double y = dist_b(engine);
-    // 極端に小さい shape では両 gamma 変量が 0 にアンダーフローし 0/0 = NaN と
-    // なりうる. 和が正になるまで再抽選する.
-    while (x + y <= 0.0) {
-        x = dist_a(engine);
-        y = dist_b(engine);
+    const double x = dist_a(engine);
+    const double y = dist_b(engine);
+    if (x + y > 0.0) {
+        return x / (x + y);
     }
-    return x / (x + y);
+
+    // 極端に小さい形状パラメータでは両方のガンマ変量が 0 にアンダーフローし、0 / 0 は NaN になる。
+    // 再抽選しても解決しない(形状 1e-300 では毎回 0)。対数で計算する:
+    // X / (X + Y) = 1 / (1 + exp(log Y - log X))
+    const auto parts_x = detail::draw_log_gamma_parts(alpha, engine);
+    const auto parts_y = detail::draw_log_gamma_parts(beta_param, engine);
+    const double log_x = parts_x.log_g + parts_x.log_u / alpha;
+    const double log_y = parts_y.log_g + parts_y.log_u / beta_param;
+    const double log_ratio = log_y - log_x;
+    if (std::isnan(log_ratio)) {
+        // 両方の対数が -inf(非正規化数の形状)。大きい方の変量は log_u / shape で決まるので、
+        // log_u_x / alpha と log_u_y / beta_param を割り算せずに比較する
+        return (parts_x.log_u * beta_param > parts_y.log_u * alpha) ? 1.0 : 0.0;
+    }
+    return 1.0 / (1.0 + std::exp(log_ratio));
 }
 
 /**

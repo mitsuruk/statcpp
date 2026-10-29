@@ -568,8 +568,45 @@ inline double beta_quantile(double p, double alpha, double beta_param)
     return betaincinv(alpha, beta_param, p);
 }
 
+namespace detail {
+
+/**
+ * @brief The two parts of the log of a Gamma(shape, 1) variate
+ *
+ * Gamma(a) has the same distribution as Gamma(a + 1) * U^(1/a) with
+ * U ~ Uniform(0, 1] (Marsaglia and Tsang, 2000). Keeping the log of each
+ * factor represents variates that underflow to 0 when drawn directly.
+ */
+struct log_gamma_parts {
+    double log_g;  ///< log of the Gamma(a + 1, 1) draw (finite)
+    double log_u;  ///< log of the Uniform(0, 1] draw (finite, <= 0)
+};
+
+/**
+ * @brief Draw the parts of the log of a Gamma(shape, 1) variate
+ *
+ * @tparam Engine Random engine type
+ * @param shape Shape parameter (> 0)
+ * @param engine Random engine
+ * @return log_gamma_parts; the log of the variate is log_g + log_u / shape
+ */
+template <typename Engine>
+log_gamma_parts draw_log_gamma_parts(double shape, Engine& engine)
+{
+    std::gamma_distribution<double> dist_g(shape + 1.0, 1.0);
+    std::uniform_real_distribution<double> dist_u(0.0, 1.0);
+    const double g = dist_g(engine);
+    // uniform_real_distribution draws from [0, 1); 1 - u lies in (0, 1], so its log is finite
+    const double u = 1.0 - dist_u(engine);
+    return {std::log(g), std::log(u)};
+}
+
+}  // namespace detail
+
 /**
  * @brief Beta distribution random number generation (using gamma variates)
+ *
+ * Draws X ~ Gamma(alpha) and Y ~ Gamma(beta_param) and returns X / (X + Y).
  *
  * @tparam Engine Random engine type
  * @param alpha Shape parameter alpha
@@ -579,6 +616,10 @@ inline double beta_quantile(double p, double alpha, double beta_param)
  * @throws std::invalid_argument If alpha <= 0 or beta_param <= 0
  *
  * @note Returns NaN if a parameter is NaN, as R's rbeta() does (docs/NAN_POLICY.md).
+ * @note With extremely small shapes (such as 1e-300) both gamma variates underflow
+ *       to 0. The ratio is then computed from their logs instead, so the result is
+ *       0 or 1 (or close to them) with probabilities near alpha / (alpha + beta_param),
+ *       as R's rbeta() gives. Earlier versions re-drew in a loop that never ended.
  */
 template <typename Engine = default_random_engine>
 double beta_rand(double alpha, double beta_param, Engine& engine)
@@ -597,15 +638,26 @@ double beta_rand(double alpha, double beta_param, Engine& engine)
     std::gamma_distribution<double> dist_a(alpha, 1.0);
     std::gamma_distribution<double> dist_b(beta_param, 1.0);
 
-    double x = dist_a(engine);
-    double y = dist_b(engine);
-    // Extremely small shape parameters can underflow both gamma variates to 0,
-    // yielding 0/0 = NaN. Re-draw until the sum is positive.
-    while (x + y <= 0.0) {
-        x = dist_a(engine);
-        y = dist_b(engine);
+    const double x = dist_a(engine);
+    const double y = dist_b(engine);
+    if (x + y > 0.0) {
+        return x / (x + y);
     }
-    return x / (x + y);
+
+    // Extremely small shapes underflow both gamma variates to 0, and 0 / 0 is NaN.
+    // Redrawing does not help: with a shape of 1e-300 every draw is 0. Work in logs:
+    // X / (X + Y) = 1 / (1 + exp(log Y - log X)).
+    const auto parts_x = detail::draw_log_gamma_parts(alpha, engine);
+    const auto parts_y = detail::draw_log_gamma_parts(beta_param, engine);
+    const double log_x = parts_x.log_g + parts_x.log_u / alpha;
+    const double log_y = parts_y.log_g + parts_y.log_u / beta_param;
+    const double log_ratio = log_y - log_x;
+    if (std::isnan(log_ratio)) {
+        // Both logs are -inf (subnormal shapes). log_u / shape decides the larger
+        // variate; compare log_u_x / alpha with log_u_y / beta_param without dividing.
+        return (parts_x.log_u * beta_param > parts_y.log_u * alpha) ? 1.0 : 0.0;
+    }
+    return 1.0 / (1.0 + std::exp(log_ratio));
 }
 
 /**
