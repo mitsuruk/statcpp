@@ -821,3 +821,19 @@ TEST(PowerAnalysisNanTest, SampleSizeThrows) {
     EXPECT_THROW(statcpp::sample_size_prop_test(0.3, 0.5, nan), std::invalid_argument);
     EXPECT_THROW(statcpp::power_analysis_t_one_sample_n(nan), std::invalid_argument);
 }
+
+// ============================================================================
+// Sample size range checks (v0.5.1)
+// ============================================================================
+
+/**
+ * @brief Tests that sample sizes beyond std::size_t throw
+ * @test Verifies an exception for a tiny effect size or a huge ratio; v0.5.0 converted values
+ *       such as 7.8e24 to size_t implicitly (undefined behaviour)
+ */
+TEST(PowerSampleSizeRangeTest, TooLargeThrows) {
+    EXPECT_THROW(statcpp::sample_size_t_test_one_sample(1e-12), std::invalid_argument);
+    EXPECT_THROW(statcpp::sample_size_t_test_two_sample(1e-12), std::invalid_argument);
+    EXPECT_THROW(statcpp::sample_size_t_test_two_sample(0.5, 0.80, 0.05, 1e30), std::invalid_argument);
+    EXPECT_THROW(statcpp::sample_size_prop_test(0.5, 0.5 + 1e-12), std::invalid_argument);
+}

@@ -202,6 +202,7 @@ inline double power_t_test_one_sample(double effect_size, std::size_t n,
  * @return Required sample size
  * @throws std::invalid_argument If parameters are invalid
  * @throws std::invalid_argument If alpha or effect_size or power is NaN (docs/NAN_POLICY.md section 5)
+ * @throws std::invalid_argument If the required sample size does not fit in std::size_t
  */
 inline std::size_t sample_size_t_test_one_sample(double effect_size, double power = 0.80,
                                                   double alpha = 0.05,
@@ -234,7 +235,10 @@ inline std::size_t sample_size_t_test_one_sample(double effect_size, double powe
     double n_approx = std::pow((z_alpha + z_beta) / std::abs(effect_size), 2.0);
 
     // Minimum sample size
-    std::size_t n = std::max(2.0, std::ceil(n_approx));
+    // A tiny effect size needs more observations than std::size_t holds; a plain conversion
+    // would be undefined behaviour
+    std::size_t n = detail::checked_unsigned_cast<std::size_t>(std::max(2.0, std::ceil(n_approx)),
+                                                               "sample_size_t_test_one_sample");
 
     // Refine with iteration (maximum 100 iterations)
     for (int iter = 0; iter < 100; ++iter) {
@@ -316,6 +320,7 @@ inline double power_t_test_two_sample(double effect_size, std::size_t n1, std::s
  * @throws std::invalid_argument If parameters are invalid
  * @throws std::invalid_argument If alpha or effect_size or power or ratio is NaN (docs/NAN_POLICY.md section
  *         5)
+ * @throws std::invalid_argument If the required sample size does not fit in std::size_t
  */
 inline std::size_t sample_size_t_test_two_sample(double effect_size, double power = 0.80,
                                                   double alpha = 0.05, double ratio = 1.0,
@@ -351,8 +356,12 @@ inline std::size_t sample_size_t_test_two_sample(double effect_size, double powe
     // Initial estimate: n1 = ((z_alpha + z_beta) / d)^2 * (1 + 1/r)
     double n1_approx = std::pow((z_alpha + z_beta) / std::abs(effect_size), 2.0) * (1.0 + 1.0 / ratio);
 
-    std::size_t n1 = std::max(2.0, std::ceil(n1_approx));
-    std::size_t n2 = std::max(2.0, std::ceil(n1 * ratio));
+    // A tiny effect size or a huge ratio needs more observations than std::size_t holds;
+    // a plain conversion would be undefined behaviour
+    std::size_t n1 = detail::checked_unsigned_cast<std::size_t>(std::max(2.0, std::ceil(n1_approx)),
+                                                                "sample_size_t_test_two_sample");
+    std::size_t n2 = detail::checked_unsigned_cast<std::size_t>(
+        std::max(2.0, std::ceil(static_cast<double>(n1) * ratio)), "sample_size_t_test_two_sample");
 
     // Refine with iteration
     for (int iter = 0; iter < 100; ++iter) {
@@ -361,7 +370,8 @@ inline std::size_t sample_size_t_test_two_sample(double effect_size, double powe
             break;
         }
         n1++;
-        n2 = std::max(2.0, std::ceil(n1 * ratio));
+        n2 = detail::checked_unsigned_cast<std::size_t>(std::max(2.0, std::ceil(static_cast<double>(n1) * ratio)),
+                                                        "sample_size_t_test_two_sample");
     }
 
     return n1;
@@ -444,6 +454,7 @@ inline double power_prop_test(double p1, double p2, std::size_t n,
  * @return Required sample size per group
  * @throws std::invalid_argument If parameters are invalid
  * @throws std::invalid_argument If alpha or p1 or p2 or power is NaN (docs/NAN_POLICY.md section 5)
+ * @throws std::invalid_argument If the required sample size does not fit in std::size_t
  */
 inline std::size_t sample_size_prop_test(double p1, double p2, double power = 0.80,
                                          double alpha = 0.05,
@@ -483,7 +494,10 @@ inline std::size_t sample_size_prop_test(double p1, double p2, double power = 0.
                                 z_beta * std::sqrt(p1 * (1.0 - p1) + p2 * (1.0 - p2)), 2.0)) /
                       std::pow(diff, 2.0);
 
-    std::size_t n = std::max(2.0, std::ceil(n_approx));
+    // Nearly equal proportions need more observations than std::size_t holds; a plain
+    // conversion would be undefined behaviour
+    std::size_t n = detail::checked_unsigned_cast<std::size_t>(std::max(2.0, std::ceil(n_approx)),
+                                                               "sample_size_prop_test");
 
     // Refine with iteration
     for (int iter = 0; iter < 100; ++iter) {

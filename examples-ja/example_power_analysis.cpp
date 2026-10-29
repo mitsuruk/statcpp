@@ -425,10 +425,10 @@ int main() {
               << std::setw(15) << "増加率" << "\n";
     std::cout << std::string(57, '-') << "\n";
 
-    std::size_t n_baseline = 0;
+    // ベースライン: 検出力80%(ループ前に求め, 先頭の行で0除算しないようにする)
+    const std::size_t n_baseline = statcpp::sample_size_t_test_two_sample(0.5, 0.80);
     for (size_t i = 0; i < power_levels.size(); ++i) {
         std::size_t n = statcpp::sample_size_t_test_two_sample(0.5, power_levels[i]);
-        if (i == 2) n_baseline = n;  // 80%をベースライン
         double increase = (static_cast<double>(n) / n_baseline - 1.0) * 100;
         double beta = 1.0 - power_levels[i];
 

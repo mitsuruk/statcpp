@@ -426,10 +426,10 @@ int main() {
               << std::setw(15) << "Increase" << "\n";
     std::cout << std::string(57, '-') << "\n";
 
-    std::size_t n_baseline = 0;
+    // Baseline: 80% power (computed before the loop, so earlier rows do not divide by 0)
+    const std::size_t n_baseline = statcpp::sample_size_t_test_two_sample(0.5, 0.80);
     for (size_t i = 0; i < power_levels.size(); ++i) {
         std::size_t n = statcpp::sample_size_t_test_two_sample(0.5, power_levels[i]);
-        if (i == 2) n_baseline = n;  // 80% as baseline
         double increase = (static_cast<double>(n) / n_baseline - 1.0) * 100;
         double beta = 1.0 - power_levels[i];
 

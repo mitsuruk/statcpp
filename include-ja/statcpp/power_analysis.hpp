@@ -205,6 +205,7 @@ inline double power_t_test_one_sample(double effect_size, std::size_t n,
  * @return 必要なサンプルサイズ (required sample size)
  * @throws std::invalid_argument パラメータが無効な場合 (if parameters are invalid)
  * @throws std::invalid_argument alpha、effect_size、power が NaN の場合(docs-ja/NAN_POLICY.md 第 5 節)
+ * @throws std::invalid_argument 必要なサンプルサイズが std::size_t に収まらない場合
  */
 inline std::size_t sample_size_t_test_one_sample(double effect_size, double power = 0.80,
                                                   double alpha = 0.05,
@@ -237,7 +238,9 @@ inline std::size_t sample_size_t_test_one_sample(double effect_size, double powe
     double n_approx = std::pow((z_alpha + z_beta) / std::abs(effect_size), 2.0);
 
     // 最低サンプルサイズ
-    std::size_t n = std::max(2.0, std::ceil(n_approx));
+    // 効果量が極小だと必要な観測数が std::size_t に収まらない。単純な変換は未定義動作になる
+    std::size_t n = detail::checked_unsigned_cast<std::size_t>(std::max(2.0, std::ceil(n_approx)),
+                                                               "sample_size_t_test_one_sample");
 
     // 反復法で精密化（最大100回）
     for (int iter = 0; iter < 100; ++iter) {
@@ -322,6 +325,7 @@ inline double power_t_test_two_sample(double effect_size, std::size_t n1, std::s
  *         (required sample size for group 1, group 2 size is n1 * ratio)
  * @throws std::invalid_argument パラメータが無効な場合 (if parameters are invalid)
  * @throws std::invalid_argument alpha、effect_size、power、ratio が NaN の場合(docs-ja/NAN_POLICY.md 第 5 節)
+ * @throws std::invalid_argument 必要なサンプルサイズが std::size_t に収まらない場合
  */
 inline std::size_t sample_size_t_test_two_sample(double effect_size, double power = 0.80,
                                                   double alpha = 0.05, double ratio = 1.0,
@@ -357,8 +361,12 @@ inline std::size_t sample_size_t_test_two_sample(double effect_size, double powe
     // 初期推定: n1 = ((z_alpha + z_beta) / d)^2 * (1 + 1/r)
     double n1_approx = std::pow((z_alpha + z_beta) / std::abs(effect_size), 2.0) * (1.0 + 1.0 / ratio);
 
-    std::size_t n1 = std::max(2.0, std::ceil(n1_approx));
-    std::size_t n2 = std::max(2.0, std::ceil(n1 * ratio));
+    // 効果量が極小または ratio が巨大だと必要な観測数が std::size_t に収まらない。
+    // 単純な変換は未定義動作になる
+    std::size_t n1 = detail::checked_unsigned_cast<std::size_t>(std::max(2.0, std::ceil(n1_approx)),
+                                                                "sample_size_t_test_two_sample");
+    std::size_t n2 = detail::checked_unsigned_cast<std::size_t>(
+        std::max(2.0, std::ceil(static_cast<double>(n1) * ratio)), "sample_size_t_test_two_sample");
 
     // 反復法で精密化
     for (int iter = 0; iter < 100; ++iter) {
@@ -367,7 +375,8 @@ inline std::size_t sample_size_t_test_two_sample(double effect_size, double powe
             break;
         }
         n1++;
-        n2 = std::max(2.0, std::ceil(n1 * ratio));
+        n2 = detail::checked_unsigned_cast<std::size_t>(std::max(2.0, std::ceil(static_cast<double>(n1) * ratio)),
+                                                        "sample_size_t_test_two_sample");
     }
 
     return n1;
@@ -453,6 +462,7 @@ inline double power_prop_test(double p1, double p2, std::size_t n,
  * @return 各群の必要なサンプルサイズ (required sample size per group)
  * @throws std::invalid_argument パラメータが無効な場合 (if parameters are invalid)
  * @throws std::invalid_argument alpha、p1、p2、power が NaN の場合(docs-ja/NAN_POLICY.md 第 5 節)
+ * @throws std::invalid_argument 必要なサンプルサイズが std::size_t に収まらない場合
  */
 inline std::size_t sample_size_prop_test(double p1, double p2, double power = 0.80,
                                          double alpha = 0.05,
@@ -492,7 +502,9 @@ inline std::size_t sample_size_prop_test(double p1, double p2, double power = 0.
                                 z_beta * std::sqrt(p1 * (1.0 - p1) + p2 * (1.0 - p2)), 2.0)) /
                       std::pow(diff, 2.0);
 
-    std::size_t n = std::max(2.0, std::ceil(n_approx));
+    // 比率がほぼ等しいと必要な観測数が std::size_t に収まらない。単純な変換は未定義動作になる
+    std::size_t n = detail::checked_unsigned_cast<std::size_t>(std::max(2.0, std::ceil(n_approx)),
+                                                               "sample_size_prop_test");
 
     // 反復法で精密化
     for (int iter = 0; iter < 100; ++iter) {
