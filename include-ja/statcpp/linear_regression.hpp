@@ -916,6 +916,7 @@ residual_diagnostics compute_residual_diagnostics(
  * @throws std::invalid_argument Xとyの長さが異なる場合
  *
  * @note R の na.omit と同じく、NaN を含む観測(行)を除去してから計算する(docs-ja/NAN_POLICY.md)。
+ * @throws std::invalid_argument X が空、または行ごとに列数が異なる場合
  */
 inline residual_diagnostics compute_residual_diagnostics(
     const multiple_regression_result& model,
@@ -931,8 +932,17 @@ inline residual_diagnostics compute_residual_diagnostics(
         const auto [X_clean, y_clean] = detail::drop_nan_rows(X, y);
         return compute_residual_diagnostics(model, X_clean, y_clean);
     }
+    if (n == 0) {
+        throw std::invalid_argument("statcpp::compute_residual_diagnostics: empty data");
+    }
 
     std::size_t p = X[0].size();
+    // すべての行が p 列であること。短い行は末尾を越えて読まれていた
+    for (const auto& row : X) {
+        if (row.size() != p) {
+            throw std::invalid_argument("statcpp::compute_residual_diagnostics: inconsistent number of predictors");
+        }
+    }
     std::size_t p_full = p + 1;
 
     // 設計行列を作成
@@ -1020,6 +1030,7 @@ inline residual_diagnostics compute_residual_diagnostics(
  * @throws std::invalid_argument 説明変数が2未満の場合
  *
  * @note R の na.omit と同じく、NaN を含む観測(行)を除去してから計算する(docs-ja/NAN_POLICY.md)。
+ * @throws std::invalid_argument X の行ごとに列数が異なる場合
  */
 inline std::vector<double> compute_vif(const std::vector<std::vector<double>>& X)
 {
@@ -1036,6 +1047,8 @@ inline std::vector<double> compute_vif(const std::vector<std::vector<double>>& X
     if (p < 2) {
         throw std::invalid_argument("statcpp::compute_vif: need at least 2 predictors");
     }
+    // すべての行が p 列であること。短い行は末尾を越えて読まれていた
+    detail::validate_matrix_structure(X, "compute_vif");
 
     std::vector<double> vif(p);
 
@@ -1083,6 +1096,7 @@ inline std::vector<double> compute_vif(const std::vector<std::vector<double>>& X
  * @return double 相関行列の行列式
  * @throws std::invalid_argument 観測数が2未満の場合
  * @throws std::invalid_argument 説明変数が2未満または4以上の場合（2または3のみに対応）
+ * @throws std::invalid_argument X の行ごとに列数が異なる場合
  */
 inline double correlation_matrix_determinant(const std::vector<std::vector<double>>& X)
 {
@@ -1095,6 +1109,8 @@ inline double correlation_matrix_determinant(const std::vector<std::vector<doubl
     if (p < 2) {
         throw std::invalid_argument("statcpp::correlation_matrix_determinant: need at least 2 predictors");
     }
+    // すべての行が p 列であること。短い行は末尾を越えて読まれていた
+    detail::validate_matrix_structure(X, "correlation_matrix_determinant");
 
     // 相関行列を計算
     std::vector<std::vector<double>> corr_matrix(p, std::vector<double>(p));

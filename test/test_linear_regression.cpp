@@ -538,3 +538,37 @@ TEST(LinearRegressionNanTest, RSquaredReturnsNaN) {
     EXPECT_TRUE(std::isnan(
         statcpp::adjusted_r_squared(y_const.begin(), y_const.end(), pred_nan.begin(), pred_nan.end(), 1)));
 }
+
+// ============================================================================
+// Matrix shape validation (v0.5.1)
+// ============================================================================
+
+namespace {
+/// @brief Predictor matrix whose second row is shorter than the others
+const std::vector<std::vector<double>> kRaggedX = {{1, 2}, {3}, {4, 5}, {6, 7}, {8, 9}};
+}  // namespace
+
+/**
+ * @brief Tests that the multicollinearity diagnostics reject ragged matrices
+ * @test Verifies exceptions; v0.5.0 read the short row past its end
+ */
+TEST(MatrixShapeValidationTest, MulticollinearityRaggedThrows) {
+    EXPECT_THROW(statcpp::compute_vif(kRaggedX), std::invalid_argument);
+    EXPECT_THROW(statcpp::correlation_matrix_determinant(kRaggedX), std::invalid_argument);
+    EXPECT_THROW(statcpp::multicollinearity_score(kRaggedX), std::invalid_argument);
+}
+
+/**
+ * @brief Tests that compute_residual_diagnostics rejects empty and ragged predictors
+ * @test Verifies exceptions; v0.5.0 read X[0] of an empty matrix and the short row past its end
+ */
+TEST(MatrixShapeValidationTest, ResidualDiagnosticsInvalidShapeThrows) {
+    const std::vector<std::vector<double>> X = {{1, 2}, {2, 1}, {3, 5}, {4, 3}, {5, 8}, {6, 2}};
+    const std::vector<double> y = {1, 2, 3, 4, 5, 7};
+    auto model = statcpp::multiple_linear_regression(X, y);
+    EXPECT_THROW(statcpp::compute_residual_diagnostics(model, {}, {}), std::invalid_argument);
+    auto ragged = X;
+    ragged[3] = {4};
+    EXPECT_THROW(statcpp::compute_residual_diagnostics(model, ragged, y), std::invalid_argument);
+    EXPECT_NO_THROW(statcpp::compute_residual_diagnostics(model, X, y));
+}

@@ -916,6 +916,7 @@ residual_diagnostics compute_residual_diagnostics(
  * @param y Response variable vector
  * @return residual_diagnostics Residual diagnostics results
  * @throws std::invalid_argument If X and y have different lengths
+ * @throws std::invalid_argument If X is empty or its rows have different numbers of columns
  *
  * @note Observations (rows) containing NaN are removed before computing, as R's na.omit does
  *       (docs/NAN_POLICY.md).
@@ -934,8 +935,17 @@ inline residual_diagnostics compute_residual_diagnostics(
         const auto [X_clean, y_clean] = detail::drop_nan_rows(X, y);
         return compute_residual_diagnostics(model, X_clean, y_clean);
     }
+    if (n == 0) {
+        throw std::invalid_argument("statcpp::compute_residual_diagnostics: empty data");
+    }
 
     std::size_t p = X[0].size();
+    // Every row must have p columns; a shorter row was read past its end
+    for (const auto& row : X) {
+        if (row.size() != p) {
+            throw std::invalid_argument("statcpp::compute_residual_diagnostics: inconsistent number of predictors");
+        }
+    }
     std::size_t p_full = p + 1;
 
     // Create design matrix
@@ -1021,6 +1031,7 @@ inline residual_diagnostics compute_residual_diagnostics(
  * @return std::vector<double> VIF for each predictor
  * @throws std::invalid_argument If there are fewer than 3 observations
  * @throws std::invalid_argument If there are fewer than 2 predictors
+ * @throws std::invalid_argument If the rows of X have different numbers of columns
  *
  * @note Observations (rows) containing NaN are removed before computing, as R's na.omit does
  *       (docs/NAN_POLICY.md).
@@ -1040,6 +1051,8 @@ inline std::vector<double> compute_vif(const std::vector<std::vector<double>>& X
     if (p < 2) {
         throw std::invalid_argument("statcpp::compute_vif: need at least 2 predictors");
     }
+    // Every row must have p columns; a shorter row was read past its end
+    detail::validate_matrix_structure(X, "compute_vif");
 
     std::vector<double> vif(p);
 
@@ -1087,6 +1100,7 @@ inline std::vector<double> compute_vif(const std::vector<std::vector<double>>& X
  * @return double Determinant of correlation matrix
  * @throws std::invalid_argument If there are fewer than 2 observations
  * @throws std::invalid_argument If there are fewer than 2 or more than 3 predictors (only 2 or 3 supported)
+ * @throws std::invalid_argument If the rows of X have different numbers of columns
  */
 inline double correlation_matrix_determinant(const std::vector<std::vector<double>>& X)
 {
@@ -1099,6 +1113,8 @@ inline double correlation_matrix_determinant(const std::vector<std::vector<doubl
     if (p < 2) {
         throw std::invalid_argument("statcpp::correlation_matrix_determinant: need at least 2 predictors");
     }
+    // Every row must have p columns; a shorter row was read past its end
+    detail::validate_matrix_structure(X, "correlation_matrix_determinant");
 
     // Calculate correlation matrix
     std::vector<std::vector<double>> corr_matrix(p, std::vector<double>(p));
