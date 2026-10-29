@@ -63,6 +63,7 @@ struct five_number_summary_result {
  * @return Interpolated value
  * @throws std::invalid_argument If the data contain NaN (docs/NAN_POLICY.md)
  * @throws std::invalid_argument If p is NaN (docs/NAN_POLICY.md section 5)
+ * @throws std::invalid_argument If n is 0 or p is outside [0, 1]
  *
  * @note Assumes sorted range.
  */
@@ -77,6 +78,13 @@ double interpolate_at(Iterator first, std::size_t n, double p)
 
     // A NaN position would reach the size_t cast below, which is undefined behaviour
     detail::require_param_not_nan(p, "interpolate_at", "p");
+    // interpolate_at is public: an empty range or p outside [0, 1] would read outside the range
+    if (n == 0) {
+        throw std::invalid_argument("statcpp::interpolate_at: empty range");
+    }
+    if (p < 0.0 || p > 1.0) {
+        throw std::invalid_argument("statcpp::interpolate_at: p must be in [0, 1]");
+    }
     // Quantiles of data containing NA are an error, as R's quantile() is (docs/NAN_POLICY.md)
     detail::require_no_nan(first, first + static_cast<std::ptrdiff_t>(n), "interpolate_at");
 
@@ -102,6 +110,7 @@ double interpolate_at(Iterator first, std::size_t n, double p)
  * @return Interpolated value
  * @throws std::invalid_argument If the data contain NaN (docs/NAN_POLICY.md)
  * @throws std::invalid_argument If p is NaN (docs/NAN_POLICY.md section 5)
+ * @throws std::invalid_argument If n is 0 or p is outside [0, 1]
  */
 template <typename Iterator, typename Projection>
 double interpolate_at(Iterator first, std::size_t n, double p, Projection proj)
@@ -114,6 +123,13 @@ double interpolate_at(Iterator first, std::size_t n, double p, Projection proj)
 
     // A NaN position would reach the size_t cast below, which is undefined behaviour
     detail::require_param_not_nan(p, "interpolate_at", "p");
+    // interpolate_at is public: an empty range or p outside [0, 1] would read outside the range
+    if (n == 0) {
+        throw std::invalid_argument("statcpp::interpolate_at: empty range");
+    }
+    if (p < 0.0 || p > 1.0) {
+        throw std::invalid_argument("statcpp::interpolate_at: p must be in [0, 1]");
+    }
     // Quantiles of data containing NA are an error, as R's quantile() is (docs/NAN_POLICY.md)
     if (detail::has_nan(first, first + static_cast<std::ptrdiff_t>(n), proj)) {
         throw std::invalid_argument("statcpp::interpolate_at: data contains NaN");

@@ -66,6 +66,7 @@ struct five_number_summary_result {
  * @return 補間された値 (interpolated value)
  * @throws std::invalid_argument データが NaN を含む場合(docs-ja/NAN_POLICY.md)
  * @throws std::invalid_argument p が NaN の場合(docs-ja/NAN_POLICY.md 第 5 節)
+ * @throws std::invalid_argument n が 0、または p が [0, 1] の範囲外の場合
  *
  * @note ソート済み範囲を前提とします。(Assumes sorted range)
  */
@@ -80,6 +81,13 @@ double interpolate_at(Iterator first, std::size_t n, double p)
 
     // NaN の位置は下の size_t へのキャストに届き、未定義動作になる
     detail::require_param_not_nan(p, "interpolate_at", "p");
+    // interpolate_at は公開関数: 空の範囲や [0, 1] 外の p では範囲外を読んでしまう
+    if (n == 0) {
+        throw std::invalid_argument("statcpp::interpolate_at: empty range");
+    }
+    if (p < 0.0 || p > 1.0) {
+        throw std::invalid_argument("statcpp::interpolate_at: p must be in [0, 1]");
+    }
     // R の quantile() と同じく、NA を含むデータの分位点はエラーとする(docs-ja/NAN_POLICY.md)
     detail::require_no_nan(first, first + static_cast<std::ptrdiff_t>(n), "interpolate_at");
 
@@ -105,6 +113,7 @@ double interpolate_at(Iterator first, std::size_t n, double p)
  * @return 補間された値 (interpolated value)
  * @throws std::invalid_argument データが NaN を含む場合(docs-ja/NAN_POLICY.md)
  * @throws std::invalid_argument p が NaN の場合(docs-ja/NAN_POLICY.md 第 5 節)
+ * @throws std::invalid_argument n が 0、または p が [0, 1] の範囲外の場合
  */
 template <typename Iterator, typename Projection>
 double interpolate_at(Iterator first, std::size_t n, double p, Projection proj)
@@ -117,6 +126,13 @@ double interpolate_at(Iterator first, std::size_t n, double p, Projection proj)
 
     // NaN の位置は下の size_t へのキャストに届き、未定義動作になる
     detail::require_param_not_nan(p, "interpolate_at", "p");
+    // interpolate_at は公開関数: 空の範囲や [0, 1] 外の p では範囲外を読んでしまう
+    if (n == 0) {
+        throw std::invalid_argument("statcpp::interpolate_at: empty range");
+    }
+    if (p < 0.0 || p > 1.0) {
+        throw std::invalid_argument("statcpp::interpolate_at: p must be in [0, 1]");
+    }
     // R の quantile() と同じく、NA を含むデータの分位点はエラーとする(docs-ja/NAN_POLICY.md)
     if (detail::has_nan(first, first + static_cast<std::ptrdiff_t>(n), proj)) {
         throw std::invalid_argument("statcpp::interpolate_at: data contains NaN");

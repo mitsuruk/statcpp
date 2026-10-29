@@ -574,3 +574,23 @@ TEST(OrderStatisticsNanTest, QuartileFamilyErrorNamesFunction) {
         EXPECT_NE(std::string(e.what()).find("statcpp::five_number_summary:"), std::string::npos) << e.what();
     }
 }
+
+// ============================================================================
+// interpolate_at input validation (v0.5.1)
+// ============================================================================
+
+/**
+ * @brief Tests that interpolate_at rejects an empty range and p outside [0, 1]
+ * @test Verifies exceptions; v0.5.0 read outside the range
+ */
+TEST(InterpolateAtTest, InvalidInputThrows) {
+    std::vector<double> v = {1.0, 2.0};
+    EXPECT_THROW(statcpp::interpolate_at(v.begin(), 0, 0.5), std::invalid_argument);
+    EXPECT_THROW(statcpp::interpolate_at(v.begin(), 2, 2.0), std::invalid_argument);
+    EXPECT_THROW(statcpp::interpolate_at(v.begin(), 2, -0.1), std::invalid_argument);
+    auto identity = [](double x) { return x; };
+    EXPECT_THROW(statcpp::interpolate_at(v.begin(), 0, 0.5, identity), std::invalid_argument);
+    EXPECT_THROW(statcpp::interpolate_at(v.begin(), 2, 2.0, identity), std::invalid_argument);
+    EXPECT_DOUBLE_EQ(statcpp::interpolate_at(v.begin(), 2, 0.5), 1.5);
+    EXPECT_DOUBLE_EQ(statcpp::interpolate_at(v.begin(), 2, 1.0, identity), 2.0);
+}
