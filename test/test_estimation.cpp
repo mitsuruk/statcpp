@@ -506,3 +506,27 @@ TEST(EstimationNanTest, NaNConfidenceThrows) {
     EXPECT_THROW(statcpp::ci_proportion(30, 100, nan), std::invalid_argument);
     EXPECT_THROW(statcpp::ci_proportion_wilson(30, 100, nan), std::invalid_argument);
 }
+
+// ============================================================================
+// Sample size range checks (v0.5.1)
+// ============================================================================
+
+/**
+ * @brief Tests that sample sizes beyond std::size_t throw
+ * @test Verifies an exception; v0.5.0 cast values such as 9.6e23 to size_t (undefined behaviour)
+ */
+TEST(SampleSizeRangeTest, TooLargeThrows) {
+    EXPECT_THROW(statcpp::sample_size_for_moe_proportion(1e-12), std::invalid_argument);
+    EXPECT_THROW(statcpp::sample_size_for_moe_mean(1e-10, 1.0), std::invalid_argument);
+    EXPECT_THROW(statcpp::sample_size_for_moe_mean(1.0, std::numeric_limits<double>::infinity()),
+                 std::invalid_argument);
+}
+
+/**
+ * @brief Tests that ordinary sample sizes are unchanged
+ * @test Verifies the textbook values 385 (MoE 0.05, p 0.5) and 97 (MoE 2, sigma 10)
+ */
+TEST(SampleSizeRangeTest, OrdinaryValuesUnchanged) {
+    EXPECT_EQ(statcpp::sample_size_for_moe_proportion(0.05), 385u);
+    EXPECT_EQ(statcpp::sample_size_for_moe_mean(2.0, 10.0), 97u);
+}

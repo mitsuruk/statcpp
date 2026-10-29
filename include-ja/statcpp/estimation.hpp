@@ -668,6 +668,7 @@ inline double margin_of_error_proportion_worst_case(std::size_t n, double confid
  * @throws std::invalid_argument パラメータが有効な範囲外の場合
  * @throws std::invalid_argument confidence_level、margin_of_error、p_estimate が NaN の場合(docs-ja/NAN_POLICY.md 第
  *         5 節)
+ * @throws std::invalid_argument 必要なサンプルサイズが std::size_t に収まらない場合
  */
 inline std::size_t sample_size_for_moe_proportion(double margin_of_error,
                                                    double confidence_level = 0.95,
@@ -693,8 +694,8 @@ inline std::size_t sample_size_for_moe_proportion(double margin_of_error,
     // n = (z / MoE)² × p(1-p)
     double n_exact = std::pow(z / margin_of_error, 2.0) * p_estimate * (1.0 - p_estimate);
 
-    // 切り上げて整数に変換
-    return static_cast<std::size_t>(std::ceil(n_exact));
+    // 切り上げて整数に変換。誤差幅が極小だと std::size_t に収まらないことがある
+    return detail::checked_unsigned_cast<std::size_t>(std::ceil(n_exact), "sample_size_for_moe_proportion");
 }
 
 /**
@@ -709,6 +710,8 @@ inline std::size_t sample_size_for_moe_proportion(double margin_of_error,
  * @return 必要なサンプルサイズ
  * @throws std::invalid_argument パラメータが有効な範囲外の場合
  * @throws std::invalid_argument confidence_level、margin_of_error、sigma が NaN の場合(docs-ja/NAN_POLICY.md 第 5 節)
+ * @throws std::invalid_argument sigma が無限大の場合
+ * @throws std::invalid_argument 必要なサンプルサイズが std::size_t に収まらない場合
  */
 inline std::size_t sample_size_for_moe_mean(double margin_of_error,
                                              double sigma,
@@ -724,6 +727,7 @@ inline std::size_t sample_size_for_moe_mean(double margin_of_error,
     if (sigma <= 0.0) {
         throw std::invalid_argument("statcpp::sample_size_for_moe_mean: sigma must be positive");
     }
+    detail::require_param_finite(sigma, "sample_size_for_moe_mean", "sigma");
     if (confidence_level <= 0.0 || confidence_level >= 1.0) {
         throw std::invalid_argument("statcpp::sample_size_for_moe_mean: confidence_level must be in (0, 1)");
     }
@@ -734,8 +738,8 @@ inline std::size_t sample_size_for_moe_mean(double margin_of_error,
     // n = (z × σ / MoE)²
     double n_exact = std::pow(z * sigma / margin_of_error, 2.0);
 
-    // 切り上げて整数に変換
-    return static_cast<std::size_t>(std::ceil(n_exact));
+    // 切り上げて整数に変換。誤差幅が極小だと std::size_t に収まらないことがある
+    return detail::checked_unsigned_cast<std::size_t>(std::ceil(n_exact), "sample_size_for_moe_mean");
 }
 
 // ============================================================================

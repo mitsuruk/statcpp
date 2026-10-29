@@ -670,6 +670,7 @@ inline double margin_of_error_proportion_worst_case(std::size_t n, double confid
  * @throws std::invalid_argument If parameters are outside valid range
  * @throws std::invalid_argument If confidence_level or margin_of_error or p_estimate is NaN
  *         (docs/NAN_POLICY.md section 5)
+ * @throws std::invalid_argument If the required sample size does not fit in std::size_t
  */
 inline std::size_t sample_size_for_moe_proportion(double margin_of_error,
                                                    double confidence_level = 0.95,
@@ -695,8 +696,8 @@ inline std::size_t sample_size_for_moe_proportion(double margin_of_error,
     // n = (z / MoE)^2 * p(1-p)
     double n_exact = std::pow(z / margin_of_error, 2.0) * p_estimate * (1.0 - p_estimate);
 
-    // Round up to integer
-    return static_cast<std::size_t>(std::ceil(n_exact));
+    // Round up to integer; a tiny margin of error can need more than std::size_t holds
+    return detail::checked_unsigned_cast<std::size_t>(std::ceil(n_exact), "sample_size_for_moe_proportion");
 }
 
 /**
@@ -712,6 +713,8 @@ inline std::size_t sample_size_for_moe_proportion(double margin_of_error,
  * @throws std::invalid_argument If parameters are outside valid range
  * @throws std::invalid_argument If confidence_level or margin_of_error or sigma is NaN (docs/NAN_POLICY.md
  *         section 5)
+ * @throws std::invalid_argument If sigma is infinite
+ * @throws std::invalid_argument If the required sample size does not fit in std::size_t
  */
 inline std::size_t sample_size_for_moe_mean(double margin_of_error,
                                              double sigma,
@@ -727,6 +730,7 @@ inline std::size_t sample_size_for_moe_mean(double margin_of_error,
     if (sigma <= 0.0) {
         throw std::invalid_argument("statcpp::sample_size_for_moe_mean: sigma must be positive");
     }
+    detail::require_param_finite(sigma, "sample_size_for_moe_mean", "sigma");
     if (confidence_level <= 0.0 || confidence_level >= 1.0) {
         throw std::invalid_argument("statcpp::sample_size_for_moe_mean: confidence_level must be in (0, 1)");
     }
@@ -737,8 +741,8 @@ inline std::size_t sample_size_for_moe_mean(double margin_of_error,
     // n = (z * sigma / MoE)^2
     double n_exact = std::pow(z * sigma / margin_of_error, 2.0);
 
-    // Round up to integer
-    return static_cast<std::size_t>(std::ceil(n_exact));
+    // Round up to integer; a tiny margin of error can need more than std::size_t holds
+    return detail::checked_unsigned_cast<std::size_t>(std::ceil(n_exact), "sample_size_for_moe_mean");
 }
 
 // ============================================================================
