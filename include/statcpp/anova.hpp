@@ -381,6 +381,30 @@ inline two_way_anova_result two_way_anova(
 // Post-hoc Comparisons
 // ============================================================================
 
+namespace detail {
+
+/**
+ * @brief Check that a one_way_anova_result has one mean and one size per group
+ *
+ * The post-hoc tests index group_means and group_sizes up to n_groups. A result whose
+ * vectors are shorter (for example one edited by the caller) was read out of bounds.
+ *
+ * @param anova_result Result from one-way ANOVA
+ * @param function_name Public function name, used in the message
+ * @throws std::invalid_argument If group_means or group_sizes does not have n_groups elements
+ */
+inline void validate_anova_result(const one_way_anova_result& anova_result, const char* function_name)
+{
+    if (anova_result.group_means.size() != anova_result.n_groups ||
+        anova_result.group_sizes.size() != anova_result.n_groups) {
+        throw std::invalid_argument(std::string("statcpp::") + function_name +
+                                    ": anova_result is inconsistent (group_means and group_sizes"
+                                    " must have n_groups elements)");
+    }
+}
+
+}  // namespace detail
+
 /**
  * @brief Perform Tukey's Honestly Significant Difference (HSD) test
  *
@@ -399,6 +423,7 @@ inline two_way_anova_result two_way_anova(
  * @return posthoc_result Post-hoc comparison results (statistic field contains q statistic)
  * @throws std::invalid_argument If alpha is outside the range (0, 1)
  * @throws std::invalid_argument If alpha is NaN (docs/NAN_POLICY.md section 5)
+ * @throws std::invalid_argument If anova_result is inconsistent (vector sizes differ from n_groups)
  */
 inline posthoc_result tukey_hsd(const one_way_anova_result& anova_result,
                                  const std::vector<std::vector<double>>& groups,
@@ -411,6 +436,7 @@ inline posthoc_result tukey_hsd(const one_way_anova_result& anova_result,
         throw std::invalid_argument("statcpp::tukey_hsd: alpha must be in (0, 1)");
     }
 
+    detail::validate_anova_result(anova_result, "tukey_hsd");
     std::size_t k = anova_result.n_groups;
     double mse = anova_result.within.ms;
     double df_error = anova_result.within.df;
@@ -475,6 +501,7 @@ inline posthoc_result tukey_hsd(const one_way_anova_result& anova_result,
  * @return posthoc_result Post-hoc comparison results
  * @throws std::invalid_argument If alpha is outside the range (0, 1)
  * @throws std::invalid_argument If alpha is NaN (docs/NAN_POLICY.md section 5)
+ * @throws std::invalid_argument If anova_result is inconsistent (vector sizes differ from n_groups)
  */
 inline posthoc_result bonferroni_posthoc(const one_way_anova_result& anova_result,
                                           double alpha = 0.05)
@@ -484,6 +511,7 @@ inline posthoc_result bonferroni_posthoc(const one_way_anova_result& anova_resul
         throw std::invalid_argument("statcpp::bonferroni_posthoc: alpha must be in (0, 1)");
     }
 
+    detail::validate_anova_result(anova_result, "bonferroni_posthoc");
     std::size_t k = anova_result.n_groups;
     double mse = anova_result.within.ms;
     double df_error = anova_result.within.df;
@@ -547,6 +575,7 @@ inline posthoc_result bonferroni_posthoc(const one_way_anova_result& anova_resul
  * @throws std::invalid_argument If alpha is outside the range (0, 1)
  * @throws std::invalid_argument If control_group is an invalid index
  * @throws std::invalid_argument If alpha is NaN (docs/NAN_POLICY.md section 5)
+ * @throws std::invalid_argument If anova_result is inconsistent (vector sizes differ from n_groups)
  */
 inline posthoc_result dunnett_posthoc(const one_way_anova_result& anova_result,
                                        std::size_t control_group = 0,
@@ -560,6 +589,7 @@ inline posthoc_result dunnett_posthoc(const one_way_anova_result& anova_result,
         throw std::invalid_argument("statcpp::dunnett_posthoc: invalid control group index");
     }
 
+    detail::validate_anova_result(anova_result, "dunnett_posthoc");
     std::size_t k = anova_result.n_groups;
     double mse = anova_result.within.ms;
     double df_error = anova_result.within.df;
@@ -626,6 +656,7 @@ inline posthoc_result dunnett_posthoc(const one_way_anova_result& anova_result,
  * @return posthoc_result Post-hoc comparison results
  * @throws std::invalid_argument If alpha is outside the range (0, 1)
  * @throws std::invalid_argument If alpha is NaN (docs/NAN_POLICY.md section 5)
+ * @throws std::invalid_argument If anova_result is inconsistent (vector sizes differ from n_groups)
  */
 inline posthoc_result scheffe_posthoc(const one_way_anova_result& anova_result,
                                        double alpha = 0.05)
@@ -635,6 +666,7 @@ inline posthoc_result scheffe_posthoc(const one_way_anova_result& anova_result,
         throw std::invalid_argument("statcpp::scheffe_posthoc: alpha must be in (0, 1)");
     }
 
+    detail::validate_anova_result(anova_result, "scheffe_posthoc");
     std::size_t k = anova_result.n_groups;
     double mse = anova_result.within.ms;
     double df_between = anova_result.between.df;

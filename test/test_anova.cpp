@@ -729,3 +729,22 @@ TEST(AnovaNanTest, AncovaDropsRows) {
     EXPECT_DOUBLE_EQ(r.p_treatment, e.p_treatment);
     EXPECT_DOUBLE_EQ(r.f_covariate, e.f_covariate);
 }
+
+// ============================================================================
+// ANOVA result validation (v0.5.1)
+// ============================================================================
+
+/**
+ * @brief Tests that post-hoc tests reject an inconsistent ANOVA result
+ * @test Verifies exceptions when group_sizes is shorter than n_groups; v0.5.0 read past its end
+ */
+TEST(PosthocValidationTest, InconsistentAnovaResultThrows) {
+    const std::vector<std::vector<double>> groups = {{1, 2, 3}, {4, 5, 6}, {7, 8, 10}};
+    auto result = statcpp::one_way_anova(groups);
+    EXPECT_NO_THROW(statcpp::tukey_hsd(result, groups));
+    result.group_sizes.pop_back();
+    EXPECT_THROW(statcpp::tukey_hsd(result, groups), std::invalid_argument);
+    EXPECT_THROW(statcpp::bonferroni_posthoc(result), std::invalid_argument);
+    EXPECT_THROW(statcpp::dunnett_posthoc(result), std::invalid_argument);
+    EXPECT_THROW(statcpp::scheffe_posthoc(result), std::invalid_argument);
+}

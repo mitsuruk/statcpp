@@ -380,6 +380,30 @@ inline two_way_anova_result two_way_anova(
 // Post-hoc Comparisons (事後比較)
 // ============================================================================
 
+namespace detail {
+
+/**
+ * @brief one_way_anova_result が群ごとに平均とサイズを1つずつ持つか検査する
+ *
+ * 事後検定は group_means と group_sizes を n_groups まで添字で参照する。ベクトルが
+ * それより短い結果(呼び出し側が書き換えたものなど)では範囲外を読んでいた。
+ *
+ * @param anova_result 一元配置分散分析の結果
+ * @param function_name 公開関数名(メッセージに使う)
+ * @throws std::invalid_argument group_means または group_sizes の要素数が n_groups でない場合
+ */
+inline void validate_anova_result(const one_way_anova_result& anova_result, const char* function_name)
+{
+    if (anova_result.group_means.size() != anova_result.n_groups ||
+        anova_result.group_sizes.size() != anova_result.n_groups) {
+        throw std::invalid_argument(std::string("statcpp::") + function_name +
+                                    ": anova_result is inconsistent (group_means and group_sizes"
+                                    " must have n_groups elements)");
+    }
+}
+
+}  // namespace detail
+
 /**
  * @brief Tukey HSD 検定を実行する
  *
@@ -397,6 +421,7 @@ inline two_way_anova_result two_way_anova(
  * @return posthoc_result 事後比較の結果（statistic フィールドはq統計量）
  * @throws std::invalid_argument alphaが(0, 1)の範囲外の場合
  * @throws std::invalid_argument alpha が NaN の場合(docs-ja/NAN_POLICY.md 第 5 節)
+ * @throws std::invalid_argument anova_result が不整合な場合(ベクトルの要素数が n_groups と異なる)
  */
 inline posthoc_result tukey_hsd(const one_way_anova_result& anova_result,
                                  const std::vector<std::vector<double>>& groups,
@@ -409,6 +434,7 @@ inline posthoc_result tukey_hsd(const one_way_anova_result& anova_result,
         throw std::invalid_argument("statcpp::tukey_hsd: alpha must be in (0, 1)");
     }
 
+    detail::validate_anova_result(anova_result, "tukey_hsd");
     std::size_t k = anova_result.n_groups;
     double mse = anova_result.within.ms;
     double df_error = anova_result.within.df;
@@ -473,6 +499,7 @@ inline posthoc_result tukey_hsd(const one_way_anova_result& anova_result,
  * @return posthoc_result 事後比較の結果
  * @throws std::invalid_argument alphaが(0, 1)の範囲外の場合
  * @throws std::invalid_argument alpha が NaN の場合(docs-ja/NAN_POLICY.md 第 5 節)
+ * @throws std::invalid_argument anova_result が不整合な場合(ベクトルの要素数が n_groups と異なる)
  */
 inline posthoc_result bonferroni_posthoc(const one_way_anova_result& anova_result,
                                           double alpha = 0.05)
@@ -482,6 +509,7 @@ inline posthoc_result bonferroni_posthoc(const one_way_anova_result& anova_resul
         throw std::invalid_argument("statcpp::bonferroni_posthoc: alpha must be in (0, 1)");
     }
 
+    detail::validate_anova_result(anova_result, "bonferroni_posthoc");
     std::size_t k = anova_result.n_groups;
     double mse = anova_result.within.ms;
     double df_error = anova_result.within.df;
@@ -545,6 +573,7 @@ inline posthoc_result bonferroni_posthoc(const one_way_anova_result& anova_resul
  * @throws std::invalid_argument alphaが(0, 1)の範囲外の場合
  * @throws std::invalid_argument control_groupが無効なインデックスの場合
  * @throws std::invalid_argument alpha が NaN の場合(docs-ja/NAN_POLICY.md 第 5 節)
+ * @throws std::invalid_argument anova_result が不整合な場合(ベクトルの要素数が n_groups と異なる)
  */
 inline posthoc_result dunnett_posthoc(const one_way_anova_result& anova_result,
                                        std::size_t control_group = 0,
@@ -558,6 +587,7 @@ inline posthoc_result dunnett_posthoc(const one_way_anova_result& anova_result,
         throw std::invalid_argument("statcpp::dunnett_posthoc: invalid control group index");
     }
 
+    detail::validate_anova_result(anova_result, "dunnett_posthoc");
     std::size_t k = anova_result.n_groups;
     double mse = anova_result.within.ms;
     double df_error = anova_result.within.df;
@@ -624,6 +654,7 @@ inline posthoc_result dunnett_posthoc(const one_way_anova_result& anova_result,
  * @return posthoc_result 事後比較の結果
  * @throws std::invalid_argument alphaが(0, 1)の範囲外の場合
  * @throws std::invalid_argument alpha が NaN の場合(docs-ja/NAN_POLICY.md 第 5 節)
+ * @throws std::invalid_argument anova_result が不整合な場合(ベクトルの要素数が n_groups と異なる)
  */
 inline posthoc_result scheffe_posthoc(const one_way_anova_result& anova_result,
                                        double alpha = 0.05)
@@ -633,6 +664,7 @@ inline posthoc_result scheffe_posthoc(const one_way_anova_result& anova_result,
         throw std::invalid_argument("statcpp::scheffe_posthoc: alpha must be in (0, 1)");
     }
 
+    detail::validate_anova_result(anova_result, "scheffe_posthoc");
     std::size_t k = anova_result.n_groups;
     double mse = anova_result.within.ms;
     double df_between = anova_result.between.df;
