@@ -396,5 +396,47 @@ inline void require_param_not_nan(double value, const char* function_name, const
     }
 }
 
+/**
+ * @brief Convert a non-negative double to an unsigned integer, or throw if it does not fit
+ *
+ * Converting a double outside the range of the target type (including Inf and NaN) is
+ * undefined behaviour, so integer results computed in floating point go through this
+ * check instead of a plain static_cast.
+ *
+ * @tparam UInt Unsigned integer type (std::size_t, std::uint64_t, ...)
+ * @param value Value to convert, truncated toward zero; must be in [0, 2^digits)
+ * @param function_name Public function name, used in the message
+ * @return value converted to UInt
+ * @throws std::invalid_argument "statcpp::<function_name>: result is too large to represent"
+ */
+template <typename UInt>
+[[nodiscard]] UInt checked_unsigned_cast(double value, const char* function_name)
+{
+    static_assert(std::is_unsigned_v<UInt>, "checked_unsigned_cast requires an unsigned type");
+    // 2^digits is exactly representable as a double, and it is the first value that does not fit
+    const double upper = std::ldexp(1.0, std::numeric_limits<UInt>::digits);
+    if (!(value >= 0.0 && value < upper)) {
+        throw std::invalid_argument(std::string("statcpp::") + function_name +
+                                    ": result is too large to represent");
+    }
+    return static_cast<UInt>(value);
+}
+
+/**
+ * @brief Throw if a parameter is +Inf or -Inf
+ *
+ * @param value Parameter value
+ * @param function_name Public function name, used in the message
+ * @param parameter_name Parameter name, used in the message
+ * @throws std::invalid_argument "statcpp::<function_name>: <parameter_name> must be finite"
+ */
+inline void require_param_finite(double value, const char* function_name, const char* parameter_name)
+{
+    if (std::isinf(value)) {
+        throw std::invalid_argument(std::string("statcpp::") + function_name + ": " + parameter_name +
+                                    " must be finite");
+    }
+}
+
 } // namespace detail
 } // namespace statcpp

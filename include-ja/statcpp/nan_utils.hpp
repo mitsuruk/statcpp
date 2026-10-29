@@ -384,5 +384,46 @@ inline void require_param_not_nan(double value, const char* function_name, const
     }
 }
 
+/**
+ * @brief 非負の double を符号なし整数に変換する。収まらなければ例外を送出する
+ *
+ * 変換先の型の範囲外にある double(Inf と NaN を含む)の変換は未定義動作である。
+ * 浮動小数点で求めた整数の結果は、単純な static_cast ではなくこの検査を通す。
+ *
+ * @tparam UInt 符号なし整数型(std::size_t, std::uint64_t など)
+ * @param value 変換する値(0 方向に切り捨てる)。[0, 2^digits) の範囲であること
+ * @param function_name 公開関数名(メッセージに使う)
+ * @return UInt に変換した value
+ * @throws std::invalid_argument "statcpp::<function_name>: result is too large to represent"
+ */
+template <typename UInt>
+[[nodiscard]] UInt checked_unsigned_cast(double value, const char* function_name)
+{
+    static_assert(std::is_unsigned_v<UInt>, "checked_unsigned_cast requires an unsigned type");
+    // 2^digits は double で正確に表現でき、収まらない最初の値である
+    const double upper = std::ldexp(1.0, std::numeric_limits<UInt>::digits);
+    if (!(value >= 0.0 && value < upper)) {
+        throw std::invalid_argument(std::string("statcpp::") + function_name +
+                                    ": result is too large to represent");
+    }
+    return static_cast<UInt>(value);
+}
+
+/**
+ * @brief パラメータが +Inf または -Inf なら例外を送出する
+ *
+ * @param value パラメータの値
+ * @param function_name 公開関数名(メッセージに使う)
+ * @param parameter_name パラメータ名(メッセージに使う)
+ * @throws std::invalid_argument "statcpp::<function_name>: <parameter_name> must be finite"
+ */
+inline void require_param_finite(double value, const char* function_name, const char* parameter_name)
+{
+    if (std::isinf(value)) {
+        throw std::invalid_argument(std::string("statcpp::") + function_name + ": " + parameter_name +
+                                    " must be finite");
+    }
+}
+
 } // namespace detail
 } // namespace statcpp
