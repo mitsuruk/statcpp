@@ -301,3 +301,33 @@ TEST(ClusteringNanTest, ClusteringThrows) {
     std::vector<std::vector<double>> clean = {{1, 1}, {1.2, 0.9}, {5, 5}, {5.1, 4.8}};
     EXPECT_THROW(statcpp::kmeans(clean, 2, 100, kNaN), std::invalid_argument);
 }
+
+// ============================================================================
+// Dendrogram validation (v0.5.1)
+// ============================================================================
+
+/**
+ * @brief Tests that cut_dendrogram rejects malformed dendrograms
+ * @test Verifies exceptions; v0.5.0 indexed its cluster map with the node indices unchecked
+ */
+TEST(CutDendrogramValidationTest, MalformedThrows) {
+    // Cluster 100 does not exist
+    EXPECT_THROW(statcpp::cut_dendrogram({{100, 200, 1.0, 2}}, 2, 1), std::invalid_argument);
+    // The first merge cannot refer to cluster 3 (= n_data + 0), which it creates itself
+    EXPECT_THROW(statcpp::cut_dendrogram({{0, 3, 1.0, 2}, {1, 2, 2.0, 2}}, 3, 1), std::invalid_argument);
+    // Two merges are needed for k = 1 with three points
+    EXPECT_THROW(statcpp::cut_dendrogram({{0, 1, 1.0, 2}}, 3, 1), std::invalid_argument);
+}
+
+/**
+ * @brief Tests that a dendrogram from hierarchical_clustering still cuts as before
+ * @test Verifies two well-separated pairs give two clusters
+ */
+TEST(CutDendrogramValidationTest, ValidDendrogramUnchanged) {
+    const std::vector<std::vector<double>> data = {{0.0}, {0.1}, {10.0}, {10.1}};
+    auto dendrogram = statcpp::hierarchical_clustering(data);
+    auto labels = statcpp::cut_dendrogram(dendrogram, data.size(), 2);
+    EXPECT_EQ(labels[0], labels[1]);
+    EXPECT_EQ(labels[2], labels[3]);
+    EXPECT_NE(labels[0], labels[2]);
+}

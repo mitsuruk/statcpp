@@ -464,6 +464,8 @@ inline std::vector<dendrogram_node> hierarchical_clustering(
  * @param k Number of clusters
  * @return Cluster labels
  * @throws std::invalid_argument If k is invalid
+ * @throws std::invalid_argument If the dendrogram has fewer than n_data - k merges, or a merge
+ *         refers to a cluster that does not exist yet
  */
 inline std::vector<std::size_t> cut_dendrogram(
     const std::vector<dendrogram_node>& dendrogram,
@@ -483,6 +485,18 @@ inline std::vector<std::size_t> cut_dendrogram(
 
     // Apply n_data - k merges
     std::size_t n_merges = n_data - k;
+
+    // The dendrogram comes from the caller, so check it before indexing with it: the i-th
+    // merge creates cluster n_data + i and may only join clusters that exist by then, as
+    // hierarchical_clustering() produces. Other indices were read out of bounds.
+    if (dendrogram.size() < n_merges) {
+        throw std::invalid_argument("statcpp::cut_dendrogram: dendrogram has too few merges");
+    }
+    for (std::size_t i = 0; i < n_merges; ++i) {
+        if (dendrogram[i].left >= n_data + i || dendrogram[i].right >= n_data + i) {
+            throw std::invalid_argument("statcpp::cut_dendrogram: invalid cluster index in dendrogram");
+        }
+    }
 
     std::vector<std::size_t> cluster_map(2 * n_data - 1);
     std::iota(cluster_map.begin(), cluster_map.end(), 0);

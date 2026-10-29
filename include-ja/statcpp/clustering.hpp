@@ -471,6 +471,8 @@ inline std::vector<dendrogram_node> hierarchical_clustering(
  * @param k クラスタ数 (number of clusters)
  * @return クラスタラベル (cluster labels)
  * @throws std::invalid_argument k が無効な場合 (if k is invalid)
+ * @throws std::invalid_argument デンドログラムのマージが n_data - k 回より少ない場合、
+ *         またはマージがまだ存在しないクラスタを参照している場合
  */
 inline std::vector<std::size_t> cut_dendrogram(
     const std::vector<dendrogram_node>& dendrogram,
@@ -490,6 +492,18 @@ inline std::vector<std::size_t> cut_dendrogram(
 
     // n_data - k 回のマージまで適用
     std::size_t n_merges = n_data - k;
+
+    // デンドログラムは呼び出し側から渡されるので、添字に使う前に検査する: i 番目のマージは
+    // クラスタ n_data + i を作り、その時点で存在するクラスタだけを結合できる
+    // (hierarchical_clustering() が生成するとおり)。それ以外の添字は範囲外を読んでいた
+    if (dendrogram.size() < n_merges) {
+        throw std::invalid_argument("statcpp::cut_dendrogram: dendrogram has too few merges");
+    }
+    for (std::size_t i = 0; i < n_merges; ++i) {
+        if (dendrogram[i].left >= n_data + i || dendrogram[i].right >= n_data + i) {
+            throw std::invalid_argument("statcpp::cut_dendrogram: invalid cluster index in dendrogram");
+        }
+    }
 
     std::vector<std::size_t> cluster_map(2 * n_data - 1);
     std::iota(cluster_map.begin(), cluster_map.end(), 0);
