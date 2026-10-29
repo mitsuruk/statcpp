@@ -253,6 +253,7 @@ inline double poisson_cdf(std::uint64_t k, double lambda)
  * @return Quantile
  * @throws std::invalid_argument If lambda or p is NaN (docs/NAN_POLICY.md section 5)
  * @throw std::invalid_argument If lambda is negative or p is in an invalid range
+ * @throws std::invalid_argument If lambda is infinite, or the quantile does not fit in std::uint64_t
  */
 inline std::uint64_t poisson_quantile(double p, double lambda)
 {
@@ -262,6 +263,8 @@ inline std::uint64_t poisson_quantile(double p, double lambda)
     if (lambda < 0.0) {
         throw std::invalid_argument("statcpp::poisson_quantile: lambda must be non-negative");
     }
+    // An infinite mean has no integer quantile (R's qpois gives NaN)
+    detail::require_param_finite(lambda, "poisson_quantile", "lambda");
     if (p < 0.0 || p > 1.0) {
         throw std::invalid_argument("statcpp::poisson_quantile: p must be in [0, 1]");
     }
@@ -274,7 +277,8 @@ inline std::uint64_t poisson_quantile(double p, double lambda)
     // Start with Gaussian approximation
     double z = norm_quantile(p);
     double guess = lambda + z * std::sqrt(lambda);
-    std::uint64_t k = static_cast<std::uint64_t>(std::max(0.0, guess));
+    // A huge lambda puts the quantile beyond std::uint64_t; a plain cast would be undefined behaviour
+    std::uint64_t k = detail::checked_unsigned_cast<std::uint64_t>(std::max(0.0, guess), "poisson_quantile");
 
     // Adjust up or down
     constexpr std::uint64_t kMaxIter = 1000000;
@@ -284,6 +288,10 @@ inline std::uint64_t poisson_quantile(double p, double lambda)
         if (++iter >= kMaxIter) return k;
     }
     while (poisson_cdf(k, lambda) < p) {
+        // The maximum value is reserved for p == 1, and ++k must not wrap around
+        if (k >= std::numeric_limits<std::uint64_t>::max() - 1) {
+            throw std::invalid_argument("statcpp::poisson_quantile: result is too large to represent");
+        }
         ++k;
         if (++iter >= kMaxIter) return k;
     }
@@ -676,6 +684,7 @@ inline double nbinom_cdf(std::uint64_t k, double r, double p)
  * @return Smallest k such that P(X <= k) >= prob
  * @throws std::invalid_argument If p or prob or r is NaN (docs/NAN_POLICY.md section 5)
  * @throw std::invalid_argument If parameters are outside valid range
+ * @throws std::invalid_argument If r is infinite, or the quantile does not fit in std::uint64_t
  */
 inline std::uint64_t nbinom_quantile(double prob, double r, double p)
 {
@@ -686,6 +695,7 @@ inline std::uint64_t nbinom_quantile(double prob, double r, double p)
     if (r <= 0.0) {
         throw std::invalid_argument("statcpp::nbinom_quantile: r must be positive");
     }
+    detail::require_param_finite(r, "nbinom_quantile", "r");
     if (p <= 0.0 || p > 1.0) {
         throw std::invalid_argument("statcpp::nbinom_quantile: p must be in (0, 1]");
     }
@@ -703,7 +713,8 @@ inline std::uint64_t nbinom_quantile(double prob, double r, double p)
     double var_val = r * (1.0 - p) / (p * p);
     double z = norm_quantile(prob);
     double guess = mean_val + z * std::sqrt(var_val);
-    std::uint64_t k = static_cast<std::uint64_t>(std::max(0.0, guess));
+    // A huge mean puts the quantile beyond std::uint64_t; a plain cast would be undefined behaviour
+    std::uint64_t k = detail::checked_unsigned_cast<std::uint64_t>(std::max(0.0, guess), "nbinom_quantile");
 
     // Adjust
     constexpr std::uint64_t kMaxIter = 1000000;
@@ -713,6 +724,10 @@ inline std::uint64_t nbinom_quantile(double prob, double r, double p)
         if (++iter >= kMaxIter) return k;
     }
     while (nbinom_cdf(k, r, p) < prob) {
+        // The maximum value is reserved for prob == 1, and ++k must not wrap around
+        if (k >= std::numeric_limits<std::uint64_t>::max() - 1) {
+            throw std::invalid_argument("statcpp::nbinom_quantile: result is too large to represent");
+        }
         ++k;
         if (++iter >= kMaxIter) return k;
     }
@@ -876,6 +891,29 @@ inline std::uint64_t bernoulli_rand(double p)
 // Discrete Uniform Distribution
 // ============================================================================
 
+namespace detail {
+
+/**
+ * @brief Number of integers in [a, b] as a double, without signed overflow
+ *
+ * b - a + 1 overflows std::int64_t when the range is wider than INT64_MAX (for example
+ * a = INT64_MIN, b = INT64_MAX), which is undefined behaviour. The difference is taken
+ * in std::uint64_t, where it is exact because a <= b. For every range that did not
+ * overflow, the result equals static_cast<double>(b - a + 1).
+ *
+ * @param a Lower bound (inclusive)
+ * @param b Upper bound (inclusive, a <= b)
+ * @return b - a + 1 as a double (2^64 for the full std::int64_t range)
+ */
+inline double discrete_uniform_count(std::int64_t a, std::int64_t b)
+{
+    const std::uint64_t count = static_cast<std::uint64_t>(b) - static_cast<std::uint64_t>(a) + 1;
+    // count wraps to 0 only for the full range, which holds 2^64 values
+    return (count == 0) ? std::ldexp(1.0, 64) : static_cast<double>(count);
+}
+
+}  // namespace detail
+
 /**
  * @brief Discrete uniform distribution probability mass function (PMF)
  *
@@ -895,7 +933,7 @@ inline double discrete_uniform_pmf(std::int64_t k, std::int64_t a, std::int64_t 
     if (k < a || k > b) {
         return 0.0;
     }
-    return 1.0 / static_cast<double>(b - a + 1);
+    return 1.0 / detail::discrete_uniform_count(a, b);
 }
 
 /**
@@ -918,7 +956,8 @@ inline double discrete_uniform_cdf(std::int64_t k, std::int64_t a, std::int64_t 
     if (k >= b) {
         return 1.0;
     }
-    return static_cast<double>(k - a + 1) / static_cast<double>(b - a + 1);
+    // a <= k < b here, so the count of [a, k] is below 2^64 and never wraps around
+    return detail::discrete_uniform_count(a, k) / detail::discrete_uniform_count(a, b);
 }
 
 /**
@@ -941,11 +980,21 @@ inline std::int64_t discrete_uniform_quantile(double p, std::int64_t a, std::int
     if (p < 0.0 || p > 1.0) {
         throw std::invalid_argument("statcpp::discrete_uniform_quantile: p must be in [0, 1]");
     }
-    std::int64_t range = b - a + 1;
-    std::int64_t k = a + static_cast<std::int64_t>(std::ceil(p * static_cast<double>(range) - 1.0));
-    if (k < a) k = a;
-    if (k > b) k = b;
-    return k;
+    // Work with the offset from a in std::uint64_t: b - a + 1 overflowed std::int64_t for a
+    // range wider than INT64_MAX (undefined behaviour). Ranges above 2^53 are not exact in
+    // double, so the quantile there is accurate only to the precision of double.
+    const std::uint64_t max_offset = static_cast<std::uint64_t>(b) - static_cast<std::uint64_t>(a);
+    const double offset = std::ceil(p * detail::discrete_uniform_count(a, b) - 1.0);
+    std::uint64_t k_offset = 0;
+    if (offset >= static_cast<double>(max_offset)) {
+        k_offset = max_offset;
+    } else if (offset > 0.0) {
+        // 0 < offset < max_offset < 2^64, so the cast is in range
+        k_offset = static_cast<std::uint64_t>(offset);
+    }
+    // a + k_offset lies in [a, b]. The conversion back to std::int64_t is modular on
+    // GCC and Clang (implementation-defined before C++20, defined from C++20)
+    return static_cast<std::int64_t>(static_cast<std::uint64_t>(a) + k_offset);
 }
 
 /**

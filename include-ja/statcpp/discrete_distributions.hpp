@@ -252,6 +252,7 @@ inline double poisson_cdf(std::uint64_t k, double lambda)
  * @return 分位点
  * @throws std::invalid_argument lambda、p が NaN の場合(docs-ja/NAN_POLICY.md 第 5 節)
  * @throw std::invalid_argument lambdaが負、またはpが不正な範囲の場合
+ * @throws std::invalid_argument lambda が無限大の場合、または分位点が std::uint64_t に収まらない場合
  */
 inline std::uint64_t poisson_quantile(double p, double lambda)
 {
@@ -261,6 +262,8 @@ inline std::uint64_t poisson_quantile(double p, double lambda)
     if (lambda < 0.0) {
         throw std::invalid_argument("statcpp::poisson_quantile: lambda must be non-negative");
     }
+    // 平均が無限大なら整数の分位点は無い(R の qpois は NaN を返す)
+    detail::require_param_finite(lambda, "poisson_quantile", "lambda");
     if (p < 0.0 || p > 1.0) {
         throw std::invalid_argument("statcpp::poisson_quantile: p must be in [0, 1]");
     }
@@ -273,7 +276,8 @@ inline std::uint64_t poisson_quantile(double p, double lambda)
     // Start with Gaussian approximation
     double z = norm_quantile(p);
     double guess = lambda + z * std::sqrt(lambda);
-    std::uint64_t k = static_cast<std::uint64_t>(std::max(0.0, guess));
+    // lambda が巨大だと分位点が std::uint64_t を超える。単純なキャストは未定義動作になる
+    std::uint64_t k = detail::checked_unsigned_cast<std::uint64_t>(std::max(0.0, guess), "poisson_quantile");
 
     // Adjust up or down
     constexpr std::uint64_t kMaxIter = 1000000;
@@ -283,6 +287,10 @@ inline std::uint64_t poisson_quantile(double p, double lambda)
         if (++iter >= kMaxIter) return k;
     }
     while (poisson_cdf(k, lambda) < p) {
+        // 最大値は p == 1 用に予約されている。また ++k が一周してはならない
+        if (k >= std::numeric_limits<std::uint64_t>::max() - 1) {
+            throw std::invalid_argument("statcpp::poisson_quantile: result is too large to represent");
+        }
         ++k;
         if (++iter >= kMaxIter) return k;
     }
@@ -674,6 +682,7 @@ inline double nbinom_cdf(std::uint64_t k, double r, double p)
  * @return 分位点
  * @throws std::invalid_argument p、prob、r が NaN の場合(docs-ja/NAN_POLICY.md 第 5 節)
  * @throw std::invalid_argument パラメータが不正な範囲の場合
+ * @throws std::invalid_argument r が無限大の場合、または分位点が std::uint64_t に収まらない場合
  */
 inline std::uint64_t nbinom_quantile(double prob, double r, double p)
 {
@@ -684,6 +693,7 @@ inline std::uint64_t nbinom_quantile(double prob, double r, double p)
     if (r <= 0.0) {
         throw std::invalid_argument("statcpp::nbinom_quantile: r must be positive");
     }
+    detail::require_param_finite(r, "nbinom_quantile", "r");
     if (p <= 0.0 || p > 1.0) {
         throw std::invalid_argument("statcpp::nbinom_quantile: p must be in (0, 1]");
     }
@@ -701,7 +711,8 @@ inline std::uint64_t nbinom_quantile(double prob, double r, double p)
     double var_val = r * (1.0 - p) / (p * p);
     double z = norm_quantile(prob);
     double guess = mean_val + z * std::sqrt(var_val);
-    std::uint64_t k = static_cast<std::uint64_t>(std::max(0.0, guess));
+    // 平均が巨大だと分位点が std::uint64_t を超える。単純なキャストは未定義動作になる
+    std::uint64_t k = detail::checked_unsigned_cast<std::uint64_t>(std::max(0.0, guess), "nbinom_quantile");
 
     // Adjust
     constexpr std::uint64_t kMaxIter = 1000000;
@@ -711,6 +722,10 @@ inline std::uint64_t nbinom_quantile(double prob, double r, double p)
         if (++iter >= kMaxIter) return k;
     }
     while (nbinom_cdf(k, r, p) < prob) {
+        // 最大値は prob == 1 用に予約されている。また ++k が一周してはならない
+        if (k >= std::numeric_limits<std::uint64_t>::max() - 1) {
+            throw std::invalid_argument("statcpp::nbinom_quantile: result is too large to represent");
+        }
         ++k;
         if (++iter >= kMaxIter) return k;
     }
@@ -874,6 +889,28 @@ inline std::uint64_t bernoulli_rand(double p)
 // Discrete Uniform Distribution
 // ============================================================================
 
+namespace detail {
+
+/**
+ * @brief [a, b] に含まれる整数の個数を、符号付きオーバーフローなしに double で返す
+ *
+ * 範囲が INT64_MAX より広いと(例: a = INT64_MIN, b = INT64_MAX)b - a + 1 は std::int64_t で
+ * あふれ、未定義動作になる。差は std::uint64_t で求める。a <= b なのでこれは正確である。
+ * あふれなかった範囲では、結果は static_cast<double>(b - a + 1) と一致する。
+ *
+ * @param a 下限(含む)
+ * @param b 上限(含む、a <= b)
+ * @return double で表した b - a + 1(std::int64_t の全範囲では 2^64)
+ */
+inline double discrete_uniform_count(std::int64_t a, std::int64_t b)
+{
+    const std::uint64_t count = static_cast<std::uint64_t>(b) - static_cast<std::uint64_t>(a) + 1;
+    // count が一周して 0 になるのは全範囲(2^64 個の値)のときだけ
+    return (count == 0) ? std::ldexp(1.0, 64) : static_cast<double>(count);
+}
+
+}  // namespace detail
+
 /**
  * @brief 離散一様分布の確率質量関数（PMF）
  *
@@ -893,7 +930,7 @@ inline double discrete_uniform_pmf(std::int64_t k, std::int64_t a, std::int64_t 
     if (k < a || k > b) {
         return 0.0;
     }
-    return 1.0 / static_cast<double>(b - a + 1);
+    return 1.0 / detail::discrete_uniform_count(a, b);
 }
 
 /**
@@ -916,7 +953,8 @@ inline double discrete_uniform_cdf(std::int64_t k, std::int64_t a, std::int64_t 
     if (k >= b) {
         return 1.0;
     }
-    return static_cast<double>(k - a + 1) / static_cast<double>(b - a + 1);
+    // ここでは a <= k < b なので、[a, k] の個数は 2^64 未満で一周しない
+    return detail::discrete_uniform_count(a, k) / detail::discrete_uniform_count(a, b);
 }
 
 /**
@@ -940,11 +978,21 @@ inline std::int64_t discrete_uniform_quantile(double p, std::int64_t a, std::int
         throw std::invalid_argument("statcpp::discrete_uniform_quantile: p must be in [0, 1]");
     }
     // P(X <= k) = (k - a + 1) / (b - a + 1) >= p を満たす最小の k
-    std::int64_t range = b - a + 1;
-    std::int64_t k = a + static_cast<std::int64_t>(std::ceil(p * static_cast<double>(range) - 1.0));
-    if (k < a) k = a;
-    if (k > b) k = b;
-    return k;
+    // a からのオフセットを std::uint64_t で扱う: 範囲が INT64_MAX より広いと b - a + 1 は
+    // std::int64_t であふれていた(未定義動作)。2^53 を超える範囲は double で正確でないので、
+    // そこでの分位点は double の精度でしか正しくない。
+    const std::uint64_t max_offset = static_cast<std::uint64_t>(b) - static_cast<std::uint64_t>(a);
+    const double offset = std::ceil(p * detail::discrete_uniform_count(a, b) - 1.0);
+    std::uint64_t k_offset = 0;
+    if (offset >= static_cast<double>(max_offset)) {
+        k_offset = max_offset;
+    } else if (offset > 0.0) {
+        // 0 < offset < max_offset < 2^64 なので、キャストは範囲内
+        k_offset = static_cast<std::uint64_t>(offset);
+    }
+    // a + k_offset は [a, b] にある。std::int64_t への変換は GCC と Clang ではモジュロ演算
+    // (C++20 より前は処理系定義、C++20 からは規格で定義)
+    return static_cast<std::int64_t>(static_cast<std::uint64_t>(a) + k_offset);
 }
 
 /**

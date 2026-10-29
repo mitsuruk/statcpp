@@ -444,3 +444,58 @@ TEST(DiscreteQuantileNanTest, IntegerResultsThrow) {
     EXPECT_THROW(statcpp::binomial_rand(10, nan), std::invalid_argument);
     EXPECT_THROW(statcpp::bernoulli_rand(nan), std::invalid_argument);
 }
+
+// ============================================================================
+// Integer range checks (v0.5.1)
+// ============================================================================
+
+/**
+ * @brief Tests that quantiles beyond std::uint64_t throw
+ * @test Verifies an exception for a huge or infinite mean; v0.5.0 cast 1e30 to uint64 (undefined behaviour)
+ */
+TEST(DiscreteQuantileRangeTest, TooLargeThrows) {
+    const double inf = std::numeric_limits<double>::infinity();
+    EXPECT_THROW(statcpp::poisson_quantile(0.5, 1e30), std::invalid_argument);
+    EXPECT_THROW(statcpp::poisson_quantile(0.5, inf), std::invalid_argument);
+    EXPECT_THROW(statcpp::nbinom_quantile(0.5, 1e10, 1e-10), std::invalid_argument);
+    EXPECT_THROW(statcpp::nbinom_quantile(0.5, inf, 0.5), std::invalid_argument);
+}
+
+/**
+ * @brief Tests ordinary quantiles are unchanged
+ * @test Verifies qpois(0.5, 3) = 3 and qnbinom(0.5, 3, 0.4) = 4 (R)
+ */
+TEST(DiscreteQuantileRangeTest, OrdinaryValuesUnchanged) {
+    EXPECT_EQ(statcpp::poisson_quantile(0.5, 3.0), 3u);
+    EXPECT_EQ(statcpp::nbinom_quantile(0.5, 3.0, 0.4), 4u);
+}
+
+/**
+ * @brief Tests the discrete uniform distribution over the full int64 range
+ * @test Verifies results without signed overflow; v0.5.0 computed b - a + 1 in int64 (undefined behaviour)
+ */
+TEST(DiscreteUniformRangeTest, FullInt64Range) {
+    const std::int64_t lo = std::numeric_limits<std::int64_t>::min();
+    const std::int64_t hi = std::numeric_limits<std::int64_t>::max();
+    EXPECT_DOUBLE_EQ(statcpp::discrete_uniform_pmf(0, lo, hi), std::ldexp(1.0, -64));
+    EXPECT_DOUBLE_EQ(statcpp::discrete_uniform_cdf(-1, lo, hi), 0.5);
+    EXPECT_EQ(statcpp::discrete_uniform_quantile(0.0, lo, hi), lo);
+    EXPECT_EQ(statcpp::discrete_uniform_quantile(1.0, lo, hi), hi);
+    // The exact answer is -1; above 2^53 the quantile is accurate only to double precision
+    const std::int64_t median = statcpp::discrete_uniform_quantile(0.5, lo, hi);
+    EXPECT_GE(median, -1);
+    EXPECT_LE(median, 0);
+}
+
+/**
+ * @brief Tests that ordinary discrete uniform results are unchanged
+ * @test Verifies a die (1..6) and a range around zero
+ */
+TEST(DiscreteUniformRangeTest, OrdinaryValuesUnchanged) {
+    EXPECT_DOUBLE_EQ(statcpp::discrete_uniform_pmf(3, 1, 6), 1.0 / 6.0);
+    EXPECT_DOUBLE_EQ(statcpp::discrete_uniform_cdf(2, 1, 6), 2.0 / 6.0);
+    EXPECT_EQ(statcpp::discrete_uniform_quantile(0.5, 1, 6), 3);
+    EXPECT_EQ(statcpp::discrete_uniform_quantile(0.0, -5, 5), -5);
+    EXPECT_EQ(statcpp::discrete_uniform_quantile(1.0, -5, 5), 5);
+    EXPECT_EQ(statcpp::discrete_uniform_quantile(0.5, -5, 5), 0);
+}
