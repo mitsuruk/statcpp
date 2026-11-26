@@ -125,7 +125,7 @@ int main() {
         std::cout << "  Variable " << i << ": " << mi_result.pooled_means[i] << std::endl;
     }
 
-    std::cout << "\nPooled variances:" << std::endl;
+    std::cout << "\nVariance of each pooled mean (Rubin's T):" << std::endl;
     for (std::size_t i = 0; i < mi_result.pooled_vars.size(); ++i) {
         std::cout << "  Variable " << i << ": " << mi_result.pooled_vars[i] << std::endl;
     }

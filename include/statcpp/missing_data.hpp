@@ -356,9 +356,9 @@ struct multiple_imputation_result {
     std::vector<std::vector<std::vector<double>>> imputed_datasets;  ///< Imputed datasets
     std::size_t m = 0;                                               ///< Number of imputations
     std::vector<double> pooled_means;                                ///< Pooled means
-    std::vector<double> pooled_vars;                                 ///< Pooled variances
-    std::vector<double> within_vars;                                 ///< Within-imputation variances
-    std::vector<double> between_vars;                                ///< Between-imputation variances
+    std::vector<double> pooled_vars;                                 ///< Total variance of each pooled mean (Rubin's T)
+    std::vector<double> within_vars;                                 ///< Within-imputation variance, mean of s^2 / n
+    std::vector<double> between_vars;                                ///< Between-imputation variance of each mean
     std::vector<double> fraction_missing_info;                       ///< Fraction of missing information (FMI)
 };
 
@@ -615,7 +615,10 @@ inline multiple_imputation_result multiple_imputation_pmm(
                 col_values.push_back(result.imputed_datasets[imp][i][j]);
             }
             means_j[imp] = mean(col_values.begin(), col_values.end());
-            vars_j[imp] = var(col_values.begin(), col_values.end(), 1);
+            // Rubin's rules pool the variance of the estimate (here the mean), s^2 / n,
+            // not the variance of the data
+            vars_j[imp] =
+                var(col_values.begin(), col_values.end(), 1) / static_cast<double>(n_rows);
         }
 
         // Pooled mean
@@ -773,7 +776,10 @@ inline multiple_imputation_result multiple_imputation_bootstrap(
                 col_values.push_back(result.imputed_datasets[imp][i][j]);
             }
             means_j[imp] = mean(col_values.begin(), col_values.end());
-            vars_j[imp] = var(col_values.begin(), col_values.end(), 1);
+            // Rubin's rules pool the variance of the estimate (here the mean), s^2 / n,
+            // not the variance of the data
+            vars_j[imp] =
+                var(col_values.begin(), col_values.end(), 1) / static_cast<double>(n_rows);
         }
 
         result.pooled_means[j] = mean(means_j.begin(), means_j.end());

@@ -124,7 +124,7 @@ int main() {
         std::cout << "  変数 " << i << ": " << mi_result.pooled_means[i] << std::endl;
     }
 
-    std::cout << "\n統合後の分散:" << std::endl;
+    std::cout << "\n統合した平均の分散 (Rubin 則の T):" << std::endl;
     for (std::size_t i = 0; i < mi_result.pooled_vars.size(); ++i) {
         std::cout << "  変数 " << i << ": " << mi_result.pooled_vars[i] << std::endl;
     }

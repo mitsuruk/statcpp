@@ -792,6 +792,7 @@ Advanced missing data handling.
 - `mcar_test_result` — fields: `chi_square`, `p_value`, `df`, `is_mcar`, `interpretation`
 - `missing_pattern_info` — fields: `patterns`, `pattern_counts`, `missing_rates`, `overall_missing_rate`, `n_complete_cases`, `n_patterns`
 - `multiple_imputation_result` — fields: `imputed_datasets`, `m`, `pooled_means`, `pooled_vars`, `within_vars`, `between_vars`, `fraction_missing_info`
+  - The variances are those of the pooled means (Rubin's rules; within-imputation variance s² / n), not of the data
 - `sensitivity_analysis_result` — fields: `delta_values`, `estimated_means`, `estimated_vars`, `original_mean`, `original_var`, `interpretation`
 - `tipping_point_result` — fields: `tipping_point`, `found`, `threshold`, `interpretation`
 - `complete_case_result` — fields: `complete_data`, `n_complete`, `n_dropped`, `proportion_complete`

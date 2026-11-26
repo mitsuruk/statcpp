@@ -365,9 +365,9 @@ struct multiple_imputation_result {
     std::vector<std::vector<std::vector<double>>> imputed_datasets;  ///< 代入後のデータセット群
     std::size_t m = 0;                                               ///< 代入数
     std::vector<double> pooled_means;                                ///< 統合後の平均
-    std::vector<double> pooled_vars;                                 ///< 統合後の分散
-    std::vector<double> within_vars;                                 ///< 代入内分散
-    std::vector<double> between_vars;                                ///< 代入間分散
+    std::vector<double> pooled_vars;                                 ///< 統合した平均の総分散(Rubin 則の T)
+    std::vector<double> within_vars;                                 ///< 平均の代入内分散(s^2 / n の平均)
+    std::vector<double> between_vars;                                ///< 平均の代入間分散
     std::vector<double> fraction_missing_info;                       ///< 欠損情報割合 (FMI)
 };
 
@@ -624,7 +624,9 @@ inline multiple_imputation_result multiple_imputation_pmm(
                 col_values.push_back(result.imputed_datasets[imp][i][j]);
             }
             means_j[imp] = mean(col_values.begin(), col_values.end());
-            vars_j[imp] = var(col_values.begin(), col_values.end(), 1);
+            // Rubin 則で統合するのは推定値(ここでは平均)の分散 s^2 / n であり、データの分散ではない
+            vars_j[imp] =
+                var(col_values.begin(), col_values.end(), 1) / static_cast<double>(n_rows);
         }
 
         // 統合後の平均
@@ -779,7 +781,9 @@ inline multiple_imputation_result multiple_imputation_bootstrap(
                 col_values.push_back(result.imputed_datasets[imp][i][j]);
             }
             means_j[imp] = mean(col_values.begin(), col_values.end());
-            vars_j[imp] = var(col_values.begin(), col_values.end(), 1);
+            // Rubin 則で統合するのは推定値(ここでは平均)の分散 s^2 / n であり、データの分散ではない
+            vars_j[imp] =
+                var(col_values.begin(), col_values.end(), 1) / static_cast<double>(n_rows);
         }
 
         result.pooled_means[j] = mean(means_j.begin(), means_j.end());

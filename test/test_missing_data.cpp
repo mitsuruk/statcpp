@@ -711,3 +711,61 @@ TEST(ImputeConditionalMeanValidationTest, OutOfRangeColumnThrows) {
 TEST(CorrelationMatrixPairwiseValidationTest, RaggedThrows) {
     EXPECT_THROW(statcpp::correlation_matrix_pairwise({{1, 2}, {3}, {4, 5}}), std::invalid_argument);
 }
+
+// ============================================================================
+// Statistical corrections (v0.6.0)
+// ============================================================================
+
+/**
+ * @brief Tests that Rubin's rules pool the variance of the mean (R01)
+ * @test Verifies s^2 / n = 1/3 for complete data {1, 2, 3} in both functions; v0.5.1 pooled the
+ *       data variance 1 instead
+ */
+TEST(MultipleImputationV060Test, WithinVarianceIsVarianceOfMean) {
+    const std::vector<std::vector<double>> data = {{1.0}, {2.0}, {3.0}};
+    auto pmm = statcpp::multiple_imputation_pmm(data, 5, 42);
+    auto boot = statcpp::multiple_imputation_bootstrap(data, 5, 42);
+    for (const auto* r : {&pmm, &boot}) {
+        EXPECT_NEAR(r->within_vars[0], 1.0 / 3.0, 1e-12);
+        // No missing values: no between-imputation variance, so T = W
+        EXPECT_NEAR(r->between_vars[0], 0.0, 1e-12);
+        EXPECT_NEAR(r->pooled_vars[0], 1.0 / 3.0, 1e-12);
+    }
+}
+
+/**
+ * @brief Tests Rubin's rules on data with missing values (R01)
+ * @test Verifies W, B and T against the imputed datasets: W is the mean of s^2 / n,
+ *       B the variance of the means and T = W + (1 + 1/m) B, for both functions
+ */
+TEST(MultipleImputationV060Test, RubinRulesWithMissingValues) {
+    const std::vector<std::vector<double>> data = {
+        {1.0, 2.0}, {2.0, 4.1}, {statcpp::NA, 6.2}, {4.0, 7.9}, {5.0, statcpp::NA}, {6.0, 12.3}, {7.5, 14.0}};
+    const std::size_t m = 5;
+    auto pmm = statcpp::multiple_imputation_pmm(data, m, 42);
+    auto boot = statcpp::multiple_imputation_bootstrap(data, m, 42);
+    for (const auto* r : {&pmm, &boot}) {
+        ASSERT_EQ(r->imputed_datasets.size(), m);
+        for (std::size_t j = 0; j < 2; ++j) {
+            std::vector<double> means, within;
+            for (const auto& imp : r->imputed_datasets) {
+                std::vector<double> col;
+                for (const auto& row : imp) col.push_back(row[j]);
+                const double n = static_cast<double>(col.size());
+                const double mean = statcpp::mean(col.begin(), col.end());
+                double ss = 0.0;
+                for (double v : col) ss += (v - mean) * (v - mean);
+                means.push_back(mean);
+                within.push_back(ss / (n - 1.0) / n);
+            }
+            const double w = statcpp::mean(within.begin(), within.end());
+            const double qbar = statcpp::mean(means.begin(), means.end());
+            double b = 0.0;
+            for (double q : means) b += (q - qbar) * (q - qbar);
+            b /= static_cast<double>(m - 1);
+            EXPECT_NEAR(r->within_vars[j], w, 1e-12) << "j = " << j;
+            EXPECT_NEAR(r->between_vars[j], b, 1e-12) << "j = " << j;
+            EXPECT_NEAR(r->pooled_vars[j], w + (1.0 + 1.0 / static_cast<double>(m)) * b, 1e-12) << "j = " << j;
+        }
+    }
+}

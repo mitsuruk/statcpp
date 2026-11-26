@@ -791,6 +791,7 @@ x < 0.5 で反射公式 log(π / sin(πx)) を使い、この区間では sin(π
 - `mcar_test_result` — フィールド: `chi_square`, `p_value`, `df`, `is_mcar`, `interpretation`
 - `missing_pattern_info` — フィールド: `patterns`, `pattern_counts`, `missing_rates`, `overall_missing_rate`, `n_complete_cases`, `n_patterns`
 - `multiple_imputation_result` — フィールド: `imputed_datasets`, `m`, `pooled_means`, `pooled_vars`, `within_vars`, `between_vars`, `fraction_missing_info`
+  - 分散はデータではなく統合した平均の分散(Rubin 則. 代入内分散は s² / n)
 - `sensitivity_analysis_result` — フィールド: `delta_values`, `estimated_means`, `estimated_vars`, `original_mean`, `original_var`, `interpretation`
 - `tipping_point_result` — フィールド: `tipping_point`, `found`, `threshold`, `interpretation`
 - `complete_case_result` — フィールド: `complete_data`, `n_complete`, `n_dropped`, `proportion_complete`
