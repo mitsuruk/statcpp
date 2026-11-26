@@ -100,4 +100,24 @@ struct McarSimple {
     static constexpr double kNaniarContrast = 0x1.7dfb89e9139bep-1;
 };
 
+/**
+ * @brief R: glmnet(alpha = 1, lambda = lambda / n, standardize = FALSE)
+ *
+ * Before v0.6.0 statcpp did not centre X when standardize = false although it took the
+ * intercept from the means, so even lambda = 0 did not reproduce least squares.
+ * ols_coefficients is the lambda = 0 limit.
+ */
+struct LassoRegressionUnstandardized {
+    static constexpr double kRtol = 1e-12;
+    static constexpr double kAtol = 0.0;
+    static constexpr double kPRtol = 1e-05;
+    static constexpr double kXFlat[] = {0x1p+0, 0x1.4p+3, 0x1p+1, 0x1.8p+3, 0x1.8p+1, 0x1.2p+3, 0x1p+2, 0x1.ep+3, 0x1.4p+2, 0x1.cp+3, 0x1.8p+2, 0x1.2p+4, 0x1.cp+2, 0x1.1p+4, 0x1p+3, 0x1.4p+4};
+    static constexpr std::size_t kXRows = 8;
+    static constexpr std::size_t kXCols = 2;
+    static constexpr double kY[] = {0x1.0cccccccccccdp+1, 0x1.f333333333333p+1, 0x1.8cccccccccccdp+2, 0x1.f333333333333p+2, 0x1.4333333333333p+3, 0x1.7cccccccccccdp+3, 0x1.c666666666666p+3, 0x1.f99999999999ap+3};
+    static constexpr double kLambda = 0x1.3333333333333p-2;
+    static constexpr double kCoefficients[] = {0x1.bd91107a77c2p-2, 0x1.052b52148f13bp+1, -0x1.5f88210a58387p-5};
+    static constexpr double kOlsCoefficients[] = {0x1.6c52ef7f5d83p-1, 0x1.0d4ad4ad4ad4cp+1, -0x1.4fe89084cd0fbp-4};
+};
+
 }  // namespace statcpp_test::r_ref

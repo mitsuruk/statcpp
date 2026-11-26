@@ -262,4 +262,21 @@ struct Clustering {
     static constexpr double kSilhouetteScore = 0x1.d25a18ac29d0cp-1;
 };
 
+/**
+ * @brief R: cluster::silhouette(c(1, 1, 2), dist(rep(0, 3)))
+ *
+ * a = b = 0 makes (b - a) / max(a, b) equal 0/0; R gives 0, and statcpp gave NaN before
+ * v0.6.0.
+ */
+struct SilhouetteDuplicatePoints {
+    static constexpr double kRtol = 1e-12;
+    static constexpr double kAtol = 0.0;
+    static constexpr double kPRtol = 1e-08;
+    static constexpr double kXFlat[] = {0x0p+0, 0x0p+0, 0x0p+0};
+    static constexpr std::size_t kXRows = 3;
+    static constexpr std::size_t kXCols = 1;
+    static constexpr std::size_t kLabels[] = {0, 0, 1};
+    static constexpr double kSilhouetteScore = 0x0p+0;
+};
+
 }  // namespace statcpp_test::r_ref

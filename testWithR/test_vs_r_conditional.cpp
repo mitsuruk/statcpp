@@ -146,4 +146,25 @@ TEST(RConditional, CreateCvFolds) {
     EXPECT_R_RANGE(flat, Case, kFlatIndices);
 }
 
+// ============================================================================
+// v0.6.0 statistical corrections
+// ============================================================================
+
+/// @brief Lasso with standardize = false against glmnet(standardize = FALSE) (R05).
+///
+/// At lambda = 0 the same fit must reproduce least squares, which it did not before v0.6.0
+/// because X was not centred.
+TEST(RConditional, LassoRegressionUnstandardized) {
+    using Case = ref::LassoRegressionUnstandardized;
+    const auto X = MakeMatrix(Case::kXFlat, Case::kXRows, Case::kXCols);
+    const auto y = AsVector(Case::kY);
+    const auto m = statcpp::lasso_regression(X, y, Case::kLambda, false, 100000, 1e-14);
+    ASSERT_TRUE(m.converged);
+    EXPECT_R_PVALUE_RANGE(m.coefficients, Case, kCoefficients);
+
+    const auto ols = statcpp::lasso_regression(X, y, 0.0, false, 100000, 1e-14);
+    ASSERT_TRUE(ols.converged);
+    EXPECT_R_PVALUE_RANGE(ols.coefficients, Case, kOlsCoefficients);
+}
+
 }  // namespace

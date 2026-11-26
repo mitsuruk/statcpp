@@ -195,4 +195,25 @@ TEST(RPowerAnalysis, PropTest) {
                    Case, kSampleSize);
 }
 
+// ============================================================================
+// v0.6.0 statistical corrections
+// ============================================================================
+
+/// @brief Compare ci_proportion_diff with prop.test(correct = FALSE)$conf.int.
+template <typename Case>
+void ExpectCiProportionDiff()
+{
+    const auto ci = statcpp::ci_proportion_diff(Case::kSuccesses1, Case::kN1, Case::kSuccesses2,
+                                                Case::kN2, Case::kConfidence);
+    EXPECT_R_PVALUE(ci.lower, Case, kLower);
+    EXPECT_R_PVALUE(ci.upper, Case, kUpper);
+}
+
+/// @brief The difference-of-proportions interval is clipped to [-1, 1] as prop.test does (R25).
+TEST(REstimation, CiProportionDiffClipped) {
+    ExpectCiProportionDiff<ref::CiProportionDiffUpperClipped>();
+    ExpectCiProportionDiff<ref::CiProportionDiffLowerClipped>();
+    ExpectCiProportionDiff<ref::CiProportionDiffOneSideClipped>();
+}
+
 }  // namespace

@@ -11,8 +11,14 @@ function each one is compared with.
 **All five phases are complete: every one of the 321 comparable functions has been
 checked against R 4.4.2.**
 
-All 187 tests in `statcpp_r_tests` pass: 164 for the 321 comparable functions and
-23 for inputs containing missing values.
+All 195 tests in `statcpp_r_tests` pass: 164 for the 321 comparable functions,
+23 for inputs containing missing values and 8 for the v0.6.0 statistical
+corrections.
+
+v0.6.0 added cases for the inputs where statcpp disagreed with R: tiny two-sided
+Fisher p-values, the continuity correction of the rank tests for each alternative,
+a clipped difference-of-proportions interval, a silhouette width of 0/0 and the
+lasso without standardization; see `METHODOLOGY.md`.
 
 v0.5.0 added the missing-value cases (`test_vs_r_nan.cpp`, generated into
 `r_reference_nan.hpp`). They check that statcpp follows the default NA handling of

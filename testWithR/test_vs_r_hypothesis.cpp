@@ -452,4 +452,82 @@ TEST(RAnova, OneWayAncova) {
     EXPECT_R_FIELD(r.df_error, Case, kDfError);
 }
 
+// ============================================================================
+// v0.6.0 statistical corrections
+// ============================================================================
+
+/// @brief Tiny two-sided Fisher p-values against fisher.test (R10).
+///
+/// Both are far below the absolute tolerance 1e-10 that statcpp used before v0.6.0.
+TEST(RNonparametricTests, FisherExactTinyP) {
+    {
+        using Case = ref::FisherExactTinyP100;
+        const auto r = statcpp::fisher_exact_test(Case::kA, Case::kB, Case::kC, Case::kD);
+        EXPECT_R_PVALUE(r.p_value, Case, kPValue);
+    }
+    {
+        using Case = ref::FisherExactTinyP50;
+        const auto r = statcpp::fisher_exact_test(Case::kA, Case::kB, Case::kC, Case::kD);
+        EXPECT_R_PVALUE(r.p_value, Case, kPValue);
+    }
+}
+
+/// @brief Run the Mann-Whitney U test for every alternative and compare with R.
+template <typename Case>
+void ExpectMannWhitneyAlternatives()
+{
+    using statcpp::alternative_hypothesis;
+    const auto x = AsVector(Case::kX);
+    const auto y = AsVector(Case::kY);
+    const auto two = statcpp::mann_whitney_u_test(x.begin(), x.end(), y.begin(), y.end(),
+                                                  alternative_hypothesis::two_sided, true);
+    const auto greater = statcpp::mann_whitney_u_test(x.begin(), x.end(), y.begin(), y.end(),
+                                                      alternative_hypothesis::greater, true);
+    const auto less = statcpp::mann_whitney_u_test(x.begin(), x.end(), y.begin(), y.end(),
+                                                   alternative_hypothesis::less, true);
+    EXPECT_R_FIELD(two.statistic, Case, kStatistic);
+    EXPECT_R_PVALUE(two.p_value, Case, kPTwoSided);
+    EXPECT_R_PVALUE(greater.p_value, Case, kPGreater);
+    EXPECT_R_PVALUE(less.p_value, Case, kPLess);
+}
+
+/// @brief Mann-Whitney continuity correction for each alternative against wilcox.test (R14).
+TEST(RNonparametricTests, MannWhitneyAlternatives) {
+    ExpectMannWhitneyAlternatives<ref::MannWhitneySeparated>();
+    ExpectMannWhitneyAlternatives<ref::MannWhitneyTies>();
+}
+
+/// @brief Wilcoxon signed-rank test for each alternative against wilcox.test (R14).
+TEST(RNonparametricTests, WilcoxonSignedRankAlternatives) {
+    using statcpp::alternative_hypothesis;
+    using Case = ref::WilcoxonSignedRankAlternatives;
+    const auto x = AsVector(Case::kX);
+    EXPECT_R_PVALUE(statcpp::wilcoxon_signed_rank_test(x.begin(), x.end(), Case::kMu0).p_value,
+                    Case, kPTwoSided);
+    EXPECT_R_PVALUE(statcpp::wilcoxon_signed_rank_test(x.begin(), x.end(), Case::kMu0,
+                                                       alternative_hypothesis::greater).p_value,
+                    Case, kPGreater);
+    EXPECT_R_PVALUE(statcpp::wilcoxon_signed_rank_test(x.begin(), x.end(), Case::kMu0,
+                                                       alternative_hypothesis::less).p_value,
+                    Case, kPLess);
+}
+
+/// @brief A signed-rank statistic at its null mean is not corrected (R14).
+TEST(RNonparametricTests, WilcoxonSignedRankCentre) {
+    using Case = ref::WilcoxonSignedRankCentre;
+    const auto x = AsVector(Case::kX);
+    EXPECT_R_PVALUE(statcpp::wilcoxon_signed_rank_test(x.begin(), x.end(), Case::kMu0).p_value,
+                    Case, kPValue);
+}
+
+/// @brief The independence table without its empty column against chisq.test (R15).
+TEST(RParametricTests, ChisqTestIndependenceReduced) {
+    using Case = ref::ChisqTestIndependenceReduced;
+    const auto table = MakeMatrix(Case::kTableFlat, Case::kTableRows, Case::kTableCols);
+    const auto r = statcpp::chisq_test_independence(table);
+    EXPECT_R_FIELD(r.statistic, Case, kStatistic);
+    EXPECT_R_FIELD(r.df, Case, kDf);
+    EXPECT_R_PVALUE(r.p_value, Case, kPValue);
+}
+
 }  // namespace

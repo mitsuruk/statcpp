@@ -70,15 +70,15 @@ macOS only. R 4.4.2 on aarch64-apple-darwin20.
 
 |statcpp|R counterpart|
 |---|---|
-|`wilcoxon_signed_rank_test`|`wilcox.test(x, mu=)`|
-|`mann_whitney_u_test`|`wilcox.test(x, y)`|
+|`wilcoxon_signed_rank_test`|`wilcox.test(x, mu=)`, each alternative|
+|`mann_whitney_u_test`|`wilcox.test(x, y)`, each alternative, with ties|
 |`kruskal_wallis_test`|`kruskal.test`|
 |`shapiro_wilk_test`|`shapiro.test`|
 |`ks_test_normal`|`nortest::lillie.test` (deprecated alias of `lilliefors_test`)|
 |`lilliefors_test`|`nortest::lillie.test`|
 |`bartlett_test`|`bartlett.test`|
 |`levene_test`|`car::leveneTest`|
-|`fisher_exact_test`|`fisher.test`|
+|`fisher_exact_test`|`fisher.test`, including p-values below 1e-10|
 |`compute_ranks_with_ties`|`rank(ties.method="average")`|
 
 ### 1.3 anova.hpp (13/13)
@@ -248,7 +248,7 @@ counterpart. That was **wrong**: `dist()` covers all of them.
 |`ci_mean_diff_welch`|`t.test(x, y)$conf.int`|
 |`ci_proportion`|Wald closed form|
 |`ci_proportion_wilson`|`prop.test(correct=FALSE)$conf.int`|
-|`ci_proportion_diff`|closed form|
+|`ci_proportion_diff`|closed form; `prop.test(correct = FALSE)` for clipped intervals|
 |`ci_variance`|`(n-1)*var(x)/qchisq(...)`|
 |`standard_error`|`sd(x)/sqrt(n)`|
 |`margin_of_error_*` / `sample_size_for_moe_*`|closed form|
@@ -344,7 +344,7 @@ Interval bounds in this header use a hard-coded z = 1.96.
 |---|---|
 |`hierarchical_clustering`|`hclust` (deterministic)|
 |`cut_dendrogram`|`cutree`|
-|`silhouette_score`|`cluster::silhouette` (given a fixed assignment)|
+|`silhouette_score`|`cluster::silhouette` (given a fixed assignment), including duplicate points|
 |`euclidean_distance` / `manhattan_distance`|`dist`|
 
 ### 1.25 model_selection.hpp (14/15)
@@ -355,7 +355,7 @@ Interval bounds in this header use a hard-coded z = 1.96.
 |`bic` / `bic_linear`|`BIC(lm)`|
 |`aicc`|`AIC + 2k(k+1)/(n-k-1)`|
 |`ridge_regression`|closed form on population-standardised predictors|
-|`lasso_regression`|`glmnet(alpha=1, lambda = lambda/n)` **exact match**|
+|`lasso_regression`|`glmnet(alpha=1, lambda = lambda/n)` **exact match**, also with `standardize = FALSE`|
 |`elastic_net_regression`|independent coordinate descent on statcpp's own objective|
 |`loocv_linear`|algebraic leave-one-out shortcut|
 |`press_statistic`|`sum((resid(m)/(1-hatvalues(m)))^2)`|

@@ -547,6 +547,61 @@ local({
          caveat = "statcpp uses partial (type II) sums of squares. Comparing against R's sequential summary(aov(y ~ x + g)) would mismatch on the covariate row.")
 })
 
+# v0.6.0 statistical corrections: tiny two-sided Fisher p-values (R10), the
+# continuity correction of the rank tests for each alternative (R14) and an
+# independence table without an empty column (R15)
+local({
+    for (k in c(100L, 50L)) {
+        m <- matrix(c(k, 0L, 0L, k), nrow = 2, byrow = TRUE)
+        emit(sprintf("FisherExactTinyP%d", k),
+             sprintf("R: fisher.test(matrix(c(%d, 0, 0, %d), nrow = 2, byrow = TRUE))", k, k),
+             data   = list(a = k, b = 0L, c = 0L, d = k),
+             expect = list(p_value = fisher.test(m)$p.value),
+             caveat = "The p-value is far below the absolute tolerance 1e-10 that statcpp used before v0.6.0; R compares table probabilities with the relative tolerance 1 + 1e-7.")
+    }
+})
+
+local({
+    w <- function(...) suppressWarnings(wilcox.test(..., exact = FALSE, correct = TRUE))
+    cases <- list(
+        MannWhitneySeparated = list(x = c(1, 2, 3), y = c(4, 5, 6)),
+        MannWhitneyTies = list(x = c(1.1, 2.5, 3.7, 4.2, 8.1, 3.7),
+                               y = c(2.2, 3.3, 5.5, 6.6, 3.7, 2.5)))
+    for (nm in names(cases)) {
+        x <- cases[[nm]]$x; y <- cases[[nm]]$y
+        emit(nm, "R: wilcox.test(x, y, alternative, exact = FALSE, correct = TRUE)",
+             data   = list(x = x, y = y),
+             expect = list(statistic = unname(w(x, y)$statistic),
+                           p_two_sided = w(x, y)$p.value,
+                           p_greater = w(x, y, alternative = "greater")$p.value,
+                           p_less = w(x, y, alternative = "less")$p.value),
+             caveat = "A one-sided test corrects toward its own tail; before v0.6.0 statcpp used the sign of the observed difference instead.")
+    }
+    d <- c(1.5, -0.5, 2.5, 3.5, -1.5, 4.5)
+    emit("WilcoxonSignedRankAlternatives",
+         "R: wilcox.test(x, mu = 0, alternative, exact = FALSE, correct = TRUE)",
+         data   = list(x = d, mu0 = 0.0),
+         expect = list(p_two_sided = w(d)$p.value,
+                       p_greater = w(d, alternative = "greater")$p.value,
+                       p_less = w(d, alternative = "less")$p.value))
+    emit("WilcoxonSignedRankCentre",
+         "R: wilcox.test(c(1, -1), mu = 0, exact = FALSE, correct = TRUE)",
+         data   = list(x = c(1, -1), mu0 = 0.0),
+         expect = list(p_value = w(c(1, -1))$p.value),
+         caveat = "The statistic equals its null mean, so no continuity correction applies and p = 1; before v0.6.0 statcpp still corrected by 0.5.")
+})
+
+local({
+    m <- matrix(c(10, 20, 20, 10), nrow = 2, byrow = TRUE)
+    r <- chisq.test(m, correct = FALSE)
+    emit("ChisqTestIndependenceReduced",
+         "R: chisq.test(matrix(c(10, 20, 20, 10), nrow = 2, byrow = TRUE), correct = FALSE)",
+         data   = list(table = m),
+         expect = list(statistic = unname(r$statistic), df = unname(r$parameter),
+                       p_value = r$p.value),
+         caveat = "The table {{10, 20, 0}, {20, 10, 0}} without its empty column. statcpp now rejects the empty column; it used to keep df = 2.")
+})
+
 write_header("r_reference_hypothesis.hpp",
              "R reference values for hypothesis tests (parametric, nonparametric, ANOVA).")
 
@@ -1421,6 +1476,25 @@ local({
                                                   sig.level = 0.05)$n)))
 })
 
+# v0.6.0 (R25): prop.test clips the two-sample interval to [-1, 1]; without the
+# continuity correction its bounds are the Wald bounds that ci_proportion_diff computes
+local({
+    cases <- list(CiProportionDiffUpperClipped = c(10L, 10L, 0L, 10L),
+                  CiProportionDiffLowerClipped = c(0L, 10L, 10L, 10L),
+                  CiProportionDiffOneSideClipped = c(9L, 10L, 1L, 10L))
+    conf <- c(CiProportionDiffUpperClipped = 0.95, CiProportionDiffLowerClipped = 0.95,
+              CiProportionDiffOneSideClipped = 0.999)
+    for (nm in names(cases)) {
+        v <- cases[[nm]]
+        ci <- prop.test(c(v[1], v[3]), c(v[2], v[4]), conf.level = conf[[nm]], correct = FALSE)$conf.int
+        emit(nm, "R: prop.test(c(s1, s2), c(n1, n2), conf.level, correct = FALSE)$conf.int",
+             data   = list(successes1 = v[1], n1 = v[2], successes2 = v[3], n2 = v[4],
+                           confidence = conf[[nm]]),
+             expect = list(lower = ci[1], upper = ci[2]),
+             caveat = "Bounds pass through statcpp's own normal quantile, which agrees with R to about 2e-10.")
+    }
+})
+
 write_header("r_reference_inference.hpp",
              "R reference values for effect sizes, interval estimation and power analysis.")
 
@@ -1670,6 +1744,18 @@ local({
              silhouette_score = mean(sil[, "sil_width"])),
          prtol = 1e-9,
          caveat = "Merge heights are compared as a sorted vector and cluster sizes as sorted counts: statcpp numbers its dendrogram nodes and clusters differently from hclust, but a correct single-linkage tree has the same merge distances and the same partition.")
+})
+
+# v0.6.0 (R21): a point whose own cluster and nearest cluster are both at
+# distance 0 has silhouette width 0
+local({
+    P <- matrix(c(0, 0, 0), ncol = 1)
+    labels <- c(1L, 1L, 2L)
+    sil <- cluster::silhouette(labels, dist(P))
+    emit("SilhouetteDuplicatePoints", "R: cluster::silhouette(c(1, 1, 2), dist(rep(0, 3)))",
+         data   = list(x = P, labels = labels - 1L),
+         expect = list(silhouette_score = mean(sil[, "sil_width"])),
+         caveat = "a = b = 0 makes (b - a) / max(a, b) equal 0/0; R gives 0, and statcpp gave NaN before v0.6.0.")
 })
 
 write_header("r_reference_applied.hpp",
@@ -1936,6 +2022,25 @@ local({
                        naniar_contrast = naniar::mcar_test(as.data.frame(M))$p.value),
          prtol = 1e-9,
          caveat = "statcpp's test_mcar_simple is not Little's MCAR test. naniar_contrast records what naniar::mcar_test reports for the same data; it is NOT expected to match, and the reference reproduces the heuristic statcpp actually implements.")
+})
+
+# v0.6.0 (R05): with standardize = false the predictors are still centred, as
+# glmnet does with standardize = FALSE
+local({
+    X <- matrix(c(1, 10,  2, 12,  3, 9,  4, 15,  5, 14,  6, 18,  7, 17,  8, 20),
+                ncol = 2, byrow = TRUE)
+    y <- c(2.1, 3.9, 6.2, 7.8, 10.1, 11.9, 14.2, 15.8)
+    n <- nrow(X)
+    lam <- 0.3
+    g <- glmnet(X, y, alpha = 1, lambda = lam / n, standardize = FALSE, intercept = TRUE,
+                thresh = 1e-16)
+    emit("LassoRegressionUnstandardized",
+         "R: glmnet(alpha = 1, lambda = lambda / n, standardize = FALSE)",
+         data   = list(x = X, y = y, lambda = lam),
+         expect = list(coefficients = as.numeric(coef(g)),
+                       ols_coefficients = unname(coef(lm(y ~ X)))),
+         prtol = 1e-5,
+         caveat = "Before v0.6.0 statcpp did not centre X when standardize = false although it took the intercept from the means, so even lambda = 0 did not reproduce least squares. ols_coefficients is the lambda = 0 limit.")
 })
 
 write_header("r_reference_conditional.hpp",

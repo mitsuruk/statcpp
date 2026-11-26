@@ -319,4 +319,16 @@ TEST(RClustering, HierarchicalAndSilhouette) {
     EXPECT_R_FIELD(statcpp::silhouette_score(P, labels), Case, kSilhouetteScore);
 }
 
+// ============================================================================
+// v0.6.0 statistical corrections
+// ============================================================================
+
+/// @brief Silhouette width of duplicate points in different clusters (R21).
+TEST(RClustering, SilhouetteDuplicatePoints) {
+    using Case = ref::SilhouetteDuplicatePoints;
+    const auto P = MakeMatrix(Case::kXFlat, Case::kXRows, Case::kXCols);
+    const std::vector<std::size_t> labels(std::begin(Case::kLabels), std::end(Case::kLabels));
+    EXPECT_R_FIELD(statcpp::silhouette_score(P, labels), Case, kSilhouetteScore);
+}
+
 }  // namespace

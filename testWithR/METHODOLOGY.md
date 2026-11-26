@@ -107,8 +107,26 @@ Mann-Whitney tests) hang or crash. So the cases do detect the problems they guar
 against.
 
 The only exact zeros among the expected values are structural ones that are
-matched exactly: zero-based indices, the origin of the Kaplan-Meier curve and a
-survival estimate that reaches zero.
+matched exactly: zero-based indices, the origin of the Kaplan-Meier curve, a
+survival estimate that reaches zero and the silhouette width of duplicate points.
+
+### Statistical corrections (v0.6.0)
+
+The v0.6.0 corrections added cases at the inputs where statcpp disagreed with R:
+
+|Case|R reference|Disagreement before v0.6.0|
+|---|---|---|
+|`FisherExactTinyP100`, `FisherExactTinyP50`|`fisher.test`|absolute tolerance 1e-10 instead of R's relative 1 + 1e-7|
+|`MannWhitneySeparated`, `MannWhitneyTies`|`wilcox.test(x, y, alternative)`|one-sided correction by the sign of the difference|
+|`WilcoxonSignedRankCentre`|`wilcox.test(c(1, -1))`|correction of a statistic at its null mean|
+|`CiProportionDiff*Clipped`|`prop.test(correct = FALSE)$conf.int`|interval outside [-1, 1]|
+|`SilhouetteDuplicatePoints`|`cluster::silhouette`|NaN for a = b = 0|
+|`LassoRegressionUnstandardized`|`glmnet(standardize = FALSE)`, `lm`|X not centred without standardization|
+
+`WilcoxonSignedRankAlternatives` and `ChisqTestIndependenceReduced` cover inputs whose
+results did not change. Run against the v0.5.1 headers, the six other tests fail.
+Inputs that v0.6.0 rejects (a constant variable, an empty row or column, a one-sided
+alternative opposite to the effect) have no R value and are covered in `test/`.
 
 ### Regenerating
 
@@ -134,7 +152,7 @@ deterministic: re-running must not change the generated headers.
 |`mean_absolute_deviation`|Mean absolute deviation about the mean. R's `mad()` is the median absolute deviation, a different statistic.|
 |`five_number_summary`|Uses type 7 quantiles, not R's `fivenum()`, which reports Tukey hinges.|
 |`weighted_variance`, `weighted_covariance`|Reliability-weight estimators, matching `cov.wt(method = "unbiased")`. They differ from `Hmisc::wtd.var`, which treats weights as frequencies.|
-|`weighted_percentile`|A step function with averaging at exact cumulative-weight hits. With unit weights it coincides with `quantile(type = 2)`.|
+|`weighted_percentile`|A step function with averaging at exact cumulative-weight hits. With unit weights it coincides with `quantile(type = 2)`. Observations of zero weight are ignored (since v0.6.0).|
 |`mahalanobis_distance`|Supports two dimensions only (documented) and returns the distance, whereas R's `mahalanobis()` returns the squared distance.|
 |`mode`|Resolves ties to the smallest value, since it iterates an ordered map.|
 |p-values from z statistics|Resolved. Previously formed as `2 (1 - norm_cdf(abs(z)))`, which cancelled in the upper tail and returned exactly zero once abs(z) reached 8.30. statcpp now provides `norm_sf`, the survival function evaluated through erfc, and uses it at every upper-tail site. It agrees with R to 1.9e-13 relative out to x = 37.5. The Poisson intercept p-value went from 0 to 1.2688719e-117 against R 1.2688719e-117.|

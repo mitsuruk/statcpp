@@ -539,4 +539,121 @@ struct OneWayAncova {
     static constexpr double kDfError = 0x1.6p+3;
 };
 
+/**
+ * @brief R: fisher.test(matrix(c(100, 0, 0, 100), nrow = 2, byrow = TRUE))
+ *
+ * The p-value is far below the absolute tolerance 1e-10 that statcpp used before v0.6.0; R
+ * compares table probabilities with the relative tolerance 1 + 1e-7.
+ */
+struct FisherExactTinyP100 {
+    static constexpr double kRtol = 1e-12;
+    static constexpr double kAtol = 0.0;
+    static constexpr double kPRtol = 1e-08;
+    static constexpr std::size_t kA = 100;
+    static constexpr std::size_t kB = 0;
+    static constexpr std::size_t kC = 0;
+    static constexpr std::size_t kD = 100;
+    static constexpr double kPValue = 0x1.1bf2840721ef2p-195;
+};
+
+/**
+ * @brief R: fisher.test(matrix(c(50, 0, 0, 50), nrow = 2, byrow = TRUE))
+ *
+ * The p-value is far below the absolute tolerance 1e-10 that statcpp used before v0.6.0; R
+ * compares table probabilities with the relative tolerance 1 + 1e-7.
+ */
+struct FisherExactTinyP50 {
+    static constexpr double kRtol = 1e-12;
+    static constexpr double kAtol = 0.0;
+    static constexpr double kPRtol = 1e-08;
+    static constexpr std::size_t kA = 50;
+    static constexpr std::size_t kB = 0;
+    static constexpr std::size_t kC = 0;
+    static constexpr std::size_t kD = 50;
+    static constexpr double kPValue = 0x1.92107d5c7461cp-96;
+};
+
+/**
+ * @brief R: wilcox.test(x, y, alternative, exact = FALSE, correct = TRUE)
+ *
+ * A one-sided test corrects toward its own tail; before v0.6.0 statcpp used the sign of the
+ * observed difference instead.
+ */
+struct MannWhitneySeparated {
+    static constexpr double kRtol = 1e-12;
+    static constexpr double kAtol = 0.0;
+    static constexpr double kPRtol = 1e-08;
+    static constexpr double kX[] = {0x1p+0, 0x1p+1, 0x1.8p+1};
+    static constexpr double kY[] = {0x1p+2, 0x1.4p+2, 0x1.8p+2};
+    static constexpr double kStatistic = 0x0p+0;
+    static constexpr double kPTwoSided = 0x1.4b2f3d6b2a8ap-4;
+    static constexpr double kPGreater = 0x1.f88d248ebcdd8p-1;
+    static constexpr double kPLess = 0x1.4b2f3d6b2a8ap-5;
+};
+
+/**
+ * @brief R: wilcox.test(x, y, alternative, exact = FALSE, correct = TRUE)
+ *
+ * A one-sided test corrects toward its own tail; before v0.6.0 statcpp used the sign of the
+ * observed difference instead.
+ */
+struct MannWhitneyTies {
+    static constexpr double kRtol = 1e-12;
+    static constexpr double kAtol = 0.0;
+    static constexpr double kPRtol = 1e-08;
+    static constexpr double kX[] = {0x1.199999999999ap+0, 0x1.4p+1, 0x1.d99999999999ap+1, 0x1.0cccccccccccdp+2, 0x1.0333333333333p+3, 0x1.d99999999999ap+1};
+    static constexpr double kY[] = {0x1.199999999999ap+1, 0x1.a666666666666p+1, 0x1.6p+2, 0x1.a666666666666p+2, 0x1.d99999999999ap+1, 0x1.4p+1};
+    static constexpr double kStatistic = 0x1.28p+4;
+    static constexpr double kPTwoSided = 0x1p+0;
+    static constexpr double kPGreater = 0x1p-1;
+    static constexpr double kPLess = 0x1.20dab1ba3cbe6p-1;
+};
+
+/**
+ * @brief R: wilcox.test(x, mu = 0, alternative, exact = FALSE, correct = TRUE)
+ */
+struct WilcoxonSignedRankAlternatives {
+    static constexpr double kRtol = 1e-12;
+    static constexpr double kAtol = 0.0;
+    static constexpr double kPRtol = 1e-08;
+    static constexpr double kX[] = {0x1.8p+0, -0x1p-1, 0x1.4p+1, 0x1.cp+1, -0x1.8p+0, 0x1.2p+2};
+    static constexpr double kMu0 = 0x0p+0;
+    static constexpr double kPTwoSided = 0x1.5fca67f0eeecfp-3;
+    static constexpr double kPGreater = 0x1.5fca67f0eeecfp-4;
+    static constexpr double kPLess = 0x1.e299374c417c9p-1;
+};
+
+/**
+ * @brief R: wilcox.test(c(1, -1), mu = 0, exact = FALSE, correct = TRUE)
+ *
+ * The statistic equals its null mean, so no continuity correction applies and p = 1; before
+ * v0.6.0 statcpp still corrected by 0.5.
+ */
+struct WilcoxonSignedRankCentre {
+    static constexpr double kRtol = 1e-12;
+    static constexpr double kAtol = 0.0;
+    static constexpr double kPRtol = 1e-08;
+    static constexpr double kX[] = {0x1p+0, -0x1p+0};
+    static constexpr double kMu0 = 0x0p+0;
+    static constexpr double kPValue = 0x1p+0;
+};
+
+/**
+ * @brief R: chisq.test(matrix(c(10, 20, 20, 10), nrow = 2, byrow = TRUE), correct = FALSE)
+ *
+ * The table {{10, 20, 0}, {20, 10, 0}} without its empty column. statcpp now rejects the empty
+ * column; it used to keep df = 2.
+ */
+struct ChisqTestIndependenceReduced {
+    static constexpr double kRtol = 1e-12;
+    static constexpr double kAtol = 0.0;
+    static constexpr double kPRtol = 1e-08;
+    static constexpr double kTableFlat[] = {0x1.4p+3, 0x1.4p+4, 0x1.4p+4, 0x1.4p+3};
+    static constexpr std::size_t kTableRows = 2;
+    static constexpr std::size_t kTableCols = 2;
+    static constexpr double kStatistic = 0x1.aaaaaaaaaaaabp+2;
+    static constexpr std::size_t kDf = 1;
+    static constexpr double kPValue = 0x1.41e3995fed2edp-7;
+};
+
 }  // namespace statcpp_test::r_ref

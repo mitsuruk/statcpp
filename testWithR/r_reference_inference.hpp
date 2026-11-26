@@ -181,4 +181,58 @@ struct PowerPropTest {
     static constexpr double kSampleSize = 0x1.8p+6;
 };
 
+/**
+ * @brief R: prop.test(c(s1, s2), c(n1, n2), conf.level, correct = FALSE)$conf.int
+ *
+ * Bounds pass through statcpp's own normal quantile, which agrees with R to about 2e-10.
+ */
+struct CiProportionDiffUpperClipped {
+    static constexpr double kRtol = 1e-12;
+    static constexpr double kAtol = 0.0;
+    static constexpr double kPRtol = 1e-08;
+    static constexpr std::size_t kSuccesses1 = 10;
+    static constexpr std::size_t kN1 = 10;
+    static constexpr std::size_t kSuccesses2 = 0;
+    static constexpr std::size_t kN2 = 10;
+    static constexpr double kConfidence = 0x1.e666666666666p-1;
+    static constexpr double kLower = 0x1p+0;
+    static constexpr double kUpper = 0x1p+0;
+};
+
+/**
+ * @brief R: prop.test(c(s1, s2), c(n1, n2), conf.level, correct = FALSE)$conf.int
+ *
+ * Bounds pass through statcpp's own normal quantile, which agrees with R to about 2e-10.
+ */
+struct CiProportionDiffLowerClipped {
+    static constexpr double kRtol = 1e-12;
+    static constexpr double kAtol = 0.0;
+    static constexpr double kPRtol = 1e-08;
+    static constexpr std::size_t kSuccesses1 = 0;
+    static constexpr std::size_t kN1 = 10;
+    static constexpr std::size_t kSuccesses2 = 10;
+    static constexpr std::size_t kN2 = 10;
+    static constexpr double kConfidence = 0x1.e666666666666p-1;
+    static constexpr double kLower = -0x1p+0;
+    static constexpr double kUpper = -0x1p+0;
+};
+
+/**
+ * @brief R: prop.test(c(s1, s2), c(n1, n2), conf.level, correct = FALSE)$conf.int
+ *
+ * Bounds pass through statcpp's own normal quantile, which agrees with R to about 2e-10.
+ */
+struct CiProportionDiffOneSideClipped {
+    static constexpr double kRtol = 1e-12;
+    static constexpr double kAtol = 0.0;
+    static constexpr double kPRtol = 1e-08;
+    static constexpr std::size_t kSuccesses1 = 9;
+    static constexpr std::size_t kN1 = 10;
+    static constexpr std::size_t kSuccesses2 = 1;
+    static constexpr std::size_t kN2 = 10;
+    static constexpr double kConfidence = 0x1.ff7ced916872bp-1;
+    static constexpr double kLower = 0x1.6f225c5071485p-2;
+    static constexpr double kUpper = 0x1p+0;
+};
+
 }  // namespace statcpp_test::r_ref
