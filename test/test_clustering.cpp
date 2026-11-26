@@ -331,3 +331,17 @@ TEST(CutDendrogramValidationTest, ValidDendrogramUnchanged) {
     EXPECT_EQ(labels[2], labels[3]);
     EXPECT_NE(labels[0], labels[2]);
 }
+
+// ============================================================================
+// Statistical corrections (v0.6.0)
+// ============================================================================
+
+/**
+ * @brief Tests the silhouette score when a point and its nearest cluster are at distance 0 (R21)
+ * @test Verifies s = 0 for a = b = 0, as R's cluster::silhouette; v0.5.1 returned NaN
+ */
+TEST(SilhouetteV060Test, DuplicatePointsAcrossClusters) {
+    const std::vector<std::vector<double>> data = {{0.0}, {0.0}, {0.0}};
+    const std::vector<std::size_t> labels = {0, 0, 1};
+    EXPECT_DOUBLE_EQ(statcpp::silhouette_score(data, labels), 0.0);
+}

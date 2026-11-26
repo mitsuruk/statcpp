@@ -615,8 +615,10 @@ inline double silhouette_score(
 
         // Silhouette value
         double s = 0.0;
-        if (same_cluster_count > 0) {
-            s = (b - a) / std::max(a, b);
+        // a = b = 0 (duplicate points in different clusters) gives 0, as R's cluster::silhouette does
+        const double denom = std::max(a, b);
+        if (same_cluster_count > 0 && denom > 0.0) {
+            s = (b - a) / denom;
         }
         total_silhouette += s;
     }

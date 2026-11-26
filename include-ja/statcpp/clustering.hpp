@@ -625,8 +625,10 @@ inline double silhouette_score(
 
         // シルエット値
         double s = 0.0;
-        if (same_cluster_count > 0) {
-            s = (b - a) / std::max(a, b);
+        // a = b = 0(異なるクラスタに同一点がある場合)は、R の cluster::silhouette と同じく 0 とする
+        const double denom = std::max(a, b);
+        if (same_cluster_count > 0 && denom > 0.0) {
+            s = (b - a) / denom;
         }
         total_silhouette += s;
     }
