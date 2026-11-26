@@ -758,3 +758,17 @@ TEST(NonparametricNanTest, VarianceHomogeneityDropsNaN) {
     EXPECT_DOUBLE_EQ(statcpp::bartlett_test(groups).statistic, statcpp::bartlett_test(clean).statistic);
     EXPECT_DOUBLE_EQ(statcpp::bartlett_test(groups).p_value, statcpp::bartlett_test(clean).p_value);
 }
+
+// ============================================================================
+// Statistical corrections (v0.6.0)
+// ============================================================================
+
+/**
+ * @brief Tests that the Wilcoxon signed-rank test does not correct a statistic at the centre (R14)
+ * @test Verifies p = 1 for {1, -1}; v0.5.1 applied -0.5 and gave about 0.637.
+ *       The comparisons with R are in testWithR (RNonparametricTests)
+ */
+TEST(WilcoxonSignedRankV060Test, NoCorrectionAtCentre) {
+    const std::vector<double> d = {1.0, -1.0};
+    EXPECT_DOUBLE_EQ(statcpp::wilcoxon_signed_rank_test(d.begin(), d.end(), 0.0).p_value, 1.0);
+}

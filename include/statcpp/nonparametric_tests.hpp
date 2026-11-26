@@ -709,9 +709,17 @@ test_result wilcoxon_signed_rank_test(Iterator first, Iterator last, double mu0 
             break;
         case alternative_hypothesis::two_sided:
         default:
-            z = (w - mean_w) / se;
-            if (z < 0) z = (w - mean_w + 0.5) / se;
-            else z = (w - mean_w - 0.5) / se;
+            // The correction moves the statistic toward the centre, as R's wilcox.test does;
+            // a statistic at the centre is not corrected
+            {
+                double diff = w - mean_w;
+                if (diff > 0.0) {
+                    diff -= 0.5;
+                } else if (diff < 0.0) {
+                    diff += 0.5;
+                }
+                z = diff / se;
+            }
             p_value = 2.0 * std::min(norm_cdf(z), norm_sf(z));
             break;
     }
@@ -844,9 +852,18 @@ test_result mann_whitney_u_test(Iterator1 first1, Iterator1 last1,
 
     // Continuity correction (Yates)
     double diff = u1 - mean_u;
+    // A one-sided test corrects toward its own tail, as R's wilcox.test does; a two-sided test
+    // corrects toward the centre and leaves a statistic at the centre as it is
     if (correct) {
-        if (diff > 0) diff -= 0.5;
-        else if (diff < 0) diff += 0.5;
+        if (alt == alternative_hypothesis::greater) {
+            diff -= 0.5;
+        } else if (alt == alternative_hypothesis::less) {
+            diff += 0.5;
+        } else if (diff > 0.0) {
+            diff -= 0.5;
+        } else if (diff < 0.0) {
+            diff += 0.5;
+        }
     }
     double z = diff / se;
 

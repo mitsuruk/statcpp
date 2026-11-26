@@ -704,9 +704,16 @@ test_result wilcoxon_signed_rank_test(Iterator first, Iterator last, double mu0 
             break;
         case alternative_hypothesis::two_sided:
         default:
-            z = (w - mean_w) / se;
-            if (z < 0) z = (w - mean_w + 0.5) / se;
-            else z = (w - mean_w - 0.5) / se;
+            // R の wilcox.test と同じく、補正は統計量を中心へ寄せる。中心にある統計量は補正しない
+            {
+                double diff = w - mean_w;
+                if (diff > 0.0) {
+                    diff -= 0.5;
+                } else if (diff < 0.0) {
+                    diff += 0.5;
+                }
+                z = diff / se;
+            }
             p_value = 2.0 * std::min(norm_cdf(z), norm_sf(z));
             break;
     }
@@ -839,9 +846,18 @@ test_result mann_whitney_u_test(Iterator1 first1, Iterator1 last1,
 
     // 連続性補正
     double diff = u1 - mean_u;
+    // R の wilcox.test と同じく、片側検定は対立仮説の裾に合わせて補正する。両側検定は中心へ寄せ、
+    // 中心にある統計量は補正しない
     if (correct) {
-        if (diff > 0) diff -= 0.5;
-        else if (diff < 0) diff += 0.5;
+        if (alt == alternative_hypothesis::greater) {
+            diff -= 0.5;
+        } else if (alt == alternative_hypothesis::less) {
+            diff += 0.5;
+        } else if (diff > 0.0) {
+            diff -= 0.5;
+        } else if (diff < 0.0) {
+            diff += 0.5;
+        }
     }
     double z = diff / se;
 
