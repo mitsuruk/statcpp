@@ -844,6 +844,7 @@ double weighted_median(Iterator first, Iterator last, WeightIterator weight_firs
  * @return Weighted percentile value
  * @throws std::invalid_argument If parameters are invalid or sizes mismatch
  * @throws std::invalid_argument If the data contain NaN (docs/NAN_POLICY.md)
+ * @note Observations with zero weight are ignored, so adding or removing one does not change the result
  */
 template <typename Iterator, typename WeightIterator>
 double weighted_percentile(Iterator first, Iterator last, WeightIterator weight_first, WeightIterator weight_last, double p)
@@ -875,7 +876,10 @@ double weighted_percentile(Iterator first, Iterator last, WeightIterator weight_
         if (weight < 0.0) {
             throw std::invalid_argument("statcpp::weighted_percentile: negative weight");
         }
-        pairs.emplace_back(value, weight);
+        // An observation of zero weight does not count, so it must not move the percentile
+        if (weight > 0.0) {
+            pairs.emplace_back(value, weight);
+        }
     }
 
     // Sort by value
@@ -930,6 +934,7 @@ double weighted_percentile(Iterator first, Iterator last, WeightIterator weight_
  * @return Weighted percentile value
  * @throws std::invalid_argument If parameters are invalid
  * @throws std::invalid_argument If the data contain NaN (docs/NAN_POLICY.md)
+ * @note Observations with zero weight are ignored, so adding or removing one does not change the result
  */
 template <typename Iterator, typename WeightIterator>
 [[deprecated("Use weighted_percentile(first, last, weight_first, weight_last, p) overload for range safety")]]
@@ -958,7 +963,10 @@ double weighted_percentile(Iterator first, Iterator last, WeightIterator weight_
         if (weight < 0.0) {
             throw std::invalid_argument("statcpp::weighted_percentile: negative weight");
         }
-        pairs.emplace_back(value, weight);
+        // An observation of zero weight does not count, so it must not move the percentile
+        if (weight > 0.0) {
+            pairs.emplace_back(value, weight);
+        }
     }
 
     // Sort by value
@@ -1016,6 +1024,7 @@ double weighted_percentile(Iterator first, Iterator last, WeightIterator weight_
  * @return Weighted percentile value
  * @throws std::invalid_argument If parameters are invalid or sizes mismatch
  * @throws std::invalid_argument If the data contain NaN (docs/NAN_POLICY.md)
+ * @note Observations with zero weight are ignored, so adding or removing one does not change the result
  */
 template <typename Iterator, typename WeightIterator, typename Projection>
 double weighted_percentile(Iterator first, Iterator last, WeightIterator weight_first, WeightIterator weight_last, double p, Projection proj)
@@ -1047,7 +1056,10 @@ double weighted_percentile(Iterator first, Iterator last, WeightIterator weight_
         if (weight < 0.0) {
             throw std::invalid_argument("statcpp::weighted_percentile: negative weight");
         }
-        pairs.emplace_back(value, weight);
+        // An observation of zero weight does not count, so it must not move the percentile
+        if (weight > 0.0) {
+            pairs.emplace_back(value, weight);
+        }
     }
 
     // Sort by value
@@ -1102,6 +1114,7 @@ double weighted_percentile(Iterator first, Iterator last, WeightIterator weight_
  * @return Weighted percentile value
  * @throws std::invalid_argument If parameters are invalid
  * @throws std::invalid_argument If the data contain NaN (docs/NAN_POLICY.md)
+ * @note Observations with zero weight are ignored, so adding or removing one does not change the result
  */
 template <typename Iterator, typename WeightIterator, typename Projection>
 [[deprecated("Use weighted_percentile(first, last, weight_first, weight_last, p, proj) overload for range safety")]]
@@ -1130,7 +1143,10 @@ double weighted_percentile(Iterator first, Iterator last, WeightIterator weight_
         if (weight < 0.0) {
             throw std::invalid_argument("statcpp::weighted_percentile: negative weight");
         }
-        pairs.emplace_back(value, weight);
+        // An observation of zero weight does not count, so it must not move the percentile
+        if (weight > 0.0) {
+            pairs.emplace_back(value, weight);
+        }
     }
 
     // Sort by value

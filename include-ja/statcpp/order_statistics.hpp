@@ -860,6 +860,7 @@ double weighted_median(Iterator first, Iterator last, WeightIterator weight_firs
  * @throws std::invalid_argument パラメータが無効、またはサイズ不一致の場合
  *         (if parameters are invalid or sizes mismatch)
  * @throws std::invalid_argument データが NaN を含む場合(docs-ja/NAN_POLICY.md)
+ * @note 重み0の観測は無視する。追加・削除しても結果は変わらない
  */
 template <typename Iterator, typename WeightIterator>
 double weighted_percentile(Iterator first, Iterator last, WeightIterator weight_first, WeightIterator weight_last, double p)
@@ -891,7 +892,10 @@ double weighted_percentile(Iterator first, Iterator last, WeightIterator weight_
         if (weight < 0.0) {
             throw std::invalid_argument("statcpp::weighted_percentile: negative weight");
         }
-        pairs.emplace_back(value, weight);
+        // 重み0の観測は数えないので、分位点を動かしてはならない
+        if (weight > 0.0) {
+            pairs.emplace_back(value, weight);
+        }
     }
 
     // 値でソート
@@ -947,6 +951,7 @@ double weighted_percentile(Iterator first, Iterator last, WeightIterator weight_
  * @return 重み付きパーセンタイル値 (weighted percentile value)
  * @throws std::invalid_argument パラメータが無効な場合 (if parameters are invalid)
  * @throws std::invalid_argument データが NaN を含む場合(docs-ja/NAN_POLICY.md)
+ * @note 重み0の観測は無視する。追加・削除しても結果は変わらない
  */
 template <typename Iterator, typename WeightIterator>
 [[deprecated("Use weighted_percentile(first, last, weight_first, weight_last, p) overload for range safety")]]
@@ -975,7 +980,10 @@ double weighted_percentile(Iterator first, Iterator last, WeightIterator weight_
         if (weight < 0.0) {
             throw std::invalid_argument("statcpp::weighted_percentile: negative weight");
         }
-        pairs.emplace_back(value, weight);
+        // 重み0の観測は数えないので、分位点を動かしてはならない
+        if (weight > 0.0) {
+            pairs.emplace_back(value, weight);
+        }
     }
 
     // 値でソート
@@ -1035,6 +1043,7 @@ double weighted_percentile(Iterator first, Iterator last, WeightIterator weight_
  * @throws std::invalid_argument パラメータが無効、またはサイズ不一致の場合
  *         (if parameters are invalid or sizes mismatch)
  * @throws std::invalid_argument データが NaN を含む場合(docs-ja/NAN_POLICY.md)
+ * @note 重み0の観測は無視する。追加・削除しても結果は変わらない
  */
 template <typename Iterator, typename WeightIterator, typename Projection>
 double weighted_percentile(Iterator first, Iterator last, WeightIterator weight_first, WeightIterator weight_last, double p, Projection proj)
@@ -1066,7 +1075,10 @@ double weighted_percentile(Iterator first, Iterator last, WeightIterator weight_
         if (weight < 0.0) {
             throw std::invalid_argument("statcpp::weighted_percentile: negative weight");
         }
-        pairs.emplace_back(value, weight);
+        // 重み0の観測は数えないので、分位点を動かしてはならない
+        if (weight > 0.0) {
+            pairs.emplace_back(value, weight);
+        }
     }
 
     // 値でソート
@@ -1121,6 +1133,7 @@ double weighted_percentile(Iterator first, Iterator last, WeightIterator weight_
  * @return 重み付きパーセンタイル値 (weighted percentile value)
  * @throws std::invalid_argument パラメータが無効な場合 (if parameters are invalid)
  * @throws std::invalid_argument データが NaN を含む場合(docs-ja/NAN_POLICY.md)
+ * @note 重み0の観測は無視する。追加・削除しても結果は変わらない
  */
 template <typename Iterator, typename WeightIterator, typename Projection>
 [[deprecated("Use weighted_percentile(first, last, weight_first, weight_last, p, proj) overload for range safety")]]
@@ -1149,7 +1162,10 @@ double weighted_percentile(Iterator first, Iterator last, WeightIterator weight_
         if (weight < 0.0) {
             throw std::invalid_argument("statcpp::weighted_percentile: negative weight");
         }
-        pairs.emplace_back(value, weight);
+        // 重み0の観測は数えないので、分位点を動かしてはならない
+        if (weight > 0.0) {
+            pairs.emplace_back(value, weight);
+        }
     }
 
     // 値でソート

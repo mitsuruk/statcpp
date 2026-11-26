@@ -594,3 +594,55 @@ TEST(InterpolateAtTest, InvalidInputThrows) {
     EXPECT_DOUBLE_EQ(statcpp::interpolate_at(v.begin(), 2, 0.5), 1.5);
     EXPECT_DOUBLE_EQ(statcpp::interpolate_at(v.begin(), 2, 1.0, identity), 2.0);
 }
+
+// ============================================================================
+// Statistical corrections (v0.6.0)
+// ============================================================================
+
+/**
+ * @brief Tests that an observation of zero weight does not move the weighted percentile (R19)
+ * @test Verifies equality with the data without that observation and with weighted_median;
+ *       v0.5.1 gave 1.5 instead of 2 for {1,2,3} with weights {1,0,1}
+ */
+TEST(WeightedPercentileV060Test, ZeroWeightIgnored) {
+    const std::vector<double> v = {1.0, 2.0, 3.0};
+    const std::vector<double> w = {1.0, 0.0, 1.0};
+    const std::vector<double> v_kept = {1.0, 3.0};
+    const std::vector<double> w_kept = {1.0, 1.0};
+    for (double p : {0.0, 0.25, 0.5, 0.75, 1.0}) {
+        EXPECT_DOUBLE_EQ(statcpp::weighted_percentile(v.begin(), v.end(), w.begin(), w.end(), p),
+                         statcpp::weighted_percentile(v_kept.begin(), v_kept.end(), w_kept.begin(), w_kept.end(), p))
+            << "p = " << p;
+    }
+    EXPECT_DOUBLE_EQ(statcpp::weighted_percentile(v.begin(), v.end(), w.begin(), w.end(), 0.5),
+                     statcpp::weighted_median(v.begin(), v.end(), w.begin(), w.end()));
+}
+
+/**
+ * @brief Tests that zero-weight extremes do not become the endpoints (R19)
+ * @test Verifies p = 0 and p = 1 skip a minimum and a maximum of zero weight
+ */
+TEST(WeightedPercentileV060Test, ZeroWeightEndpoints) {
+    const std::vector<double> v = {1.0, 2.0, 3.0, 4.0};
+    const std::vector<double> w = {0.0, 1.0, 1.0, 0.0};
+    EXPECT_DOUBLE_EQ(statcpp::weighted_percentile(v.begin(), v.end(), w.begin(), w.end(), 0.0), 2.0);
+    EXPECT_DOUBLE_EQ(statcpp::weighted_percentile(v.begin(), v.end(), w.begin(), w.end(), 1.0), 3.0);
+}
+
+/**
+ * @brief Tests the projection overloads with zero weights (R19)
+ * @test Verifies that the safe and deprecated projection overloads give the same result as the plain one
+ */
+TEST(WeightedPercentileV060Test, ProjectionOverloadsIgnoreZeroWeight) {
+    struct Item { double value; };
+    const std::vector<Item> items = {{1.0}, {2.0}, {3.0}};
+    const std::vector<double> w = {1.0, 0.0, 1.0};
+    auto proj = [](const Item& i) { return i.value; };
+    EXPECT_DOUBLE_EQ(statcpp::weighted_percentile(items.begin(), items.end(), w.begin(), w.end(), 0.5, proj), 2.0);
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+    const std::vector<double> v = {1.0, 2.0, 3.0};
+    EXPECT_DOUBLE_EQ(statcpp::weighted_percentile(v.begin(), v.end(), w.begin(), 0.5), 2.0);
+    EXPECT_DOUBLE_EQ(statcpp::weighted_percentile(items.begin(), items.end(), w.begin(), 0.5, proj), 2.0);
+#pragma GCC diagnostic pop
+}
