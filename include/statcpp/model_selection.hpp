@@ -418,14 +418,17 @@ struct regularized_regression_result {
 namespace detail {
 
 /**
- * @brief 特徴量の標準化 (平均0, 標準偏差1)
+ * @brief Center the features to mean 0 and, if requested, scale them to standard deviation 1
+ *
+ * Centering is always done: the intercept is not penalised and is recovered from the means, so
+ * an uncentered X would bias the intercept and the slopes.
  */
 inline void standardize_features(
     const std::vector<std::vector<double>>& X,
     std::vector<std::vector<double>>& X_scaled,
     std::vector<double>& X_mean,
     std::vector<double>& X_std,
-    std::size_t n, std::size_t p)
+    std::size_t n, std::size_t p, bool scale)
 {
     for (std::size_t j = 0; j < p; ++j) {
         double sum = 0.0;
@@ -434,13 +437,16 @@ inline void standardize_features(
         }
         X_mean[j] = sum / static_cast<double>(n);
 
-        double ss = 0.0;
-        for (std::size_t i = 0; i < n; ++i) {
-            double d = X[i][j] - X_mean[j];
-            ss += d * d;
+        X_std[j] = 1.0;
+        if (scale) {
+            double ss = 0.0;
+            for (std::size_t i = 0; i < n; ++i) {
+                double d = X[i][j] - X_mean[j];
+                ss += d * d;
+            }
+            X_std[j] = std::sqrt(ss / static_cast<double>(n));
+            if (X_std[j] < 1e-10) X_std[j] = 1.0;
         }
-        X_std[j] = std::sqrt(ss / static_cast<double>(n));
-        if (X_std[j] < 1e-10) X_std[j] = 1.0;
 
         for (std::size_t i = 0; i < n; ++i) {
             X_scaled[i][j] = (X[i][j] - X_mean[j]) / X_std[j];
@@ -449,26 +455,19 @@ inline void standardize_features(
 }
 
 /**
- * @brief 標準化済み係数を元のスケールに逆変換する
+ * @brief Transform coefficients of the centered (and scaled) features back to the original scale
  */
 inline std::vector<double> rescale_coefficients(
     const std::vector<double>& beta,
     const std::vector<double>& X_mean,
     const std::vector<double>& X_std,
-    double y_mean, std::size_t p, bool standardize)
+    double y_mean, std::size_t p)
 {
     std::vector<double> coefficients(p + 1);
-    if (standardize) {
-        coefficients[0] = y_mean;
-        for (std::size_t j = 0; j < p; ++j) {
-            coefficients[j + 1] = beta[j] / X_std[j];
-            coefficients[0] -= coefficients[j + 1] * X_mean[j];
-        }
-    } else {
-        coefficients[0] = y_mean;
-        for (std::size_t j = 0; j < p; ++j) {
-            coefficients[j + 1] = beta[j];
-        }
+    coefficients[0] = y_mean;
+    for (std::size_t j = 0; j < p; ++j) {
+        coefficients[j + 1] = beta[j] / X_std[j];
+        coefficients[0] -= coefficients[j + 1] * X_mean[j];
     }
     return coefficients;
 }
@@ -484,7 +483,7 @@ inline std::vector<double> rescale_coefficients(
  * @param X Predictor matrix (each row is one sample, no intercept column)
  * @param y Response variable vector
  * @param lambda Regularization parameter (>= 0)
- * @param standardize Whether to standardize data (default: true)
+ * @param standardize Whether to scale X to standard deviation 1 (default: true); X is always centered
  * @param max_iter Maximum number of iterations (default: 1000)
  * @param tol Convergence tolerance (default: 1e-6)
  * @return Regularized regression result
@@ -537,9 +536,8 @@ inline regularized_regression_result ridge_regression(
     std::vector<std::vector<double>> X_scaled = X;
     std::vector<double> y_centered(n);
 
-    if (standardize) {
-        detail::standardize_features(X, X_scaled, X_mean, X_std, n, p);
-    }
+    // X is centered even without standardization, as glmnet does with standardize = FALSE
+    detail::standardize_features(X, X_scaled, X_mean, X_std, n, p, standardize);
 
     for (std::size_t i = 0; i < n; ++i) {
         y_centered[i] = y[i] - y_mean;
@@ -591,7 +589,7 @@ inline regularized_regression_result ridge_regression(
     }
 
     // Transform coefficients back to original scale
-    auto coefficients = detail::rescale_coefficients(beta, X_mean, X_std, y_mean, p, standardize);
+    auto coefficients = detail::rescale_coefficients(beta, X_mean, X_std, y_mean, p);
 
     // Calculate MSE
     double mse = 0.0;
@@ -617,7 +615,7 @@ inline regularized_regression_result ridge_regression(
  * @param X Predictor matrix (each row is one sample, no intercept column)
  * @param y Response variable vector
  * @param lambda Regularization parameter (>= 0)
- * @param standardize Whether to standardize data (default: true)
+ * @param standardize Whether to scale X to standard deviation 1 (default: true); X is always centered
  * @param max_iter Maximum number of iterations (default: 1000)
  * @param tol Convergence tolerance (default: 1e-6)
  * @return Regularized regression result
@@ -670,9 +668,8 @@ inline regularized_regression_result lasso_regression(
     std::vector<std::vector<double>> X_scaled = X;
     std::vector<double> y_centered(n);
 
-    if (standardize) {
-        detail::standardize_features(X, X_scaled, X_mean, X_std, n, p);
-    }
+    // X is centered even without standardization, as glmnet does with standardize = FALSE
+    detail::standardize_features(X, X_scaled, X_mean, X_std, n, p, standardize);
 
     for (std::size_t i = 0; i < n; ++i) {
         y_centered[i] = y[i] - y_mean;
@@ -730,7 +727,7 @@ inline regularized_regression_result lasso_regression(
     }
 
     // Transform coefficients back to original scale
-    auto coefficients = detail::rescale_coefficients(beta, X_mean, X_std, y_mean, p, standardize);
+    auto coefficients = detail::rescale_coefficients(beta, X_mean, X_std, y_mean, p);
 
     // Calculate MSE
     double mse = 0.0;
@@ -757,7 +754,7 @@ inline regularized_regression_result lasso_regression(
  * @param y Response variable vector
  * @param lambda Regularization parameter (>= 0)
  * @param alpha L1 penalty ratio (0 = Ridge, 1 = Lasso, default: 0.5)
- * @param standardize Whether to standardize data (default: true)
+ * @param standardize Whether to scale X to standard deviation 1 (default: true); X is always centered
  * @param max_iter Maximum number of iterations (default: 1000)
  * @param tol Convergence tolerance (default: 1e-6)
  * @return Regularized regression result
@@ -815,9 +812,8 @@ inline regularized_regression_result elastic_net_regression(
     std::vector<std::vector<double>> X_scaled = X;
     std::vector<double> y_centered(n);
 
-    if (standardize) {
-        detail::standardize_features(X, X_scaled, X_mean, X_std, n, p);
-    }
+    // X is centered even without standardization, as glmnet does with standardize = FALSE
+    detail::standardize_features(X, X_scaled, X_mean, X_std, n, p, standardize);
 
     for (std::size_t i = 0; i < n; ++i) {
         y_centered[i] = y[i] - y_mean;
@@ -874,7 +870,7 @@ inline regularized_regression_result elastic_net_regression(
     }
 
     // Transform coefficients back to original scale
-    auto coefficients = detail::rescale_coefficients(beta, X_mean, X_std, y_mean, p, standardize);
+    auto coefficients = detail::rescale_coefficients(beta, X_mean, X_std, y_mean, p);
 
     // Calculate MSE
     double mse = 0.0;

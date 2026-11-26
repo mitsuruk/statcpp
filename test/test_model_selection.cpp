@@ -645,3 +645,43 @@ TEST(RegularizedShapeValidationTest, LambdaGridSizeChecks) {
     EXPECT_THROW(statcpp::generate_lambda_grid({{1.0}, {2.0}, {3.0}}, {1.0, 2.0}), std::invalid_argument);
     EXPECT_NO_THROW(statcpp::generate_lambda_grid({{1.0}, {2.0}, {3.0}}, {1.0, 2.0, 4.0}));
 }
+
+// ============================================================================
+// Statistical corrections (v0.6.0)
+// ============================================================================
+
+/**
+ * @brief Tests regularised regression without standardization against ordinary least squares (R05)
+ * @test Verifies lambda = 0 gives the multiple_linear_regression coefficients for all three
+ *       functions; v0.5.1 did not center X and gave intercept 2 and slope 0.142857 for
+ *       X = {1,2,3}, y = {1,2,3}. The comparison with glmnet is in testWithR (RConditional)
+ */
+TEST(RegularizedRegressionV060Test, UnstandardizedMatchesLeastSquares) {
+    const std::vector<std::vector<double>> X = {{1.0, 10.0}, {2.0, 12.0}, {3.0, 9.0}, {4.0, 15.0},
+                                                {5.0, 14.0}, {6.0, 18.0}, {7.0, 17.0}, {8.0, 20.0}};
+    const std::vector<double> y = {2.1, 3.9, 6.2, 7.8, 10.1, 11.9, 14.2, 15.8};
+    const auto ols = statcpp::multiple_linear_regression(X, y);
+    auto ridge = statcpp::ridge_regression(X, y, 0.0, false, 100000, 1e-14);
+    auto lasso = statcpp::lasso_regression(X, y, 0.0, false, 100000, 1e-14);
+    auto enet = statcpp::elastic_net_regression(X, y, 0.0, 0.5, false, 100000, 1e-14);
+    for (const auto* r : {&ridge, &lasso, &enet}) {
+        ASSERT_EQ(r->coefficients.size(), ols.coefficients.size());
+        for (std::size_t j = 0; j < ols.coefficients.size(); ++j) {
+            EXPECT_NEAR(r->coefficients[j], ols.coefficients[j], 1e-8) << "j = " << j;
+        }
+    }
+}
+
+/**
+ * @brief Tests that adding a constant to X only moves the intercept (R05)
+ * @test Verifies equal slopes and an intercept shifted by slope * constant with standardize = false
+ */
+TEST(RegularizedRegressionV060Test, UnstandardizedShiftInvariance) {
+    const std::vector<std::vector<double>> X = {{1.0}, {2.0}, {3.0}, {4.0}, {5.0}};
+    const std::vector<std::vector<double>> X_shifted = {{11.0}, {12.0}, {13.0}, {14.0}, {15.0}};
+    const std::vector<double> y = {2.1, 3.9, 6.2, 7.8, 10.1};
+    auto a = statcpp::ridge_regression(X, y, 0.5, false);
+    auto b = statcpp::ridge_regression(X_shifted, y, 0.5, false);
+    EXPECT_NEAR(b.coefficients[1], a.coefficients[1], 1e-9);
+    EXPECT_NEAR(b.coefficients[0], a.coefficients[0] - 10.0 * a.coefficients[1], 1e-9);
+}

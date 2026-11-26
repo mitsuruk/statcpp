@@ -414,14 +414,16 @@ struct regularized_regression_result {
 namespace detail {
 
 /**
- * @brief 特徴量の標準化 (平均0, 標準偏差1)
+ * @brief 特徴量を平均0に中心化し、指定があれば標準偏差1に尺度変換する
+ *
+ * 中心化は常に行う。切片は罰則を受けず平均から復元するため、中心化しない X では切片と傾きが偏る。
  */
 inline void standardize_features(
     const std::vector<std::vector<double>>& X,
     std::vector<std::vector<double>>& X_scaled,
     std::vector<double>& X_mean,
     std::vector<double>& X_std,
-    std::size_t n, std::size_t p)
+    std::size_t n, std::size_t p, bool scale)
 {
     for (std::size_t j = 0; j < p; ++j) {
         double sum = 0.0;
@@ -430,13 +432,16 @@ inline void standardize_features(
         }
         X_mean[j] = sum / static_cast<double>(n);
 
-        double ss = 0.0;
-        for (std::size_t i = 0; i < n; ++i) {
-            double d = X[i][j] - X_mean[j];
-            ss += d * d;
+        X_std[j] = 1.0;
+        if (scale) {
+            double ss = 0.0;
+            for (std::size_t i = 0; i < n; ++i) {
+                double d = X[i][j] - X_mean[j];
+                ss += d * d;
+            }
+            X_std[j] = std::sqrt(ss / static_cast<double>(n));
+            if (X_std[j] < 1e-10) X_std[j] = 1.0;
         }
-        X_std[j] = std::sqrt(ss / static_cast<double>(n));
-        if (X_std[j] < 1e-10) X_std[j] = 1.0;
 
         for (std::size_t i = 0; i < n; ++i) {
             X_scaled[i][j] = (X[i][j] - X_mean[j]) / X_std[j];
@@ -445,26 +450,19 @@ inline void standardize_features(
 }
 
 /**
- * @brief 標準化済み係数を元のスケールに逆変換する
+ * @brief 中心化(・尺度変換)した特徴量の係数を元のスケールに逆変換する
  */
 inline std::vector<double> rescale_coefficients(
     const std::vector<double>& beta,
     const std::vector<double>& X_mean,
     const std::vector<double>& X_std,
-    double y_mean, std::size_t p, bool standardize)
+    double y_mean, std::size_t p)
 {
     std::vector<double> coefficients(p + 1);
-    if (standardize) {
-        coefficients[0] = y_mean;
-        for (std::size_t j = 0; j < p; ++j) {
-            coefficients[j + 1] = beta[j] / X_std[j];
-            coefficients[0] -= coefficients[j + 1] * X_mean[j];
-        }
-    } else {
-        coefficients[0] = y_mean;
-        for (std::size_t j = 0; j < p; ++j) {
-            coefficients[j + 1] = beta[j];
-        }
+    coefficients[0] = y_mean;
+    for (std::size_t j = 0; j < p; ++j) {
+        coefficients[j + 1] = beta[j] / X_std[j];
+        coefficients[0] -= coefficients[j + 1] * X_mean[j];
     }
     return coefficients;
 }
@@ -480,7 +478,7 @@ inline std::vector<double> rescale_coefficients(
  * @param X 説明変数行列（各行が1サンプル、切片列を含まない）
  * @param y 目的変数ベクタ
  * @param lambda 正則化パラメータ（>= 0）
- * @param standardize データを標準化するかどうか（デフォルト: true）
+ * @param standardize X を標準偏差1に尺度変換するかどうか（デフォルト: true）。X は常に中心化する
  * @param max_iter 最大反復回数（デフォルト: 1000）
  * @param tol 収束判定の許容誤差（デフォルト: 1e-6）
  * @return 正則化回帰の結果
@@ -533,9 +531,8 @@ inline regularized_regression_result ridge_regression(
     std::vector<std::vector<double>> X_scaled = X;
     std::vector<double> y_centered(n);
 
-    if (standardize) {
-        detail::standardize_features(X, X_scaled, X_mean, X_std, n, p);
-    }
+    // glmnet の standardize = FALSE と同じく、標準化しない場合も X は中心化する
+    detail::standardize_features(X, X_scaled, X_mean, X_std, n, p, standardize);
 
     for (std::size_t i = 0; i < n; ++i) {
         y_centered[i] = y[i] - y_mean;
@@ -587,7 +584,7 @@ inline regularized_regression_result ridge_regression(
     }
 
     // 係数を元のスケールに戻す
-    auto coefficients = detail::rescale_coefficients(beta, X_mean, X_std, y_mean, p, standardize);
+    auto coefficients = detail::rescale_coefficients(beta, X_mean, X_std, y_mean, p);
 
     // MSEを計算
     double mse = 0.0;
@@ -613,7 +610,7 @@ inline regularized_regression_result ridge_regression(
  * @param X 説明変数行列（各行が1サンプル、切片列を含まない）
  * @param y 目的変数ベクタ
  * @param lambda 正則化パラメータ（>= 0）
- * @param standardize データを標準化するかどうか（デフォルト: true）
+ * @param standardize X を標準偏差1に尺度変換するかどうか（デフォルト: true）。X は常に中心化する
  * @param max_iter 最大反復回数（デフォルト: 1000）
  * @param tol 収束判定の許容誤差（デフォルト: 1e-6）
  * @return 正則化回帰の結果
@@ -666,9 +663,8 @@ inline regularized_regression_result lasso_regression(
     std::vector<std::vector<double>> X_scaled = X;
     std::vector<double> y_centered(n);
 
-    if (standardize) {
-        detail::standardize_features(X, X_scaled, X_mean, X_std, n, p);
-    }
+    // glmnet の standardize = FALSE と同じく、標準化しない場合も X は中心化する
+    detail::standardize_features(X, X_scaled, X_mean, X_std, n, p, standardize);
 
     for (std::size_t i = 0; i < n; ++i) {
         y_centered[i] = y[i] - y_mean;
@@ -726,7 +722,7 @@ inline regularized_regression_result lasso_regression(
     }
 
     // 係数を元のスケールに戻す
-    auto coefficients = detail::rescale_coefficients(beta, X_mean, X_std, y_mean, p, standardize);
+    auto coefficients = detail::rescale_coefficients(beta, X_mean, X_std, y_mean, p);
 
     // MSEを計算
     double mse = 0.0;
@@ -753,7 +749,7 @@ inline regularized_regression_result lasso_regression(
  * @param y 目的変数ベクタ
  * @param lambda 正則化パラメータ（>= 0）
  * @param alpha L1ペナルティの比率（0 = Ridge, 1 = Lasso、デフォルト: 0.5）
- * @param standardize データを標準化するかどうか（デフォルト: true）
+ * @param standardize X を標準偏差1に尺度変換するかどうか（デフォルト: true）。X は常に中心化する
  * @param max_iter 最大反復回数（デフォルト: 1000）
  * @param tol 収束判定の許容誤差（デフォルト: 1e-6）
  * @return 正則化回帰の結果
@@ -811,9 +807,8 @@ inline regularized_regression_result elastic_net_regression(
     std::vector<std::vector<double>> X_scaled = X;
     std::vector<double> y_centered(n);
 
-    if (standardize) {
-        detail::standardize_features(X, X_scaled, X_mean, X_std, n, p);
-    }
+    // glmnet の standardize = FALSE と同じく、標準化しない場合も X は中心化する
+    detail::standardize_features(X, X_scaled, X_mean, X_std, n, p, standardize);
 
     for (std::size_t i = 0; i < n; ++i) {
         y_centered[i] = y[i] - y_mean;
@@ -870,7 +865,7 @@ inline regularized_regression_result elastic_net_regression(
     }
 
     // 係数を元のスケールに戻す
-    auto coefficients = detail::rescale_coefficients(beta, X_mean, X_std, y_mean, p, standardize);
+    auto coefficients = detail::rescale_coefficients(beta, X_mean, X_std, y_mean, p);
 
     // MSEを計算
     double mse = 0.0;
