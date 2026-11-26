@@ -4,6 +4,58 @@ statcpp ライブラリの変更履歴を記録します.
 
 このプロジェクトは [Semantic Versioning](https://semver.org/) に従います.
 
+## [Unreleased]
+
+統計的な正しさの修正(v0.6.0, 作業中). 次の入力で結果が変わる. 各ケースは R 4.4.2 と照合した.
+
+### Fixed (修正)
+
+- **`fisher_exact_test()`**: 両側 p 値を `p <= p_obs + 1e-10` で集計していた. `p_obs` が微小だと
+  はるかに確率の高い表まで数えるため, `{{100,0},{0,100}}` で 2.2e-59 ではなく 9.3e-11 を返していた.
+  R と同じ相対許容差(1 + 1e-7)を対数で比較するようにした.
+- **`mann_whitney_u_test()`**: 片側検定の連続補正を, 対立仮説ではなく観測差の符号で決めていた.
+  R の `wilcox.test()` に合わせた.
+- **`wilcoxon_signed_rank_test()`**: 両側検定で統計量が帰無平均と一致しても 0.5 の補正をしていたため,
+  `{1, -1}` で p = 1 ではなく 0.637 を返していた.
+- **`weighted_percentile()`**(4つのオーバーロードすべて): 重み0の観測が結果を動かしていた.
+  `{1, 2, 3}` と重み `{1, 0, 1}` で 2(`weighted_median()` の値)ではなく 1.5 を返し,
+  p = 0, 1 では重み0の最小値・最大値を返していた. 重み0の観測を無視するようにした.
+- **`ci_proportion_diff()`**: R の `prop.test()` と同じく, 区間を [-1, 1] に切り詰めるようにした.
+- **`silhouette_score()`**: 自クラスタと最近傍クラスタまでの距離がともに0の点があると,
+  全体が NaN になっていた. R の `cluster::silhouette()` と同じく 0 として数える.
+- **`multiple_imputation_pmm()` / `multiple_imputation_bootstrap()`**: Rubin 則で, データの分散 s² を
+  代入内分散として統合していた. 平均の分散 s² / n を統合するようにした. `within_vars` と `pooled_vars` は
+  統合した平均の分散になる. 欠損のないデータ {1, 2, 3} で 1 ではなく 1/3 を返す.
+- **`ridge_regression()` / `lasso_regression()` / `elastic_net_regression()`**: `standardize = false` のとき,
+  切片を平均から求めるのに X を中心化していなかったため, `lambda = 0` でも最小二乗法と一致しなかった
+  (X = y = {1, 2, 3} で切片0, 傾き1ではなく切片2, 傾き0.143). glmnet と同じく X を常に中心化し,
+  `standardize` は尺度変換だけを切り替えるようにした.
+
+### Changed (変更)
+
+次の入力は, もっともらしい値を返していたが, `std::invalid_argument` を送出するようになった.
+
+- **`permutation_test_correlation()`**: 定数の変数. 相関は定義されないが, 取りうる最小の p 値
+  1 / (置換回数 + 1) を返していた.
+- **`kendall_tau()`**(2つのオーバーロード): いずれかの変数の値がすべて同順位. tau-b は 0/0 だが,
+  無相関に見える 0 を返していた. `pearson_correlation()`, `spearman_correlation()` と同じ扱いにした.
+- **`chisq_test_independence()`**: 合計が0の行または列. 自由度を表全体の大きさから求めていたため,
+  p 値が誤っていた.
+- **`sample_size_t_test_one_sample()` / `sample_size_t_test_two_sample()` / `sample_size_prop_test()`**
+  (ラッパーを含む): 効果と逆向きの片側の対立仮説(目標の検出力に届く標本数がなく, 検出力がほぼ0の
+  125, 150, 177 を返していた)と, 目標の検出力に届かずに探索が終わった場合.
+
+### Documentation (ドキュメント)
+
+- **サンプル**(`examples/`, `examples-ja/`): `example_power_analysis` は正の効果で "less" の標本数を求め,
+  検出力がほぼ0の n = 125 を表示していた. 上記の検査により異常終了するようになったため, d = -0.5 を使い,
+  逆向きの場合に例外になる理由を説明するようにした. `example_missing_data` は統合した分散を
+  統合した平均の分散と表示し, `example_model_selection` は `cv_ridge()` の結果の2番目の要素を
+  「最適係数」ではなく各λの交差検証誤差と表示するようにした.
+- **testWithR**: 修正した入力について, R 4.4.2 との比較を8件追加した(`fisher.test`, 対立仮説ごとの
+  `wilcox.test`, `chisq.test`, `prop.test`, `cluster::silhouette`, `glmnet(standardize = FALSE)`).
+  `testWithR/METHODOLOGY.md` を参照.
+
 ## [0.5.1] - 2026-10-29
 
 セキュリティ修正. メモリを範囲外まで読む, 未定義動作になる, 終わらない入力は, `std::invalid_argument` を送出するか
