@@ -1036,7 +1036,9 @@ inline test_result fisher_exact_test(std::uint64_t a, std::uint64_t b,
 
     // Probability of observed table
     double log_p_obs = log_binomial_coef(col1, a) + log_binomial_coef(col2, b) - log_binomial_coef(n, row1);
-    double p_obs = std::exp(log_p_obs);
+    // log(1 + 1e-7): R の fisher.test の relErr。p_obs が 0 にアンダーフローしても
+    // 比較できるよう対数で比べる
+    const double log_rel_err = std::log1p(1e-7);
 
     double p_value = 0.0;
 
@@ -1063,7 +1065,9 @@ inline test_result fisher_exact_test(std::uint64_t a, std::uint64_t b,
             for (std::uint64_t x = a_min; x <= a_max; ++x) {
                 double log_p = log_binomial_coef(col1, x) + log_binomial_coef(col2, row1 - x) - log_binomial_coef(n, row1);
                 double p = std::exp(log_p);
-                if (p <= p_obs + 1e-10) {
+                // R の fisher.test と同じ相対許容差(relErr = 1 + 1e-7)。絶対許容差だと、
+                // p_obs が極めて小さいときにはるかに確率の高い表まで合計してしまう
+                if (log_p <= log_p_obs + log_rel_err) {
                     p_value += p;
                 }
             }

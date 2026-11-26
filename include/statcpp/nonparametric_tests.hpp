@@ -1041,7 +1041,9 @@ inline test_result fisher_exact_test(std::uint64_t a, std::uint64_t b,
 
     // Probability of observed table
     double log_p_obs = log_binomial_coef(col1, a) + log_binomial_coef(col2, b) - log_binomial_coef(n, row1);
-    double p_obs = std::exp(log_p_obs);
+    // log(1 + 1e-7): R's fisher.test relErr, compared in log space so that a p_obs that
+    // underflows to 0 still works
+    const double log_rel_err = std::log1p(1e-7);
 
     double p_value = 0.0;
 
@@ -1068,7 +1070,9 @@ inline test_result fisher_exact_test(std::uint64_t a, std::uint64_t b,
             for (std::uint64_t x = a_min; x <= a_max; ++x) {
                 double log_p = log_binomial_coef(col1, x) + log_binomial_coef(col2, row1 - x) - log_binomial_coef(n, row1);
                 double p = std::exp(log_p);
-                if (p <= p_obs + 1e-10) {
+                // A relative tolerance, as R's fisher.test (relErr = 1 + 1e-7). An absolute one
+                // would count far more probable tables when p_obs is tiny
+                if (log_p <= log_p_obs + log_rel_err) {
                     p_value += p;
                 }
             }
