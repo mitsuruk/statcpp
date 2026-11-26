@@ -268,7 +268,7 @@ Select the best from multiple lambda candidates
 
     print_subsection("Ridge Regression Cross-Validation Results");
     std::cout << "  Optimal lambda: " << ridge_cv_result.first << "\n";
-    std::cout << "  Optimal coefficients: [";
+    std::cout << "  CV error for each lambda: [";
     for (std::size_t i = 0; i < ridge_cv_result.second.size(); ++i) {
         std::cout << ridge_cv_result.second[i];
         if (i + 1 < ridge_cv_result.second.size()) std::cout << ", ";

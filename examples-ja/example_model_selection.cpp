@@ -267,7 +267,7 @@ L1とL2ペナルティを同時に使用
 
     print_subsection("Ridge回帰の交差検証結果");
     std::cout << "  最適λ: " << ridge_cv_result.first << "\n";
-    std::cout << "  最適係数: [";
+    std::cout << "  各λの交差検証誤差: [";
     for (std::size_t i = 0; i < ridge_cv_result.second.size(); ++i) {
         std::cout << ridge_cv_result.second[i];
         if (i + 1 < ridge_cv_result.second.size()) std::cout << ", ";
