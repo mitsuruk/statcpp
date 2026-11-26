@@ -674,3 +674,17 @@ TEST(ParametricNanTest, CorrectionsMatchPAdjust) {
     }
 }
 
+
+// ============================================================================
+// Statistical corrections (v0.6.0)
+// ============================================================================
+
+/**
+ * @brief Tests that a row or column of zeros is rejected by the independence test (R15)
+ * @test Verifies an exception; v0.5.1 kept df = 2 for {{10,20,0},{20,10,0}} and gave p = 0.0357
+ *       instead of the p = 0.0098 of the table without the empty column (compared with R in testWithR)
+ */
+TEST(ChisqIndependenceV060Test, ZeroMarginThrows) {
+    EXPECT_THROW(statcpp::chisq_test_independence({{10, 20, 0}, {20, 10, 0}}), std::invalid_argument);
+    EXPECT_THROW(statcpp::chisq_test_independence({{10, 20}, {0, 0}, {20, 10}}), std::invalid_argument);
+}

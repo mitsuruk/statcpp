@@ -608,6 +608,7 @@ test_result chisq_test_gof_uniform(Iterator observed_first, Iterator observed_la
  * @return test_result 検定結果（カイ二乗統計量、p値、自由度）
  * @throws std::invalid_argument 行数または列数が2未満、列数が不均一、負の値がある、またはテーブルが空の場合
  * @throws std::invalid_argument データが NaN を含む場合(docs-ja/NAN_POLICY.md)
+ * @throws std::invalid_argument 合計が0の行または列がある場合
  */
 inline test_result chisq_test_independence(const std::vector<std::vector<double>>& contingency_table)
 {
@@ -651,6 +652,18 @@ inline test_result chisq_test_independence(const std::vector<std::vector<double>
 
     if (grand_total == 0.0) {
         throw std::invalid_argument("statcpp::chisq_test_independence: empty table");
+    }
+
+    // 全0の行・列には期待度数がなく、表の大きさから求めた自由度が誤りになる
+    for (double total : row_totals) {
+        if (total == 0.0) {
+            throw std::invalid_argument("statcpp::chisq_test_independence: a row has a zero total");
+        }
+    }
+    for (double total : col_totals) {
+        if (total == 0.0) {
+            throw std::invalid_argument("statcpp::chisq_test_independence: a column has a zero total");
+        }
     }
 
     // Compute chi-square statistic

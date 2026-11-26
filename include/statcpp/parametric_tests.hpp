@@ -608,6 +608,7 @@ test_result chisq_test_gof_uniform(Iterator observed_first, Iterator observed_la
  * @return test_result Test result (chi-square statistic, p-value, degrees of freedom)
  * @throws std::invalid_argument If rows or columns are less than 2, column counts are inconsistent, negative values exist, or table is empty
  * @throws std::invalid_argument If the data contain NaN (docs/NAN_POLICY.md)
+ * @throws std::invalid_argument If a row or a column has a zero total
  */
 inline test_result chisq_test_independence(const std::vector<std::vector<double>>& contingency_table)
 {
@@ -651,6 +652,19 @@ inline test_result chisq_test_independence(const std::vector<std::vector<double>
 
     if (grand_total == 0.0) {
         throw std::invalid_argument("statcpp::chisq_test_independence: empty table");
+    }
+
+    // A row or column of zeros has no expected counts, so the degrees of freedom from the table
+    // size would be wrong
+    for (double total : row_totals) {
+        if (total == 0.0) {
+            throw std::invalid_argument("statcpp::chisq_test_independence: a row has a zero total");
+        }
+    }
+    for (double total : col_totals) {
+        if (total == 0.0) {
+            throw std::invalid_argument("statcpp::chisq_test_independence: a column has a zero total");
+        }
     }
 
     // Compute chi-square statistic
