@@ -788,6 +788,7 @@ confidence_interval ci_mean_diff_pooled(Iterator1 first1, Iterator1 last1,
  * @param confidence Confidence level (default: 0.95)
  * @return Confidence interval
  * @throws std::invalid_argument If parameters are outside valid range
+ * @note The interval is clipped to [-1, 1], as R's prop.test does
  */
 inline confidence_interval ci_proportion_diff(std::size_t successes1, std::size_t n1,
                                                std::size_t successes2, std::size_t n2,
@@ -818,7 +819,8 @@ inline confidence_interval ci_proportion_diff(std::size_t successes1, std::size_
 
     double margin = z_crit * se;
 
-    return {diff - margin, diff + margin, diff, confidence};
+    // A difference of proportions lies in [-1, 1]; clip the interval as R's prop.test does
+    return {std::max(-1.0, diff - margin), std::min(1.0, diff + margin), diff, confidence};
 }
 
 } // namespace statcpp

@@ -785,6 +785,7 @@ confidence_interval ci_mean_diff_pooled(Iterator1 first1, Iterator1 last1,
  * @param confidence 信頼水準（デフォルト: 0.95）
  * @return 信頼区間
  * @throws std::invalid_argument パラメータが有効な範囲外の場合
+ * @note R の prop.test と同じく、区間を [-1, 1] に切り詰める
  */
 inline confidence_interval ci_proportion_diff(std::size_t successes1, std::size_t n1,
                                                std::size_t successes2, std::size_t n2,
@@ -815,7 +816,8 @@ inline confidence_interval ci_proportion_diff(std::size_t successes1, std::size_
 
     double margin = z_crit * se;
 
-    return {diff - margin, diff + margin, diff, confidence};
+    // 比率の差は [-1, 1] に収まる。R の prop.test と同じく区間を切り詰める
+    return {std::max(-1.0, diff - margin), std::min(1.0, diff + margin), diff, confidence};
 }
 
 } // namespace statcpp

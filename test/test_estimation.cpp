@@ -530,3 +530,22 @@ TEST(SampleSizeRangeTest, OrdinaryValuesUnchanged) {
     EXPECT_EQ(statcpp::sample_size_for_moe_proportion(0.05), 385u);
     EXPECT_EQ(statcpp::sample_size_for_moe_mean(2.0, 10.0), 97u);
 }
+
+// ============================================================================
+// Statistical corrections (v0.6.0)
+// ============================================================================
+
+/**
+ * @brief Tests that the difference-of-proportions interval stays in [-1, 1] (R25)
+ * @test Verifies the clipping of R's prop.test at both ends; v0.5.1 could exceed the feasible range
+ */
+TEST(CiProportionDiffV060Test, ClippedToFeasibleRange) {
+    // prop.test clips the same way; the comparison with R is in testWithR (REstimation)
+    EXPECT_DOUBLE_EQ(statcpp::ci_proportion_diff(10, 10, 0, 10).upper, 1.0);
+    EXPECT_DOUBLE_EQ(statcpp::ci_proportion_diff(0, 10, 10, 10).lower, -1.0);
+    // A wide interval is clipped on one side only
+    auto ci = statcpp::ci_proportion_diff(9, 10, 1, 10, 0.999);
+    EXPECT_DOUBLE_EQ(ci.upper, 1.0);
+    EXPECT_GT(ci.lower, -1.0);
+    EXPECT_LT(ci.lower, ci.point_estimate);
+}
