@@ -206,6 +206,8 @@ inline double power_t_test_one_sample(double effect_size, std::size_t n,
  * @throws std::invalid_argument パラメータが無効な場合 (if parameters are invalid)
  * @throws std::invalid_argument alpha、effect_size、power が NaN の場合(docs-ja/NAN_POLICY.md 第 5 節)
  * @throws std::invalid_argument 必要なサンプルサイズが std::size_t に収まらない場合
+ * @throws std::invalid_argument 片側の対立仮説が効果の向きと矛盾する場合
+ * @throws std::invalid_argument 探索を終えても目標の検出力に届かない場合
  */
 inline std::size_t sample_size_t_test_one_sample(double effect_size, double power = 0.80,
                                                   double alpha = 0.05,
@@ -223,6 +225,12 @@ inline std::size_t sample_size_t_test_one_sample(double effect_size, double powe
     }
     if (alpha <= 0.0 || alpha >= 1.0) {
         throw std::invalid_argument("statcpp::sample_size_t_test_one_sample: alpha must be in (0, 1)");
+    }
+
+    // 効果と逆向きの片側検定は、目標の検出力に決して届かない
+    if ((alternative == "greater" && effect_size < 0.0) || (alternative == "less" && effect_size > 0.0)) {
+        throw std::invalid_argument(
+            "statcpp::sample_size_t_test_one_sample: effect size contradicts the alternative hypothesis");
     }
 
     // 正規分布近似を使用した初期推定
@@ -249,6 +257,11 @@ inline std::size_t sample_size_t_test_one_sample(double effect_size, double powe
             break;
         }
         n++;
+    }
+
+    // 探索回数には上限がある。目標の検出力に届かない標本数は返さない
+    if (power_t_test_one_sample(effect_size, n, alpha, alternative) < power) {
+        throw std::invalid_argument("statcpp::sample_size_t_test_one_sample: target power not reached");
     }
 
     return n;
@@ -326,6 +339,8 @@ inline double power_t_test_two_sample(double effect_size, std::size_t n1, std::s
  * @throws std::invalid_argument パラメータが無効な場合 (if parameters are invalid)
  * @throws std::invalid_argument alpha、effect_size、power、ratio が NaN の場合(docs-ja/NAN_POLICY.md 第 5 節)
  * @throws std::invalid_argument 必要なサンプルサイズが std::size_t に収まらない場合
+ * @throws std::invalid_argument 片側の対立仮説が効果の向きと矛盾する場合
+ * @throws std::invalid_argument 探索を終えても目標の検出力に届かない場合
  */
 inline std::size_t sample_size_t_test_two_sample(double effect_size, double power = 0.80,
                                                   double alpha = 0.05, double ratio = 1.0,
@@ -347,6 +362,12 @@ inline std::size_t sample_size_t_test_two_sample(double effect_size, double powe
     }
     if (ratio <= 0.0) {
         throw std::invalid_argument("statcpp::sample_size_t_test_two_sample: ratio must be positive");
+    }
+
+    // 効果と逆向きの片側検定は、目標の検出力に決して届かない
+    if ((alternative == "greater" && effect_size < 0.0) || (alternative == "less" && effect_size > 0.0)) {
+        throw std::invalid_argument(
+            "statcpp::sample_size_t_test_two_sample: effect size contradicts the alternative hypothesis");
     }
 
     // 正規分布近似
@@ -377,6 +398,11 @@ inline std::size_t sample_size_t_test_two_sample(double effect_size, double powe
         n1++;
         n2 = detail::checked_unsigned_cast<std::size_t>(std::max(2.0, std::ceil(static_cast<double>(n1) * ratio)),
                                                         "sample_size_t_test_two_sample");
+    }
+
+    // 探索回数には上限がある。目標の検出力に届かない標本数は返さない
+    if (power_t_test_two_sample(effect_size, n1, n2, alpha, alternative) < power) {
+        throw std::invalid_argument("statcpp::sample_size_t_test_two_sample: target power not reached");
     }
 
     return n1;
@@ -463,6 +489,8 @@ inline double power_prop_test(double p1, double p2, std::size_t n,
  * @throws std::invalid_argument パラメータが無効な場合 (if parameters are invalid)
  * @throws std::invalid_argument alpha、p1、p2、power が NaN の場合(docs-ja/NAN_POLICY.md 第 5 節)
  * @throws std::invalid_argument 必要なサンプルサイズが std::size_t に収まらない場合
+ * @throws std::invalid_argument 片側の対立仮説が効果の向きと矛盾する場合
+ * @throws std::invalid_argument 探索を終えても目標の検出力に届かない場合
  */
 inline std::size_t sample_size_prop_test(double p1, double p2, double power = 0.80,
                                          double alpha = 0.05,
@@ -484,6 +512,12 @@ inline std::size_t sample_size_prop_test(double p1, double p2, double power = 0.
     }
     if (alpha <= 0.0 || alpha >= 1.0) {
         throw std::invalid_argument("statcpp::sample_size_prop_test: alpha must be in (0, 1)");
+    }
+
+    // 効果と逆向きの片側検定は、目標の検出力に決して届かない
+    if ((alternative == "greater" && p1 < p2) || (alternative == "less" && p1 > p2)) {
+        throw std::invalid_argument(
+            "statcpp::sample_size_prop_test: proportions contradict the alternative hypothesis");
     }
 
     double z_alpha, z_beta;
@@ -513,6 +547,11 @@ inline std::size_t sample_size_prop_test(double p1, double p2, double power = 0.
             break;
         }
         n++;
+    }
+
+    // 探索回数には上限がある。目標の検出力に届かない標本数は返さない
+    if (power_prop_test(p1, p2, n, alpha, alternative) < power) {
+        throw std::invalid_argument("statcpp::sample_size_prop_test: target power not reached");
     }
 
     return n;

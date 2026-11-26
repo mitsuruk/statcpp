@@ -203,6 +203,8 @@ inline double power_t_test_one_sample(double effect_size, std::size_t n,
  * @throws std::invalid_argument If parameters are invalid
  * @throws std::invalid_argument If alpha or effect_size or power is NaN (docs/NAN_POLICY.md section 5)
  * @throws std::invalid_argument If the required sample size does not fit in std::size_t
+ * @throws std::invalid_argument If a one-sided alternative contradicts the direction of the effect
+ * @throws std::invalid_argument If the search ends without reaching the target power
  */
 inline std::size_t sample_size_t_test_one_sample(double effect_size, double power = 0.80,
                                                   double alpha = 0.05,
@@ -220,6 +222,12 @@ inline std::size_t sample_size_t_test_one_sample(double effect_size, double powe
     }
     if (alpha <= 0.0 || alpha >= 1.0) {
         throw std::invalid_argument("statcpp::sample_size_t_test_one_sample: alpha must be in (0, 1)");
+    }
+
+    // A one-sided test in the direction opposite to the effect never reaches the target power
+    if ((alternative == "greater" && effect_size < 0.0) || (alternative == "less" && effect_size > 0.0)) {
+        throw std::invalid_argument(
+            "statcpp::sample_size_t_test_one_sample: effect size contradicts the alternative hypothesis");
     }
 
     // Initial estimate using normal approximation
@@ -247,6 +255,11 @@ inline std::size_t sample_size_t_test_one_sample(double effect_size, double powe
             break;
         }
         n++;
+    }
+
+    // The search is capped; a sample size below the target power must not be returned
+    if (power_t_test_one_sample(effect_size, n, alpha, alternative) < power) {
+        throw std::invalid_argument("statcpp::sample_size_t_test_one_sample: target power not reached");
     }
 
     return n;
@@ -321,6 +334,8 @@ inline double power_t_test_two_sample(double effect_size, std::size_t n1, std::s
  * @throws std::invalid_argument If alpha or effect_size or power or ratio is NaN (docs/NAN_POLICY.md section
  *         5)
  * @throws std::invalid_argument If the required sample size does not fit in std::size_t
+ * @throws std::invalid_argument If a one-sided alternative contradicts the direction of the effect
+ * @throws std::invalid_argument If the search ends without reaching the target power
  */
 inline std::size_t sample_size_t_test_two_sample(double effect_size, double power = 0.80,
                                                   double alpha = 0.05, double ratio = 1.0,
@@ -342,6 +357,12 @@ inline std::size_t sample_size_t_test_two_sample(double effect_size, double powe
     }
     if (ratio <= 0.0) {
         throw std::invalid_argument("statcpp::sample_size_t_test_two_sample: ratio must be positive");
+    }
+
+    // A one-sided test in the direction opposite to the effect never reaches the target power
+    if ((alternative == "greater" && effect_size < 0.0) || (alternative == "less" && effect_size > 0.0)) {
+        throw std::invalid_argument(
+            "statcpp::sample_size_t_test_two_sample: effect size contradicts the alternative hypothesis");
     }
 
     // Normal approximation
@@ -372,6 +393,11 @@ inline std::size_t sample_size_t_test_two_sample(double effect_size, double powe
         n1++;
         n2 = detail::checked_unsigned_cast<std::size_t>(std::max(2.0, std::ceil(static_cast<double>(n1) * ratio)),
                                                         "sample_size_t_test_two_sample");
+    }
+
+    // The search is capped; a sample size below the target power must not be returned
+    if (power_t_test_two_sample(effect_size, n1, n2, alpha, alternative) < power) {
+        throw std::invalid_argument("statcpp::sample_size_t_test_two_sample: target power not reached");
     }
 
     return n1;
@@ -455,6 +481,8 @@ inline double power_prop_test(double p1, double p2, std::size_t n,
  * @throws std::invalid_argument If parameters are invalid
  * @throws std::invalid_argument If alpha or p1 or p2 or power is NaN (docs/NAN_POLICY.md section 5)
  * @throws std::invalid_argument If the required sample size does not fit in std::size_t
+ * @throws std::invalid_argument If a one-sided alternative contradicts the direction of the effect
+ * @throws std::invalid_argument If the search ends without reaching the target power
  */
 inline std::size_t sample_size_prop_test(double p1, double p2, double power = 0.80,
                                          double alpha = 0.05,
@@ -476,6 +504,12 @@ inline std::size_t sample_size_prop_test(double p1, double p2, double power = 0.
     }
     if (alpha <= 0.0 || alpha >= 1.0) {
         throw std::invalid_argument("statcpp::sample_size_prop_test: alpha must be in (0, 1)");
+    }
+
+    // A one-sided test in the direction opposite to the effect never reaches the target power
+    if ((alternative == "greater" && p1 < p2) || (alternative == "less" && p1 > p2)) {
+        throw std::invalid_argument(
+            "statcpp::sample_size_prop_test: proportions contradict the alternative hypothesis");
     }
 
     double z_alpha, z_beta;
@@ -506,6 +540,11 @@ inline std::size_t sample_size_prop_test(double p1, double p2, double power = 0.
             break;
         }
         n++;
+    }
+
+    // The search is capped; a sample size below the target power must not be returned
+    if (power_prop_test(p1, p2, n, alpha, alternative) < power) {
+        throw std::invalid_argument("statcpp::sample_size_prop_test: target power not reached");
     }
 
     return n;

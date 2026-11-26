@@ -6,6 +6,7 @@
 #include <gtest/gtest.h>
 #include <vector>
 #include <stdexcept>
+#include <string>
 #include "statcpp/power_analysis.hpp"
 #include <cmath>
 #include <limits>
@@ -836,4 +837,46 @@ TEST(PowerSampleSizeRangeTest, TooLargeThrows) {
     EXPECT_THROW(statcpp::sample_size_t_test_two_sample(1e-12), std::invalid_argument);
     EXPECT_THROW(statcpp::sample_size_t_test_two_sample(0.5, 0.80, 0.05, 1e30), std::invalid_argument);
     EXPECT_THROW(statcpp::sample_size_prop_test(0.5, 0.5 + 1e-12), std::invalid_argument);
+}
+
+// ============================================================================
+// Statistical corrections (v0.6.0)
+// ============================================================================
+
+/**
+ * @brief Tests that a one-sided alternative opposite to the effect is rejected (R11)
+ * @test Verifies an exception; v0.5.1 returned 125, 150 and 177 with powers near 0
+ */
+TEST(SampleSizeV060Test, DirectionContradictionThrows) {
+    EXPECT_THROW(statcpp::sample_size_t_test_one_sample(-0.5, 0.8, 0.05, "greater"), std::invalid_argument);
+    EXPECT_THROW(statcpp::sample_size_t_test_one_sample(0.5, 0.8, 0.05, "less"), std::invalid_argument);
+    EXPECT_THROW(statcpp::sample_size_t_test_two_sample(-0.5, 0.8, 0.05, 1.0, "greater"), std::invalid_argument);
+    EXPECT_THROW(statcpp::sample_size_t_test_two_sample(0.5, 0.8, 0.05, 1.0, "less"), std::invalid_argument);
+    EXPECT_THROW(statcpp::sample_size_prop_test(0.4, 0.6, 0.8, 0.05, "greater"), std::invalid_argument);
+    EXPECT_THROW(statcpp::sample_size_prop_test(0.6, 0.4, 0.8, 0.05, "less"), std::invalid_argument);
+}
+
+/**
+ * @brief Tests that every returned sample size reaches the target power (R11)
+ * @test Verifies each direction-consistent alternative, including a negative effect.
+ *       The "target power not reached" branch has no test: no direction-consistent input
+ *       reached it in a scan of 750 t-test cases and the proportion cases, so it only guards the
+ *       100-step search cap
+ */
+TEST(SampleSizeV060Test, ReturnedSizeReachesTargetPower) {
+    const char* alts[] = {"two.sided", "greater", "less"};
+    for (const char* alt : alts) {
+        const std::string a(alt);
+        const double d = (a == "less") ? -0.5 : 0.5;
+        const std::size_t n = statcpp::sample_size_t_test_one_sample(d, 0.8, 0.05, a);
+        EXPECT_GE(statcpp::power_t_test_one_sample(d, n, 0.05, a), 0.8) << a;
+        const std::size_t n1 = statcpp::sample_size_t_test_two_sample(d, 0.8, 0.05, 1.0, a);
+        EXPECT_GE(statcpp::power_t_test_two_sample(d, n1, n1, 0.05, a), 0.8) << a;
+        const double p1 = (a == "less") ? 0.4 : 0.6;
+        const std::size_t np = statcpp::sample_size_prop_test(p1, 0.5, 0.8, 0.05, a);
+        EXPECT_GE(statcpp::power_prop_test(p1, 0.5, np, 0.05, a), 0.8) << a;
+    }
+    // A two-sided test accepts either direction
+    const std::size_t n = statcpp::sample_size_t_test_one_sample(-0.5, 0.8, 0.05, "two.sided");
+    EXPECT_EQ(n, statcpp::sample_size_t_test_one_sample(0.5, 0.8, 0.05, "two.sided"));
 }

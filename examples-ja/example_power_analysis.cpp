@@ -99,17 +99,20 @@ int main() {
     std::cout << "片側検定は、効果の方向が事前に分かっている場合に使用します。\n";
     std::cout << "同じ検出力を得るために必要なサンプルサイズが少なくなります。\n\n";
 
-    std::cout << "効果量 d = 0.5、検出力 80% の場合：\n";
+    std::cout << "効果量 |d| = 0.5、検出力 80% の場合：\n";
     std::size_t n_two = statcpp::sample_size_t_test_one_sample(0.5, 0.80, 0.05, "two.sided");
     std::size_t n_greater = statcpp::sample_size_t_test_one_sample(0.5, 0.80, 0.05, "greater");
-    std::size_t n_less = statcpp::sample_size_t_test_one_sample(0.5, 0.80, 0.05, "less");
+    // "less" は負の効果を想定する。正の d で "less" を指定すると目標の検出力に決して届かない
+    std::size_t n_less = statcpp::sample_size_t_test_one_sample(-0.5, 0.80, 0.05, "less");
 
-    std::cout << "両側検定: n = " << n_two << "\n";
-    std::cout << "片側検定 (greater): n = " << n_greater << "\n";
-    std::cout << "片側検定 (less): n = " << n_less << "\n\n";
+    std::cout << "両側検定 (d = 0.5): n = " << n_two << "\n";
+    std::cout << "片側検定 (greater, d = 0.5): n = " << n_greater << "\n";
+    std::cout << "片側検定 (less, d = -0.5): n = " << n_less << "\n\n";
 
     std::cout << "注意: 片側検定は事前に効果の方向を予測できる場合のみ使用してください。\n";
     std::cout << "      方向が不明な場合は、両側検定を使用するのが安全です。\n";
+    std::cout << "      効果と逆向きの片側検定 (例: d = 0.5 で \"less\") は目標の検出力に届かないため、\n";
+    std::cout << "      サンプルサイズ関数は std::invalid_argument を送出します。\n";
 
     // ============================================================
     // 3. 2標本t検定のパワー解析

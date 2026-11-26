@@ -100,17 +100,20 @@ int main() {
     std::cout << "One-sided tests are used when the direction of effect is known in advance.\n";
     std::cout << "Fewer samples are needed to achieve the same power.\n\n";
 
-    std::cout << "For effect size d = 0.5, power 80%:\n";
+    std::cout << "For effect size |d| = 0.5, power 80%:\n";
     std::size_t n_two = statcpp::sample_size_t_test_one_sample(0.5, 0.80, 0.05, "two.sided");
     std::size_t n_greater = statcpp::sample_size_t_test_one_sample(0.5, 0.80, 0.05, "greater");
-    std::size_t n_less = statcpp::sample_size_t_test_one_sample(0.5, 0.80, 0.05, "less");
+    // "less" expects a negative effect; a positive d with "less" can never reach the target power
+    std::size_t n_less = statcpp::sample_size_t_test_one_sample(-0.5, 0.80, 0.05, "less");
 
-    std::cout << "Two-sided test: n = " << n_two << "\n";
-    std::cout << "One-sided test (greater): n = " << n_greater << "\n";
-    std::cout << "One-sided test (less): n = " << n_less << "\n\n";
+    std::cout << "Two-sided test (d = 0.5): n = " << n_two << "\n";
+    std::cout << "One-sided test (greater, d = 0.5): n = " << n_greater << "\n";
+    std::cout << "One-sided test (less, d = -0.5): n = " << n_less << "\n\n";
 
     std::cout << "Note: Only use one-sided tests when the direction of effect can be predicted in advance.\n";
     std::cout << "      When direction is unknown, two-sided tests are safer.\n";
+    std::cout << "      A one-sided test opposite to the effect (e.g. d = 0.5 with \"less\") never reaches\n";
+    std::cout << "      the target power, so the sample size functions throw std::invalid_argument.\n";
 
     // ============================================================
     // 3. Power Analysis for Two-Sample t-Test
