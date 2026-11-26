@@ -746,6 +746,7 @@ double spearman_correlation(Iterator1 first1, Iterator1 last1,
  * @throws std::invalid_argument 空の範囲、長さが異なる場合、または要素数が2未満の場合
  *
  * @note R と同じく、入力が NaN を含めば NaN を返す(docs-ja/NAN_POLICY.md)。
+ * @throws std::invalid_argument いずれかの変数の値がすべて同順位の場合(係数が定義されない)
  */
 template <typename Iterator1, typename Iterator2>
 double kendall_tau(Iterator1 first1, Iterator1 last1, Iterator2 first2, Iterator2 last2)
@@ -819,8 +820,8 @@ double kendall_tau(Iterator1 first1, Iterator1 last1, Iterator2 first2, Iterator
     std::size_t tie_count_y = tie_y + tie_xy;
 
     if (n0 == tie_count_x || n0 == tie_count_y) {
-        // すべて同順位の場合
-        return 0.0;
+        // pearson_correlation の分散0と同じく係数は定義されない(0/0)。0 を返すと無相関に見える
+        throw std::invalid_argument("statcpp::kendall_tau: all values are tied in one or both variables");
     }
 
     double numerator = static_cast<double>(concordant) - static_cast<double>(discordant);
@@ -846,6 +847,7 @@ double kendall_tau(Iterator1 first1, Iterator1 last1, Iterator2 first2, Iterator
  * @throws std::invalid_argument 空の範囲、長さが異なる場合、または要素数が2未満の場合
  *
  * @note R と同じく、入力が NaN を含めば NaN を返す(docs-ja/NAN_POLICY.md)。
+ * @throws std::invalid_argument いずれかの変数の値がすべて同順位の場合(係数が定義されない)
  */
 template <typename Iterator1, typename Iterator2, typename Projection1, typename Projection2>
 double kendall_tau(Iterator1 first1, Iterator1 last1, Iterator2 first2, Iterator2 last2,
@@ -919,7 +921,8 @@ double kendall_tau(Iterator1 first1, Iterator1 last1, Iterator2 first2, Iterator
     std::size_t tie_count_y = tie_y + tie_xy;
 
     if (n0 == tie_count_x || n0 == tie_count_y) {
-        return 0.0;
+        // pearson_correlation の分散0と同じく係数は定義されない(0/0)。0 を返すと無相関に見える
+        throw std::invalid_argument("statcpp::kendall_tau: all values are tied in one or both variables");
     }
 
     double numerator = static_cast<double>(concordant) - static_cast<double>(discordant);

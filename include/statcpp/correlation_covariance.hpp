@@ -748,6 +748,7 @@ double spearman_correlation(Iterator1 first1, Iterator1 last1,
  * @throws std::invalid_argument If range is empty, lengths differ, or number of elements is less than 2
  *
  * @note Returns NaN if the input contains NaN, as R does (docs/NAN_POLICY.md).
+ * @throws std::invalid_argument If all values of either variable are tied (the coefficient is undefined)
  */
 template <typename Iterator1, typename Iterator2>
 double kendall_tau(Iterator1 first1, Iterator1 last1, Iterator2 first2, Iterator2 last2)
@@ -824,8 +825,9 @@ double kendall_tau(Iterator1 first1, Iterator1 last1, Iterator2 first2, Iterator
     std::size_t tie_count_y = tie_y + tie_xy;
 
     if (n0 == tie_count_x || n0 == tie_count_y) {
-        // All tied case
-        return 0.0;
+        // The coefficient is undefined (0/0), as for a zero variance in pearson_correlation;
+        // returning 0 would look like no association
+        throw std::invalid_argument("statcpp::kendall_tau: all values are tied in one or both variables");
     }
 
     double numerator = static_cast<double>(concordant) - static_cast<double>(discordant);
@@ -851,6 +853,7 @@ double kendall_tau(Iterator1 first1, Iterator1 last1, Iterator2 first2, Iterator
  * @throws std::invalid_argument If range is empty, lengths differ, or number of elements is less than 2
  *
  * @note Returns NaN if the input contains NaN, as R does (docs/NAN_POLICY.md).
+ * @throws std::invalid_argument If all values of either variable are tied (the coefficient is undefined)
  */
 template <typename Iterator1, typename Iterator2, typename Projection1, typename Projection2>
 double kendall_tau(Iterator1 first1, Iterator1 last1, Iterator2 first2, Iterator2 last2,
@@ -925,7 +928,9 @@ double kendall_tau(Iterator1 first1, Iterator1 last1, Iterator2 first2, Iterator
     std::size_t tie_count_y = tie_y + tie_xy;
 
     if (n0 == tie_count_x || n0 == tie_count_y) {
-        return 0.0;
+        // The coefficient is undefined (0/0), as for a zero variance in pearson_correlation;
+        // returning 0 would look like no association
+        throw std::invalid_argument("statcpp::kendall_tau: all values are tied in one or both variables");
     }
 
     double numerator = static_cast<double>(concordant) - static_cast<double>(discordant);

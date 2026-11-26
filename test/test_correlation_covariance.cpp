@@ -376,12 +376,12 @@ TEST(KendallTauTest, TiedValues) {
 
 /**
  * @brief Tests Kendall's tau with all values tied in x
- * @test Verifies tau = 0.0 when all x values are identical (degenerate case)
+ * @test Verifies an exception, since tau-b is 0/0 (v0.5.1 returned 0, which looks like no association)
  */
 TEST(KendallTauTest, AllTiedInX) {
     std::vector<double> x = {2.0, 2.0, 2.0};
     std::vector<double> y = {1.0, 2.0, 3.0};
-    EXPECT_DOUBLE_EQ(statcpp::kendall_tau(x.begin(), x.end(), y.begin(), y.end()), 0.0);
+    EXPECT_THROW(statcpp::kendall_tau(x.begin(), x.end(), y.begin(), y.end()), std::invalid_argument);
 }
 
 /**
@@ -488,4 +488,28 @@ TEST(WeightedCovarianceNanTest, Throws) {
                  std::invalid_argument);
     EXPECT_THROW(statcpp::weighted_covariance(x_nan.begin(), x_nan.end(), y.begin(), y.end(), w.begin(), id, id),
                  std::invalid_argument);
+}
+
+// ============================================================================
+// Statistical corrections (v0.6.0)
+// ============================================================================
+
+/**
+ * @brief Tests that an undefined Kendall's tau is rejected in every case (R22)
+ * @test Verifies an exception for y tied, both tied, and the projection overload, matching
+ *       pearson_correlation and spearman_correlation for a constant variable
+ */
+TEST(KendallTauV060Test, AllTiedThrows) {
+    const std::vector<double> x = {1.0, 2.0, 3.0};
+    const std::vector<double> c = {1.0, 1.0, 1.0};
+    EXPECT_THROW(statcpp::kendall_tau(x.begin(), x.end(), c.begin(), c.end()), std::invalid_argument);
+    EXPECT_THROW(statcpp::kendall_tau(c.begin(), c.end(), c.begin(), c.end()), std::invalid_argument);
+    struct Item { double value; };
+    const std::vector<Item> a = {{1.0}, {2.0}, {3.0}};
+    const std::vector<Item> b = {{5.0}, {5.0}, {5.0}};
+    auto proj = [](const Item& i) { return i.value; };
+    EXPECT_THROW(statcpp::kendall_tau(a.begin(), a.end(), b.begin(), b.end(), proj, proj), std::invalid_argument);
+    // Partial ties are still defined
+    const std::vector<double> y = {1.0, 1.0, 2.0};
+    EXPECT_NO_THROW(statcpp::kendall_tau(x.begin(), x.end(), y.begin(), y.end()));
 }
