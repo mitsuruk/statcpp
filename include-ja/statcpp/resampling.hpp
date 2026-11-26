@@ -662,6 +662,7 @@ permutation_result permutation_test_paired(Iterator1 first1, Iterator1 last1,
  * @return 置換検定結果を格納したpermutation_result構造体
  * @throws std::invalid_argument 2つの変数の長さが異なる場合
  * @throws std::invalid_argument データペア数が3未満の場合
+ * @throws std::invalid_argument いずれかの変数の分散が0の場合(相関係数が定義されない)
  *
  * @note R の既定と同じく、NaN を含む組を除去してから計算する(docs-ja/NAN_POLICY.md)。
  */
@@ -698,6 +699,22 @@ permutation_result permutation_test_correlation(Iterator1 first1, Iterator1 last
     }
     for (auto it = first2; it != last2; ++it) {
         y.push_back(static_cast<double>(*it));
+    }
+
+    // 定数の変数には相関が定義されない。統計量が NaN になり比較がすべて偽となるため、
+    // p 値が誤って小さくなる。y を並べ替えても分散は変わらないので、置換の前に1回検査すれば足りる
+    double ss_x = 0.0;
+    double ss_y = 0.0;
+    {
+        const double mean_x = std::accumulate(x.begin(), x.end(), 0.0) / n1;
+        const double mean_y = std::accumulate(y.begin(), y.end(), 0.0) / n1;
+        for (std::size_t i = 0; i < n1; ++i) {
+            ss_x += (x[i] - mean_x) * (x[i] - mean_x);
+            ss_y += (y[i] - mean_y) * (y[i] - mean_y);
+        }
+    }
+    if (ss_x == 0.0 || ss_y == 0.0) {
+        throw std::invalid_argument("statcpp::permutation_test_correlation: zero variance in one or both variables");
     }
 
     // Helper to compute correlation

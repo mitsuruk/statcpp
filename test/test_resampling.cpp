@@ -598,3 +598,23 @@ TEST(ResamplingNanTest, PermutationTestsDropNaN) {
               statcpp::permutation_test_correlation(xp.begin(), xp.end(), yp.begin(), yp.end(), 500, e2));
     }
 }
+
+// ============================================================================
+// Statistical corrections (v0.6.0)
+// ============================================================================
+
+/**
+ * @brief Tests that a constant variable is rejected by the correlation permutation test (R08)
+ * @test Verifies an exception for x, y or both constant; v0.5.1 returned the smallest p-value
+ *       1 / (n_permutations + 1) for an undefined correlation
+ */
+TEST(PermutationCorrelationV060Test, ConstantVariableThrows) {
+    std::vector<double> x = {1.0, 2.0, 3.0, 4.0};
+    std::vector<double> c = {1.0, 1.0, 1.0, 1.0};
+    EXPECT_THROW(statcpp::permutation_test_correlation(c.begin(), c.end(), x.begin(), x.end(), 99),
+                 std::invalid_argument);
+    EXPECT_THROW(statcpp::permutation_test_correlation(x.begin(), x.end(), c.begin(), c.end(), 99),
+                 std::invalid_argument);
+    EXPECT_THROW(statcpp::permutation_test_correlation(c.begin(), c.end(), c.begin(), c.end(), 99),
+                 std::invalid_argument);
+}

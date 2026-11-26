@@ -668,6 +668,7 @@ permutation_result permutation_test_paired(Iterator1 first1, Iterator1 last1,
  * @return permutation_result structure containing permutation test results
  * @throws std::invalid_argument If the two variables have different lengths
  * @throws std::invalid_argument If number of data pairs is less than 3
+ * @throws std::invalid_argument If either variable has zero variance (the correlation is undefined)
  *
  * @note Pairs containing NaN are removed before computing, as R does by default (docs/NAN_POLICY.md).
  */
@@ -704,6 +705,23 @@ permutation_result permutation_test_correlation(Iterator1 first1, Iterator1 last
     }
     for (auto it = first2; it != last2; ++it) {
         y.push_back(static_cast<double>(*it));
+    }
+
+    // A constant variable has no correlation. Its statistic would be NaN and every comparison
+    // with it false, giving a falsely small p-value. Permuting y keeps its variance, so one
+    // check before the permutations suffices
+    double ss_x = 0.0;
+    double ss_y = 0.0;
+    {
+        const double mean_x = std::accumulate(x.begin(), x.end(), 0.0) / n1;
+        const double mean_y = std::accumulate(y.begin(), y.end(), 0.0) / n1;
+        for (std::size_t i = 0; i < n1; ++i) {
+            ss_x += (x[i] - mean_x) * (x[i] - mean_x);
+            ss_y += (y[i] - mean_y) * (y[i] - mean_y);
+        }
+    }
+    if (ss_x == 0.0 || ss_y == 0.0) {
+        throw std::invalid_argument("statcpp::permutation_test_correlation: zero variance in one or both variables");
     }
 
     // Helper to compute correlation
