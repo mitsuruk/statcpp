@@ -306,8 +306,8 @@ counterpart. That was **wrong**: `dist()` covers all of them.
 |`hodges_lehmann`|`wilcox.test(conf.int=TRUE)$estimate`|
 |`biweight_midvariance`|closed form (Tukey biweight, squared denominator)|
 |`detect_outliers_zscore` / `_modified_zscore` / `_iqr`|closed form|
-|`cooks_distance`|`cooks.distance(lm)`|
-|`dffits`|`dffits(lm)`|
+|`cooks_distance`|`cooks.distance(lm)` (on a real `lm` fit since v0.6.0)|
+|`dffits`|`dffits(lm)` (since v0.6.0; before, the reference was the full-sample-mse approximation, not `dffits()`)|
 
 ### 1.21 multivariate.hpp (7/7)
 

@@ -9,6 +9,7 @@
 #include <iostream>
 #include <iomanip>
 #include <vector>
+#include "statcpp/linear_regression.hpp"
 #include "statcpp/robust.hpp"
 #include "statcpp/dispersion_spread.hpp"
 
@@ -180,10 +181,16 @@ int main() {
     std::cout << "\n7. Cook's Distance（回帰診断）" << std::endl;
     std::cout << std::string(50, '-') << std::endl;
 
-    // 回帰分析の仮想データ
-    std::vector<double> residuals = {0.5, -0.3, 0.2, -0.1, 0.4, -0.2, 5.0, 0.3};
-    std::vector<double> hat_values = {0.15, 0.12, 0.18, 0.10, 0.14, 0.11, 0.25, 0.13};
-    double mse = 1.5;
+    // てこ比の大きい点(x = 20)を1つ含む単回帰。Cook's distance と DFFITS には、
+    // 同じ当てはめの残差、ハット値、残差分散が必要
+    std::vector<double> x_reg = {1, 2, 3, 4, 5, 6, 7, 8, 9, 20};
+    std::vector<double> y_reg = {2.3, 2.9, 4.2, 4.8, 6.1, 6.6, 8.1, 8.4, 9.9, 12.0};
+    auto reg = statcpp::simple_linear_regression(x_reg.begin(), x_reg.end(), y_reg.begin(), y_reg.end());
+    auto diag = statcpp::compute_residual_diagnostics(reg, x_reg.begin(), x_reg.end(),
+                                                      y_reg.begin(), y_reg.end());
+    std::vector<double> residuals = diag.residuals;
+    std::vector<double> hat_values = diag.hat_values;
+    double mse = reg.residual_se * reg.residual_se;  // SSE / (n - p)
     std::size_t p = 2;  // 切片 + 1変数
 
     auto cooks_d = statcpp::cooks_distance(residuals, hat_values, mse, p);

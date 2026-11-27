@@ -567,7 +567,7 @@ Classes are those of [NAN_POLICY.md](NAN_POLICY.md) section 4 (C1 to C7).
 | `detect_outliers_iqr` | C1 | closed form via quantile(x, c(.25,.75), type=7) | ERROR (quantile) | POSDEP mid:VALUE(fences collapse, all 15 points flagged) first:VALUE(shifted fences) + UB | k=NaN: NaN fences, 0 outliers | THROW (outlier flags, section 5); k NaN THROW | FIX-UB |
 | `detect_outliers_modified_zscore` | C1 | closed form via median/mad | NA (fences, count) | POSDEP mid:NaN fences first:VALUE(shifted) + UB | threshold=NaN: NaN fences, 0 outliers | THROW (outlier flags, section 5); threshold NaN THROW | FIX-UB |
 | `detect_outliers_zscore` | C1 | closed form (x-mean)/sd | NA (fences, count) | NaN fences, 0 outliers (mid and first) | threshold=NaN: NaN fences, 0 outliers | THROW (outlier flags, section 5); threshold NaN THROW (aligned in v0.5.0) | OK |
-| `dffits` | C2 | closed form res*sqrt(h)/(sqrt(mse)*(1-h)) (dffits(lm)) | ELEM (res and hat) | ELEM (residuals and hat_values) | mse=NaN: NaN (all) | ELEM; mse NaN: NaN | OK |
+| `dffits` | C2 | res*sqrt(h)/(s_(i)*(1-h)), s_(i) the deleted-observation SD (dffits(lm)) | ELEM (res and hat) | ELEM (residuals and hat_values); NaN entries excluded from n and p | mse=NaN: NaN (all) | ELEM; mse NaN: NaN | OK |
 | `hodges_lehmann` | C6 | wilcox.test(x, conf.int=TRUE)$estimate | DROP | POSDEP VALUE(3.05)/VALUE(2.925) + UB | - | DROP | FIX-UB |
 | `mad` | C1 | mad(x, constant=1) | NA | POSDEP mid:NaN first:VALUE(0.35) + UB | - | NaN | FIX-UB |
 | `mad_scaled` | C1 | mad(x) | NA | POSDEP mid:NaN first:VALUE(0.519) + UB | - | NaN | FIX-UB |

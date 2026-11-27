@@ -62,6 +62,11 @@ case was checked against R 4.4.2.
   log-likelihoods now follow R's `logLik()` (Gamma with shape n / deviance), the AIC and BIC
   count the dispersion for Gaussian and Gamma, and `pseudo_r_squared_nagelkerke()` uses the
   stored log-likelihoods. Binomial and Poisson results are unchanged.
+- **`dffits()`**: The full-sample mse was used in place of the residual variance with the
+  observation deleted, s_(i)^2 = ((n - p) mse - e_i^2 / (1 - h_i)) / (n - p - 1). This
+  understates DFFITS most for the influential observations it is meant to flag: a point of
+  leverage 0.79 gave -2.07 instead of R's `dffits()` value -27.6. The signature is unchanged;
+  p is taken from the sum of the hat values, and `mse` must be SSE / (n - p).
 
 ### Changed
 
@@ -78,6 +83,9 @@ These inputs used to return a value that looked valid; they now throw `std::inva
   `sample_size_prop_test()`** (and their wrappers): A one-sided alternative opposite to the
   effect, for which no sample size reaches the target power (they returned 125, 150 and 177
   with powers near 0), and a search that ends below the target power.
+- **`dffits()`**: n <= p + 1, which leaves no degrees of freedom for s_(i), and inputs that
+  cannot come from one least-squares fit (residuals larger than `mse` allows, for which
+  s_(i)^2 would be negative).
 
 ### Documentation
 
@@ -86,7 +94,10 @@ These inputs used to return a value that looked valid; they now throw `std::inva
   check above it aborted. It now uses d = -0.5 and explains why the opposite direction
   throws. `example_missing_data` labels the pooled variance as the variance of the pooled
   mean, and `example_model_selection` labels the second member of the `cv_ridge()` result
-  as the CV error for each lambda instead of "Optimal coefficients".
+  as the CV error for each lambda instead of "Optimal coefficients". `example_robust` took
+  made-up residuals and hat values for Cook's distance and DFFITS, which no least-squares
+  fit can produce (`dffits()` now rejects them); it now uses the diagnostics of a simple
+  regression with one high-leverage point.
 - **testWithR**: Twelve comparisons with R 4.4.2 cover the corrected inputs (`fisher.test`,
   `wilcox.test` for each alternative, `chisq.test`, `prop.test`, `cluster::silhouette`,
   `glmnet(standardize = FALSE)`, `qbeta` and `qf` in the tails, `shapiro.test` for

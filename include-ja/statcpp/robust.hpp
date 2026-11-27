@@ -463,17 +463,23 @@ inline std::vector<double> cooks_distance(
 /**
  * @brief DFFITS を計算 (Calculate DFFITS)
  *
- * 各観測値が予測値に与える影響を測定する DFFITS を計算します。
- * Calculates DFFITS to measure the influence of each observation on predicted values.
+ * 各観測値が予測値に与える影響を測定する DFFITS を計算します:
+ * DFFITS_i = e_i sqrt(h_i) / (s_(i) (1 - h_i))。s_(i)^2 は観測 i を除いた残差分散
+ * ((n - p) mse - e_i^2 / (1 - h_i)) / (n - p - 1) です。R の dffits() と同じ定義です。
  *
- * @param residuals 残差 (residuals)
- * @param hat_values てこ比 (leverage values / hat values)
- * @param mse 平均二乗誤差 (mean squared error)
- * @return DFFITS 値 (DFFITS values)
- * @throws std::invalid_argument パラメータが無効な場合 (if parameters are invalid)
+ * @param residuals 最小二乗の当てはめの残差
+ * @param hat_values 同じ当てはめのてこ比(ハット値)
+ * @param mse 同じ当てはめの残差分散 SSE / (n - p)(SSE / n ではない)
+ * @return DFFITS 値(h_i >= 1 なら +無限大、入力が NaN の要素は NaN)
+ * @throws std::invalid_argument 長さが異なる場合、またはデータが空の場合
+ * @throws std::invalid_argument n <= p + 1 の場合(p はハット値の和)
+ * @throws std::invalid_argument 入力が最小二乗の当てはめと整合しない場合
+ *         (観測を除いた分散が負になる)
  *
+ * @note パラメータ数 p はハット行列の対角和、すなわちハット値の和です。
+ * @note v0.6.0 より前は s_(i)^2 の代わりに全標本の mse を使っていたため、検出すべき
+ *       影響の大きい観測ほど DFFITS を過小評価していました。
  * @note |DFFITS_i| > 2√(p/n) の場合、その観測値は影響力が大きいと判断されます。
- * |DFFITS_i| > 2√(p/n) indicates the observation is influential.
  */
 inline std::vector<double> dffits(
     const std::vector<double>& residuals,
@@ -487,28 +493,54 @@ inline std::vector<double> dffits(
         throw std::invalid_argument("statcpp::dffits: empty data");
     }
 
+    // パラメータ数 p = trace(H) = ハット値の和。NaN を含む要素は n と p から除き、
+    // NaN を返す
+    double n_d = 0.0;
+    double p = 0.0;
+    for (std::size_t i = 0; i < residuals.size(); ++i) {
+        if (!std::isnan(residuals[i]) && !std::isnan(hat_values[i])) {
+            n_d += 1.0;
+            p += hat_values[i];
+        }
+    }
+    // 実際の当てはめでは p は整数。和の丸め誤差で 2e-16 のような見かけ上の
+    // 正の自由度が残らないようにする
+    constexpr double kDfTol = 1e-8;
+    const double df_deleted = n_d - p - 1.0;
+    if (!(df_deleted > kDfTol)) {
+        throw std::invalid_argument(
+            "statcpp::dffits: need more observations than parameters plus one (sum of hat_values + 1)");
+    }
+    const double sse = (n_d - p) * mse;
+    // 最小二乗の当てはめでは e_i^2 / (1 - h_i) は SSE を超えない。丸め誤差は許容する
+    constexpr double kConsistencyTol = 1e-10;
+
     std::vector<double> result;
     result.reserve(residuals.size());
 
     for (std::size_t i = 0; i < residuals.size(); ++i) {
         double h = hat_values[i];
+        double e = residuals[i];
+        if (std::isnan(e) || std::isnan(h)) {
+            result.push_back(std::numeric_limits<double>::quiet_NaN());
+            continue;
+        }
         if (h >= 1.0) {
             result.push_back(std::numeric_limits<double>::infinity());
             continue;
         }
 
-        double e = residuals[i];
-        // スチューデント化残差
-        double se = std::sqrt(mse * (1.0 - h));
-        if (se == 0.0) {
-            result.push_back(std::numeric_limits<double>::infinity());
-            continue;
+        // 観測 i を除いた残差分散(Belsley, Kuh and Welsch, 1980)
+        double s2_deleted = (sse - e * e / (1.0 - h)) / df_deleted;
+        if (s2_deleted < -kConsistencyTol * sse) {
+            throw std::invalid_argument(
+                "statcpp::dffits: residuals, hat_values and mse are not consistent with a least-squares fit");
         }
-        double t = e / se;
+        s2_deleted = std::max(0.0, s2_deleted);
 
-        // DFFITS
-        double dffits_val = t * std::sqrt(h / (1.0 - h));
-        result.push_back(dffits_val);
+        // 外部スチューデント化残差 t_i = e_i / (s_(i) sqrt(1 - h_i)) を用いて
+        // DFFITS_i = t_i sqrt(h_i / (1 - h_i))。s_(i) = 0 なら +/-無限大(e_i = 0 なら NaN)
+        result.push_back(e * std::sqrt(h) / (std::sqrt(s2_deleted) * (1.0 - h)));
     }
 
     return result;

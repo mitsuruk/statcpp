@@ -694,6 +694,11 @@ x < 0.5 で反射公式 log(π / sin(πx)) を使い、この区間では sin(π
 | `hodges_lehmann` | Hodges-Lehmann 推定量 |
 | `biweight_midvariance` | バイウェイトミッドバリアンス |
 
+> **注意(回帰診断):** `cooks_distance` と `dffits` には, 1つの最小二乗の当てはめの残差, ハット値,
+> 残差分散 SSE / (n - p) を渡す(例: `compute_residual_diagnostics` の結果). `dffits` は R の `dffits()` と
+> 同じく観測を除いた分散を使い, p をハット値の和から求める. n <= p + 1 の場合と, 入力が最小二乗の
+> 当てはめから得られたものでありえない場合は例外を送出する.
+
 ### 28. クラスタリング (`clustering.hpp`)
 
 クラスタリングアルゴリズム。

@@ -3,6 +3,7 @@
 #include <limits>
 #include <vector>
 
+#include "statcpp/linear_regression.hpp"
 #include "statcpp/robust.hpp"
 
 // ============================================================================
@@ -357,4 +358,75 @@ TEST(RobustNanTest, BiweightMidvariance) {
     std::vector<double> clean = {1.0, 2.0, 3.0, 4.0, 5.0, 7.0};
     EXPECT_TRUE(std::isnan(statcpp::biweight_midvariance(with_nan.begin(), with_nan.end())));
     EXPECT_THROW(statcpp::biweight_midvariance(clean.begin(), clean.end(), nan), std::invalid_argument);
+}
+
+// ============================================================================
+// DFFITS with the deleted-observation variance (v0.6.0)
+// ============================================================================
+
+/**
+ * @brief Tests DFFITS against its definition by refitting without each observation (v0.6.0, R20)
+ * @test DFFITS_i = (yhat_i - yhat_i(i)) / (s_(i) sqrt(h_i)), where yhat_i(i) and s_(i) come
+ *       from the fit without observation i. Before v0.6.0 the full-sample mse replaced
+ *       s_(i)^2, which gave 2.07 instead of the leave-one-out value 80.7 for an influential
+ *       point.
+ */
+TEST(DffitsV060Test, MatchesLeaveOneOutRefit) {
+    const std::vector<double> x = {1, 2, 3, 4, 5, 6, 7, 8, 9, 20};
+    const std::vector<double> y = {2.3, 2.9, 4.2, 4.8, 6.1, 6.6, 8.1, 8.4, 9.9, 12.0};
+    const auto model = statcpp::simple_linear_regression(x.begin(), x.end(), y.begin(), y.end());
+    const auto diag = statcpp::compute_residual_diagnostics(model, x.begin(), x.end(), y.begin(), y.end());
+    const double mse = model.residual_se * model.residual_se;
+    const auto d = statcpp::dffits(diag.residuals, diag.hat_values, mse);
+
+    for (std::size_t i = 0; i < x.size(); ++i) {
+        std::vector<double> x_del;
+        std::vector<double> y_del;
+        for (std::size_t j = 0; j < x.size(); ++j) {
+            if (j != i) {
+                x_del.push_back(x[j]);
+                y_del.push_back(y[j]);
+            }
+        }
+        const auto m_del = statcpp::simple_linear_regression(x_del.begin(), x_del.end(), y_del.begin(), y_del.end());
+        const double yhat = statcpp::predict(model, x[i]);
+        const double yhat_del = statcpp::predict(m_del, x[i]);
+        const double expected = (yhat - yhat_del) / (m_del.residual_se * std::sqrt(diag.hat_values[i]));
+        EXPECT_NEAR(d[i], expected, 1e-9 * std::abs(expected)) << "i=" << i;
+    }
+}
+
+/**
+ * @brief Tests the input checks of DFFITS (v0.6.0, R20)
+ * @test n <= p + 1 leaves no degrees of freedom for s_(i); residuals larger than the mse
+ *       allows cannot come from a least-squares fit.
+ */
+TEST(DffitsV060Test, RejectsInconsistentInputs) {
+    // Three observations with hat values summing to 2: n - p - 1 = 0
+    EXPECT_THROW(statcpp::dffits({0.1, -0.2, 0.1}, {0.6, 0.7, 0.7}, 1.0), std::invalid_argument);
+    // (n - p) mse = 0.5, but e^2 / (1 - h) = 25 / 0.75 for the last observation
+    EXPECT_THROW(statcpp::dffits({0.1, -0.2, 0.1, 0.2, 5.0}, {0.2, 0.2, 0.2, 0.2, 0.25}, 0.125),
+                 std::invalid_argument);
+}
+
+/**
+ * @brief Tests that NaN entries give NaN and leave the others unchanged (v0.6.0, R20)
+ * @test An entry with NaN is excluded from n and p, so appending it does not change
+ *       the other values.
+ */
+TEST(DffitsV060Test, NaNEntryIsElementwise) {
+    const std::vector<double> e = {0.1, -0.2, 0.3, -0.1, 0.2};
+    const std::vector<double> h = {0.2, 0.3, 0.1, 0.2, 0.2};
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    std::vector<double> e_nan = e;
+    std::vector<double> h_nan = h;
+    e_nan.push_back(nan);
+    h_nan.push_back(0.4);
+    const auto base = statcpp::dffits(e, h, 0.04);
+    const auto with_nan = statcpp::dffits(e_nan, h_nan, 0.04);
+    ASSERT_EQ(with_nan.size(), 6u);
+    EXPECT_TRUE(std::isnan(with_nan[5]));
+    for (std::size_t i = 0; i < base.size(); ++i) {
+        EXPECT_DOUBLE_EQ(with_nan[i], base[i]);
+    }
 }

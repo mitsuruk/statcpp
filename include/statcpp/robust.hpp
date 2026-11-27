@@ -438,14 +438,23 @@ inline std::vector<double> cooks_distance(
 /**
  * @brief Calculate DFFITS
  *
- * Calculates DFFITS to measure the influence of each observation on predicted values.
+ * Calculates DFFITS to measure the influence of each observation on predicted values:
+ * DFFITS_i = e_i sqrt(h_i) / (s_(i) (1 - h_i)), where s_(i)^2 is the residual variance
+ * with observation i deleted, ((n - p) mse - e_i^2 / (1 - h_i)) / (n - p - 1). This is
+ * the definition of R's dffits().
  *
- * @param residuals Residuals
- * @param hat_values Leverage values (hat values)
- * @param mse Mean squared error
- * @return DFFITS values
- * @throws std::invalid_argument If parameters are invalid
+ * @param residuals Residuals of a least-squares fit
+ * @param hat_values Leverage values (hat values) of the same fit
+ * @param mse Residual variance SSE / (n - p) of the same fit (not SSE / n)
+ * @return DFFITS values (+infinity for h_i >= 1, NaN where an input is NaN)
+ * @throws std::invalid_argument If the sizes differ or the data are empty
+ * @throws std::invalid_argument If n <= p + 1, where p is the sum of the hat values
+ * @throws std::invalid_argument If the inputs are not consistent with a least-squares fit
+ *         (the deleted variance would be negative)
  *
+ * @note The number of parameters p is the trace of the hat matrix, the sum of the hat values.
+ * @note Before v0.6.0 the full-sample mse was used in place of s_(i)^2, which understates
+ *       DFFITS for exactly the influential observations it is meant to detect.
  * @note |DFFITS_i| > 2*sqrt(p/n) indicates the observation is influential.
  */
 inline std::vector<double> dffits(
@@ -460,28 +469,54 @@ inline std::vector<double> dffits(
         throw std::invalid_argument("statcpp::dffits: empty data");
     }
 
+    // Number of parameters p = trace(H) = sum of the hat values. Entries with NaN
+    // are left out of n and p and give NaN.
+    double n_d = 0.0;
+    double p = 0.0;
+    for (std::size_t i = 0; i < residuals.size(); ++i) {
+        if (!std::isnan(residuals[i]) && !std::isnan(hat_values[i])) {
+            n_d += 1.0;
+            p += hat_values[i];
+        }
+    }
+    // p is an integer for a real fit; rounding in the sum must not leave a spurious
+    // positive df such as 2e-16
+    constexpr double kDfTol = 1e-8;
+    const double df_deleted = n_d - p - 1.0;
+    if (!(df_deleted > kDfTol)) {
+        throw std::invalid_argument(
+            "statcpp::dffits: need more observations than parameters plus one (sum of hat_values + 1)");
+    }
+    const double sse = (n_d - p) * mse;
+    // e_i^2 / (1 - h_i) never exceeds the SSE of a least-squares fit; allow for rounding
+    constexpr double kConsistencyTol = 1e-10;
+
     std::vector<double> result;
     result.reserve(residuals.size());
 
     for (std::size_t i = 0; i < residuals.size(); ++i) {
         double h = hat_values[i];
+        double e = residuals[i];
+        if (std::isnan(e) || std::isnan(h)) {
+            result.push_back(std::numeric_limits<double>::quiet_NaN());
+            continue;
+        }
         if (h >= 1.0) {
             result.push_back(std::numeric_limits<double>::infinity());
             continue;
         }
 
-        double e = residuals[i];
-        // Studentized residual
-        double se = std::sqrt(mse * (1.0 - h));
-        if (se == 0.0) {
-            result.push_back(std::numeric_limits<double>::infinity());
-            continue;
+        // Residual variance with observation i deleted (Belsley, Kuh and Welsch, 1980)
+        double s2_deleted = (sse - e * e / (1.0 - h)) / df_deleted;
+        if (s2_deleted < -kConsistencyTol * sse) {
+            throw std::invalid_argument(
+                "statcpp::dffits: residuals, hat_values and mse are not consistent with a least-squares fit");
         }
-        double t = e / se;
+        s2_deleted = std::max(0.0, s2_deleted);
 
-        // DFFITS
-        double dffits_val = t * std::sqrt(h / (1.0 - h));
-        result.push_back(dffits_val);
+        // DFFITS_i = t_i sqrt(h_i / (1 - h_i)) with the externally studentized residual
+        // t_i = e_i / (s_(i) sqrt(1 - h_i)); s_(i) = 0 gives +/-infinity (NaN for e_i = 0)
+        result.push_back(e * std::sqrt(h) / (std::sqrt(s2_deleted) * (1.0 - h)));
     }
 
     return result;

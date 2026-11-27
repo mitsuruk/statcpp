@@ -695,6 +695,11 @@ Robust statistical methods.
 | `hodges_lehmann` | Hodges-Lehmann estimator |
 | `biweight_midvariance` | Biweight midvariance |
 
+> **Note (regression diagnostics):** `cooks_distance` and `dffits` take the residuals, hat values and
+> residual variance SSE / (n - p) of one least-squares fit, for example from `compute_residual_diagnostics`.
+> `dffits` uses the deleted-observation variance, as R's `dffits()` does, and takes p from the sum of the
+> hat values; it throws when n <= p + 1 or when the inputs cannot come from a least-squares fit.
+
 ### 28. Clustering (`clustering.hpp`)
 
 Clustering algorithms.

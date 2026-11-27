@@ -1716,14 +1716,22 @@ local({
          prtol = 1e-9,
          caveat = "mad_r_check confirms that statcpp's mad_scaled equals R's mad(). hl_r_check confirms that hodges_lehmann equals the pseudomedian wilcox.test reports.")
 
-    res <- c(1.2, -0.8, 0.5, -1.5, 2.1, -0.3, 0.9, -1.1)
-    hat <- c(0.30, 0.15, 0.22, 0.18, 0.35, 0.12, 0.25, 0.20)
-    msev <- 1.4; pv <- 2L
-    emit("Influence", "R: closed forms for Cook's distance and DFFITS",
+    # v0.6.0 (R20): the inputs come from a real least-squares fit with one
+    # influential point, and the references are R's own cooks.distance() and
+    # dffits(). Before v0.6.0 this case used made-up residuals and hat values and
+    # compared DFFITS with the approximation e sqrt(h) / (sqrt(mse) (1 - h)), which
+    # replaces the deleted-observation variance s_(i)^2 by the full-sample mse.
+    xi  <- c(1, 2, 3, 4, 5, 6, 7, 8, 9, 20)
+    yi  <- c(2.3, 2.9, 4.2, 4.8, 6.1, 6.6, 8.1, 8.4, 9.9, 12.0)
+    fit <- lm(yi ~ xi)
+    res <- unname(residuals(fit))
+    hat <- unname(hatvalues(fit))
+    pv  <- length(coef(fit))
+    msev <- sum(res^2) / df.residual(fit)
+    emit("Influence", "R: cooks.distance(lm) and dffits(lm)",
          data   = list(residuals = res, hat_values = hat, mse = msev, p = pv),
-         expect = list(
-             cooks = res^2 * hat / (pv * msev * (1 - hat)^2),
-             dffits = res * sqrt(hat) / (sqrt(msev) * (1 - hat))))
+         expect = list(cooks = unname(cooks.distance(fit)), dffits = unname(dffits(fit))),
+         caveat = "mse is SSE / (n - p), the residual variance dffits() and cooks.distance() are defined with; statcpp takes p for DFFITS from the sum of the hat values.")
 })
 
 # ---------------------------------------------------------------------------

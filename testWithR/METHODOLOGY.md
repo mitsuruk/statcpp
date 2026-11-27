@@ -125,9 +125,13 @@ The v0.6.0 corrections added cases at the inputs where statcpp disagreed with R:
 |`BetaQuantileTails`, `FQuantileTails`|`qbeta`, `qf`|inversion stopped on an absolute tolerance; upper tail stopped short|
 |`ShapiroWilkSmallN3`, `N4`, `N5`|`shapiro.test`|coefficients for n <= 5 and the n = 3 p-value|
 |`GaussianGlmLikelihood`, `GammaGlmLikelihood`|`logLik`, `AIC`, `BIC` of `glm` and `glm(y ~ 1)`|null log-likelihood; Gamma dispersion and parameter count|
+|`Influence` (replaced)|`cooks.distance(lm)`, `dffits(lm)`|full-sample mse instead of the deleted-observation variance|
 
 `WilcoxonSignedRankAlternatives` and `ChisqTestIndependenceReduced` cover inputs whose
-results did not change. Run against the v0.5.1 headers, the ten other tests fail.
+results did not change. Run against the v0.5.1 headers, the ten other tests fail, and so does
+the replaced `Influence` case. That case used made-up residuals and hat values and compared
+DFFITS with the same full-sample-mse approximation statcpp computed, so it could not detect
+the error; it now uses a real `lm` fit and R's own `cooks.distance()` and `dffits()`.
 The existing `ShapiroWilk` and `NaShapiroWilk` cases were tightened from 1e-6 (W) and
 5e-2 (p-value) to 1e-8: statcpp and R use the same Royston (1992) approximation, and the
 looser bounds rested on the mistaken assumption that the polynomials differed.

@@ -142,18 +142,21 @@ struct Robust {
 };
 
 /**
- * @brief R: closed forms for Cook's distance and DFFITS
+ * @brief R: cooks.distance(lm) and dffits(lm)
+ *
+ * mse is SSE / (n - p), the residual variance dffits() and cooks.distance() are defined with;
+ * statcpp takes p for DFFITS from the sum of the hat values.
  */
 struct Influence {
     static constexpr double kRtol = 1e-12;
     static constexpr double kAtol = 0.0;
     static constexpr double kPRtol = 1e-08;
-    static constexpr double kResiduals[] = {0x1.3333333333333p+0, -0x1.999999999999ap-1, 0x1p-1, -0x1.8p+0, 0x1.0cccccccccccdp+1, -0x1.3333333333333p-2, 0x1.ccccccccccccdp-1, -0x1.199999999999ap+0};
-    static constexpr double kHatValues[] = {0x1.3333333333333p-2, 0x1.3333333333333p-3, 0x1.c28f5c28f5c29p-3, 0x1.70a3d70a3d70ap-3, 0x1.6666666666666p-2, 0x1.eb851eb851eb8p-4, 0x1p-2, 0x1.999999999999ap-3};
-    static constexpr double kMse = 0x1.6666666666666p+0;
+    static constexpr double kResiduals[] = {-0x1.53b9648c0b50ep+0, -0x1.413e5155b9327p+0, -0x1.ee402bb0cf868p-2, -0x1.a453ded78711ap-2, 0x1.72653ace8e30dp-2, 0x1.55eb214170403p-2, 0x1.4e5c41ed1493cp+0, 0x1.140a885699e4ap+0, 0x1.067600f9a9344p+1, -0x1.a7ca2ab72653ep+0};
+    static constexpr double kHatValues[] = {0x1.b8cec01f3526ap-3, 0x1.6ac9dfd130463p-3, 0x1.2c5f92c5f92c7p-3, 0x1.fb1fb1fb1fb2p-4, 0x1.bcb564efe8983p-4, 0x1.9d803e6a4d0b4p-4, 0x1.9d803e6a4d0b4p-4, 0x1.bcb564efe8983p-4, 0x1.fb1fb1fb1fb2p-4, 0x1.96ac9dfd13045p-1};
+    static constexpr double kMse = 0x1.b9602d9028e22p+0;
     static constexpr std::size_t kP = 2;
-    static constexpr double kCooks[] = {0x1.426cf7ca432c2p-2, 0x1.84bed45791a75p-5, 0x1.087cd69255741p-5, 0x1.b88dd8f85d1d4p-3, 0x1.4e030792ef565p+0, 0x1.466c33fc5f825p-8, 0x1.0750750750751p-3, 0x1.1492492492493p-3};
-    static constexpr double kDffits[] = {0x1.964d81ed6ed71p-1, -0x1.3b774f21b04dep-2, 0x1.04358f710bf31p-2, -0x1.4fd4809a06a68p-1, 0x1.9d89d89d89d8ap+0, -0x1.98d03bcb25508p-4, 0x1.03a1a294f6094p-1, -0x1.0a1644e937a6fp-1};
+    static constexpr double kCooks[] = {0x1.6d8d069e1ef7p-3, 0x1.e95b1cc0c6d4bp-4, 0x1.bde717883b13bp-7, 0x1.02377da2ca908p-7, 0x1.53bf2874bb2f6p-8, 0x1.08a7558e5e81fp-8, 0x1.fa2a50ea0c531p-5, 0x1.796658a8274e1p-5, 0x1.92b713ec3ae3ap-3, 0x1.dd54ea0b3ccedp+3};
+    static constexpr double kDffits[] = {-0x1.38b8715f9d27p-1, -0x1.f886f861f195bp-2, -0x1.3f3767351effap-3, -0x1.e463c6bb4030ep-4, 0x1.883a9ff2a831ap-4, 0x1.59e411dd674b7p-4, 0x1.6a952a7f99461p-2, 0x1.318f3b92da027p-2, 0x1.73eefe519f393p-1, -0x1.ba31e3255bcfep+4};
 };
 
 /**
