@@ -215,13 +215,13 @@ counterpart. That was **wrong**: `dist()` covers all of them.
 
 |statcpp|R counterpart|
 |---|---|
-|`glm_fit` / `logistic_regression`|`glm(family=binomial)`|
+|`glm_fit` / `logistic_regression`|`glm(family=binomial)`; log-likelihood, AIC and BIC also for `gaussian` and `Gamma(link="log")` (since v0.6.0)|
 |`poisson_regression`|`glm(family=poisson)`|
 |`predict_probability` / `predict_count`|`predict(type="response")`|
 |`odds_ratios` / `incidence_rate_ratios`|`exp(coef(m))[-1]` **intercept excluded**|
 |`odds_ratios_ci`|`exp(confint.default(m))[-1, ]`|
-|`pseudo_r_squared_mcfadden`|`1 - logLik(m)/logLik(m0)`|
-|`pseudo_r_squared_nagelkerke`|`performance::r2_nagelkerke`|
+|`pseudo_r_squared_mcfadden`|`1 - logLik(m)/logLik(m0)` (binomial, Poisson, Gaussian, Gamma)|
+|`pseudo_r_squared_nagelkerke`|`performance::r2_nagelkerke` (binomial); for Gaussian and Gamma the formula on `logLik(m)` and `logLik(m0)`, since `performance` uses a different definition there|
 |`overdispersion_test`|Pearson chi-square divided by residual df|
 |`compute_glm_residuals`|`residuals(type = "deviance"/"pearson"/"response")`|
 

@@ -52,6 +52,16 @@ case was checked against R 4.4.2.
   W = 0.771 and p = 0.046 instead of 0.787 and 0.063. n = 3 now uses the exact coefficients
   and the exact p-value, and n = 4, 5 use Royston's polynomial for a_n, as R's
   `shapiro.test()` does. Results for n >= 6 are unchanged.
+- **`glm_fit()`** (Gaussian and Gamma families) **/ `pseudo_r_squared_mcfadden()` /
+  `pseudo_r_squared_nagelkerke()`**: The null log-likelihood of a Gaussian model was -RSS/2
+  and that of a Gamma model -deviance/2, neither of which is a log-likelihood; the Gamma
+  log-likelihood used the dispersion deviance / (n - p), and its AIC and BIC did not count the
+  dispersion parameter. `pseudo_r_squared_nagelkerke()` also took the Gaussian null
+  log-likelihood to be -null deviance / 2. The pseudo R-squared values were therefore wrong,
+  negative for Gamma models (McFadden -7.9 instead of 0.26 in the testWithR case). Both
+  log-likelihoods now follow R's `logLik()` (Gamma with shape n / deviance), the AIC and BIC
+  count the dispersion for Gaussian and Gamma, and `pseudo_r_squared_nagelkerke()` uses the
+  stored log-likelihoods. Binomial and Poisson results are unchanged.
 
 ### Changed
 
@@ -77,10 +87,10 @@ These inputs used to return a value that looked valid; they now throw `std::inva
   throws. `example_missing_data` labels the pooled variance as the variance of the pooled
   mean, and `example_model_selection` labels the second member of the `cv_ridge()` result
   as the CV error for each lambda instead of "Optimal coefficients".
-- **testWithR**: Eleven comparisons with R 4.4.2 cover the corrected inputs (`fisher.test`,
+- **testWithR**: Twelve comparisons with R 4.4.2 cover the corrected inputs (`fisher.test`,
   `wilcox.test` for each alternative, `chisq.test`, `prop.test`, `cluster::silhouette`,
-  `glmnet(standardize = FALSE)`, `qbeta` and `qf` in the tails, and `shapiro.test` for
-  n = 3, 4, 5); see
+  `glmnet(standardize = FALSE)`, `qbeta` and `qf` in the tails, `shapiro.test` for
+  n = 3, 4, 5, and `logLik`, `AIC` and `BIC` of Gaussian and Gamma GLMs); see
   `testWithR/METHODOLOGY.md`.
 
 ## [0.5.1] - 2026-10-29

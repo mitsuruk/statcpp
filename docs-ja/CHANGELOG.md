@@ -43,6 +43,14 @@ statcpp ライブラリの変更履歴を記録します.
   誤っていた. `{1, 2, 4}` で p = 0.637 ではなく 0.755, `{1, 2, 3, 4, 12}` で W = 0.787, p = 0.063 では
   なく 0.771, 0.046 を返していた. R の `shapiro.test()` と同じく, n = 3 は厳密な係数と厳密な p 値,
   n = 4, 5 は a_n に Royston の多項式を使う. n >= 6 の結果は変わらない.
+- **`glm_fit()`**(正規分布族とガンマ分布族)**/ `pseudo_r_squared_mcfadden()` / `pseudo_r_squared_nagelkerke()`**:
+  帰無モデルの対数尤度が, 正規分布族では -RSS/2, ガンマ分布族では -逸脱度/2 で, どちらも対数尤度では
+  なかった. ガンマ分布族の対数尤度は分散に 逸脱度 / (n - p) を使い, AIC と BIC は分散パラメータを
+  数えていなかった. `pseudo_r_squared_nagelkerke()` も正規分布族の帰無対数尤度を -帰無逸脱度 / 2 と
+  していた. そのため疑似決定係数が誤り, ガンマ分布族では負になっていた(testWithR のケースで McFadden が
+  0.26 ではなく -7.9). どちらの対数尤度も R の `logLik()` に従い(ガンマ分布族は形状 n / 逸脱度),
+  AIC と BIC は正規分布族とガンマ分布族で分散パラメータを数え, `pseudo_r_squared_nagelkerke()` は
+  保存した対数尤度を使うようにした. 二項分布族とポアソン分布族の結果は変わらない.
 
 ### Changed (変更)
 
@@ -65,9 +73,10 @@ statcpp ライブラリの変更履歴を記録します.
   逆向きの場合に例外になる理由を説明するようにした. `example_missing_data` は統合した分散を
   統合した平均の分散と表示し, `example_model_selection` は `cv_ridge()` の結果の2番目の要素を
   「最適係数」ではなく各λの交差検証誤差と表示するようにした.
-- **testWithR**: 修正した入力について, R 4.4.2 との比較を11件追加した(`fisher.test`, 対立仮説ごとの
+- **testWithR**: 修正した入力について, R 4.4.2 との比較を12件追加した(`fisher.test`, 対立仮説ごとの
   `wilcox.test`, `chisq.test`, `prop.test`, `cluster::silhouette`, `glmnet(standardize = FALSE)`,
-  裾の `qbeta` と `qf`, n = 3, 4, 5 の `shapiro.test`).
+  裾の `qbeta` と `qf`, n = 3, 4, 5 の `shapiro.test`, 正規分布族とガンマ分布族の GLM の `logLik`,
+  `AIC`, `BIC`).
   `testWithR/METHODOLOGY.md` を参照.
 
 ## [0.5.1] - 2026-10-29

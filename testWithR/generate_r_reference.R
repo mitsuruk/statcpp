@@ -1367,6 +1367,42 @@ local({
                        score = 1 - abs(det(cor(X)))))
 })
 
+# v0.6.0 (R12): log-likelihood, AIC and BIC of Gaussian and Gamma GLMs and of
+# their intercept-only models. Before v0.6.0 the Gaussian null log-likelihood
+# omitted the variance (-RSS/2), and the Gamma log-likelihood used the Pearson-type
+# dispersion deviance / (n - p) and left the dispersion out of the AIC parameter
+# count, so McFadden's and Nagelkerke's pseudo R-squared were wrong (negative for
+# Gamma). Nagelkerke is formed from the two log-likelihoods: performance's
+# r2_nagelkerke() uses a different definition outside the binomial family.
+local({
+    x1 <- c(1.2, 2.3, 3.1, 4.8, 5.0, 6.7, 7.4, 8.9, 9.3, 10.6)
+    x2 <- c(0.5, -0.3, 1.1, 0.2, -0.8, 0.9, -0.1, 0.4, -0.6, 0.7)
+    X  <- cbind(x1, x2)
+    cases <- list(
+        list(name = "GaussianGlmLikelihood", note = "R: glm(y ~ x1 + x2, family = gaussian())",
+             family = gaussian(), y = c(3.1, 6.0, 4.2, 9.1, 5.8, 12.2, 8.9, 14.5, 10.0, 17.3)),
+        list(name = "GammaGlmLikelihood", note = "R: glm(y ~ x1 + x2, family = Gamma(link = \"log\"))",
+             family = Gamma(link = "log"), y = c(1.8, 3.9, 2.0, 4.6, 2.6, 7.9, 3.4, 9.8, 5.1, 14.2)))
+    for (cs in cases) {
+        y   <- cs$y
+        fit <- glm(y ~ x1 + x2, family = cs$family)
+        nul <- glm(y ~ 1, family = cs$family)
+        ll  <- as.numeric(logLik(fit))
+        ll0 <- as.numeric(logLik(nul))
+        n   <- length(y)
+        emit(cs$name, cs$note,
+             data   = list(x = X, y = y),
+             expect = list(
+                 residual_deviance = fit$deviance, null_deviance = fit$null.deviance,
+                 log_likelihood = ll, null_log_likelihood = ll0,
+                 aic = AIC(fit), bic = BIC(fit),
+                 mcfadden = 1 - ll / ll0,
+                 nagelkerke = (1 - exp(2 * (ll0 - ll) / n)) / (1 - exp(2 * ll0 / n))),
+             rtol = 1e-8,
+             caveat = "logLik() counts the dispersion as a parameter (df = rank + 1) and, for Gamma, evaluates the gamma density with shape n / deviance. Measured agreement is 1e-10 relative, set by the IRLS stopping rule.")
+    }
+})
+
 write_header("r_reference_regression.hpp",
              "R reference values for linear regression, GLM and model selection.")
 

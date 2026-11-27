@@ -596,3 +596,35 @@ TEST(GlmResidualValidationTest, DimensionMismatchThrows) {
     EXPECT_THROW(statcpp::overdispersion_test(poisson_model, wide, y), std::invalid_argument);
     EXPECT_NO_THROW(statcpp::overdispersion_test(poisson_model, X, y));
 }
+
+// ============================================================================
+// Log-likelihood of the null model (v0.6.0)
+// ============================================================================
+
+/**
+ * @brief Tests that a model with zero slope has the null log-likelihood (v0.6.0, R12)
+ * @test x is orthogonal to y - mean(y), so the fitted means are all mean(y) and the model
+ *       is the intercept-only model: its log-likelihood must equal the null one, McFadden's
+ *       pseudo R-squared must be 0, and the AIC must count the dispersion parameter.
+ *       Before v0.6.0 the Gaussian null log-likelihood was -RSS/2 and the Gamma one
+ *       -deviance/2, neither of which is a log-likelihood.
+ */
+TEST(GlmNullLikelihoodV060Test, ZeroSlopeEqualsNullModel) {
+    const std::vector<std::vector<double>> X = {{-1}, {1}, {1}, {-1}, {0}, {0}};
+    const std::vector<double> y = {1, 1, 3, 3, 2, 2};
+    const struct {
+        statcpp::distribution_family family;
+        statcpp::link_function link;
+    } cases[] = {{statcpp::distribution_family::gaussian, statcpp::link_function::identity},
+                 {statcpp::distribution_family::gamma_family, statcpp::link_function::log}};
+    for (const auto& c : cases) {
+        const auto m = statcpp::glm_fit(X, y, c.family, c.link);
+        ASSERT_TRUE(m.converged);
+        EXPECT_NEAR(m.coefficients[1], 0.0, 1e-10);
+        EXPECT_NEAR(m.log_likelihood, m.null_log_likelihood, 1e-10);
+        EXPECT_NEAR(statcpp::pseudo_r_squared_mcfadden(m), 0.0, 1e-10);
+        // Two coefficients plus the dispersion
+        EXPECT_NEAR(m.aic, -2.0 * m.log_likelihood + 2.0 * 3.0, 1e-12);
+        EXPECT_NEAR(m.bic, -2.0 * m.log_likelihood + 3.0 * std::log(6.0), 1e-12);
+    }
+}

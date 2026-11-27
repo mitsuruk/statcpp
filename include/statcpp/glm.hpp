@@ -372,6 +372,72 @@ inline std::vector<double> solve_weighted_least_squares(
     return beta;
 }
 
+
+/**
+ * @brief Log-likelihood of a GLM at the fitted means, as R's logLik.glm defines it
+ *
+ * The same definition serves the fitted model and the intercept-only (null)
+ * model, which differ only in mu and the deviance:
+ * - gaussian: -n/2 (log(2 pi sigma^2) + 1) with the ML variance sigma^2 = deviance / n
+ * - binomial: sum of y log(mu) + (1 - y) log(1 - mu) (0/1 responses)
+ * - poisson: sum of y log(mu) - mu - log(y!)
+ * - gamma: sum of gamma log-densities with shape 1/phi and mean mu, phi = deviance / n
+ *   (R's Gamma()$aic)
+ *
+ * @param y Response variable vector
+ * @param mu Fitted means (one per observation)
+ * @param family Distribution family
+ * @param deviance Deviance of the model at mu
+ * @return Log-likelihood
+ */
+inline double glm_log_likelihood(const std::vector<double>& y,
+                                 const std::vector<double>& mu,
+                                 distribution_family family,
+                                 double deviance)
+{
+    constexpr double kMuFloor = 1e-10;
+    const std::size_t n = y.size();
+    const double n_d = static_cast<double>(n);
+    double log_likelihood = 0.0;
+    switch (family) {
+        case distribution_family::gaussian: {
+            const double sigma2 = deviance / n_d;
+            log_likelihood = -0.5 * n_d * (std::log(2.0 * pi) + std::log(sigma2) + 1.0);
+            break;
+        }
+        case distribution_family::binomial:
+            for (std::size_t i = 0; i < n; ++i) {
+                const double mu_i = std::max(kMuFloor, std::min(1.0 - kMuFloor, mu[i]));
+                if (y[i] > 0.0) {
+                    log_likelihood += y[i] * std::log(mu_i);
+                }
+                if (y[i] < 1.0) {
+                    log_likelihood += (1.0 - y[i]) * std::log(1.0 - mu_i);
+                }
+            }
+            break;
+        case distribution_family::poisson:
+            for (std::size_t i = 0; i < n; ++i) {
+                log_likelihood += y[i] * std::log(std::max(kMuFloor, mu[i])) - mu[i]
+                                  - std::lgamma(y[i] + 1.0);
+            }
+            break;
+        case distribution_family::gamma_family: {
+            // Shape nu = 1/phi with the ML-type dispersion phi = deviance / n, as R's
+            // Gamma()$aic uses (not the Pearson estimate used for standard errors)
+            const double nu = n_d / deviance;
+            for (std::size_t i = 0; i < n; ++i) {
+                if (mu[i] > 0.0 && y[i] > 0.0) {
+                    log_likelihood += nu * std::log(nu / mu[i]) - std::lgamma(nu)
+                                      + (nu - 1.0) * std::log(y[i]) - nu * y[i] / mu[i];
+                }
+            }
+            break;
+        }
+    }
+    return log_likelihood;
+}
+
 } // namespace detail
 
 // ============================================================================
@@ -576,83 +642,17 @@ inline glm_result glm_fit(
         null_deviance += detail::deviance_residual(y[i], y_mean_original, family);
     }
 
-    // Null log-likelihood (intercept-only model)
-    double null_log_likelihood = 0.0;
-    switch (family) {
-        case distribution_family::gaussian:
-            for (std::size_t i = 0; i < n; ++i) {
-                double resid = y[i] - y_mean_original;
-                null_log_likelihood += -0.5 * resid * resid;
-            }
-            break;
-        case distribution_family::binomial:
-            for (std::size_t i = 0; i < n; ++i) {
-                double p_null = std::max(1e-10, std::min(1.0 - 1e-10, y_mean_original));
-                null_log_likelihood += y[i] * std::log(p_null) + (1.0 - y[i]) * std::log(1.0 - p_null);
-            }
-            break;
-        case distribution_family::poisson:
-            for (std::size_t i = 0; i < n; ++i) {
-                double mu_null = std::max(1e-10, y_mean_original);
-                null_log_likelihood += y[i] * std::log(mu_null) - mu_null - std::lgamma(y[i] + 1.0);
-            }
-            break;
-        default:
-            null_log_likelihood = -0.5 * null_deviance;
-            break;
-    }
-
-    // Calculate log-likelihood
-    double log_likelihood = 0.0;
-    switch (family) {
-        case distribution_family::gaussian:
-            {
-                double sigma2 = residual_deviance / static_cast<double>(n);
-                log_likelihood = -0.5 * static_cast<double>(n) *
-                    (std::log(2.0 * pi) + std::log(sigma2) + 1.0);
-            }
-            break;
-        case distribution_family::binomial:
-            for (std::size_t i = 0; i < n; ++i) {
-                double mu_i = std::max(1e-10, std::min(1.0 - 1e-10, mu[i]));
-                if (y[i] > 0.0) {
-                    log_likelihood += y[i] * std::log(mu_i);
-                }
-                if (y[i] < 1.0) {
-                    log_likelihood += (1.0 - y[i]) * std::log(1.0 - mu_i);
-                }
-            }
-            break;
-        case distribution_family::poisson:
-            for (std::size_t i = 0; i < n; ++i) {
-                log_likelihood += y[i] * std::log(std::max(1e-10, mu[i])) - mu[i]
-                                  - std::lgamma(y[i] + 1.0);
-            }
-            break;
-        case distribution_family::gamma_family: {
-                // Exact gamma log-density given the dispersion estimate: the shape nu is
-                // approximated by 1/phi with phi = deviance / (n - p_full); the per-observation
-                // density term itself is the exact gamma(shape=nu, mean=mu) log-likelihood.
-                double phi = residual_deviance / std::max(1.0, static_cast<double>(n - p_full));
-                for (std::size_t i = 0; i < n; ++i) {
-                    if (mu[i] > 0.0 && y[i] > 0.0) {
-                        double nu = 1.0 / phi;
-                        log_likelihood += nu * std::log(nu / mu[i]) - std::lgamma(nu)
-                                          + (nu - 1.0) * std::log(y[i]) - nu * y[i] / mu[i];
-                    }
-                }
-                break;
-            }
-        default:
-            log_likelihood = -0.5 * residual_deviance;
-            break;
-    }
+    // Log-likelihoods of the fitted and the intercept-only model, by one definition.
+    // The intercept-only MLE of mu is the mean of y for every family and link.
+    const std::vector<double> mu_null(n, y_mean_original);
+    double null_log_likelihood = detail::glm_log_likelihood(y, mu_null, family, null_deviance);
+    double log_likelihood = detail::glm_log_likelihood(y, mu, family, residual_deviance);
 
     // AIC and BIC
     double n_d = static_cast<double>(n);
     double k = static_cast<double>(p_full);
-    if (family == distribution_family::gaussian) {
-        k += 1.0;  // sigma^2 is also an estimated parameter
+    if (family == distribution_family::gaussian || family == distribution_family::gamma_family) {
+        k += 1.0;  // the dispersion (sigma^2 or phi) is also an estimated parameter
     }
     double aic = -2.0 * log_likelihood + 2.0 * k;
     double bic = -2.0 * log_likelihood + k * std::log(n_d);
@@ -1026,15 +1026,13 @@ inline double pseudo_r_squared_mcfadden(const glm_result& model)
  * @brief Nagelkerke's pseudo R-squared
  *
  * Calculates Nagelkerke's pseudo R-squared.
- * Cox-Snell pseudo R-squared adjusted to have a maximum value of 1.
- *
- * Uses the relationship: deviance = -2 * (LL_model - LL_saturated),
- * so LL_null = LL_saturated - null_deviance / 2.
- * For binomial (0/1 responses) and Poisson, the saturated model
- * log-likelihood is computed explicitly.
+ * Cox-Snell pseudo R-squared adjusted to have a maximum value of 1:
+ * R2_CS = 1 - exp(2 (LL_null - LL_model) / n), divided by its maximum
+ * 1 - exp(2 LL_null / n). LL_model and LL_null are the log-likelihoods stored
+ * in the model (glm_result::log_likelihood, glm_result::null_log_likelihood).
  *
  * @param model Fitted GLM model
- * @param y Response variable vector (needed to compute saturated LL for non-Gaussian)
+ * @param y Response variable vector (only its NaN count is used, to reduce n)
  * @param n Sample size
  * @return Nagelkerke's pseudo R-squared
  *
@@ -1057,40 +1055,7 @@ inline double pseudo_r_squared_nagelkerke(const glm_result& model,
     }
     double n_d = static_cast<double>(n);
     double ll_model = model.log_likelihood;
-
-    // Compute saturated model log-likelihood
-    double ll_saturated = 0.0;
-    switch (model.family) {
-        case distribution_family::gaussian:
-            // For Gaussian, saturated LL = 0 (perfect fit, residual = 0)
-            // Not exactly 0 but the deviance relationship gives us:
-            // ll_null = ll_saturated - null_deviance/2
-            // For Gaussian with MLE sigma^2: ll_saturated ≈ -n/2*(log(2*pi) + 1) when sigma -> 0
-            // Use the simpler relationship directly
-            break;
-        case distribution_family::binomial:
-            // Saturated LL for 0/1 data is 0
-            ll_saturated = 0.0;
-            break;
-        case distribution_family::poisson:
-            for (std::size_t i = 0; i < n; ++i) {
-                if (y[i] > 0.0) {
-                    ll_saturated += y[i] * std::log(y[i]) - y[i] - std::lgamma(y[i] + 1.0);
-                }
-                // y[i] == 0 contributes 0
-            }
-            break;
-        default:
-            break;
-    }
-
-    double ll_null;
-    if (model.family == distribution_family::gaussian) {
-        // For Gaussian: use -null_deviance/2 as approximation (exact for Gaussian)
-        ll_null = -model.null_deviance / 2.0;
-    } else {
-        ll_null = ll_saturated - model.null_deviance / 2.0;
-    }
+    double ll_null = model.null_log_likelihood;
 
     double r2_cox_snell = 1.0 - std::exp(2.0 * (ll_null - ll_model) / n_d);
     double r2_max = 1.0 - std::exp(2.0 * ll_null / n_d);

@@ -257,4 +257,33 @@ TEST(RModelSelection, RidgeRegression) {
     EXPECT_R_PVALUE(m.mse, Case, kMse);
 }
 
+/// @brief Run a Gaussian or Gamma GLM and compare its likelihood quantities with R.
+template <typename Case>
+void ExpectGlmLikelihood(statcpp::distribution_family family, statcpp::link_function link)
+{
+    const auto X = MakeMatrix(Case::kXFlat, Case::kXRows, Case::kXCols);
+    const auto y = AsVector(Case::kY);
+    const auto m = statcpp::glm_fit(X, y, family, link);
+    ASSERT_TRUE(m.converged);
+    EXPECT_R_FIELD(m.residual_deviance, Case, kResidualDeviance);
+    EXPECT_R_FIELD(m.null_deviance, Case, kNullDeviance);
+    EXPECT_R_FIELD(m.log_likelihood, Case, kLogLikelihood);
+    EXPECT_R_FIELD(m.null_log_likelihood, Case, kNullLogLikelihood);
+    EXPECT_R_FIELD(m.aic, Case, kAic);
+    EXPECT_R_FIELD(m.bic, Case, kBic);
+    EXPECT_R_FIELD(statcpp::pseudo_r_squared_mcfadden(m), Case, kMcfadden);
+    EXPECT_R_FIELD(statcpp::pseudo_r_squared_nagelkerke(m, y, y.size()), Case, kNagelkerke);
+}
+
+/// @brief Gaussian and Gamma GLM log-likelihoods against logLik, AIC and BIC (v0.6.0, R12).
+///
+/// Before v0.6.0 the Gaussian null log-likelihood was -RSS/2, and the Gamma
+/// log-likelihood, AIC and BIC used a different dispersion and parameter count.
+TEST(RGlm, GlmLikelihoodGaussianGamma) {
+    ExpectGlmLikelihood<ref::GaussianGlmLikelihood>(statcpp::distribution_family::gaussian,
+                                                    statcpp::link_function::identity);
+    ExpectGlmLikelihood<ref::GammaGlmLikelihood>(statcpp::distribution_family::gamma_family,
+                                                 statcpp::link_function::log);
+}
+
 }  // namespace

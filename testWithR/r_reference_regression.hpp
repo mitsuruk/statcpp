@@ -264,4 +264,54 @@ struct Multicollinearity {
     static constexpr double kScore = 0x1.d0230dd050d35p-1;
 };
 
+/**
+ * @brief R: glm(y ~ x1 + x2, family = gaussian())
+ *
+ * logLik() counts the dispersion as a parameter (df = rank + 1) and, for Gamma, evaluates the
+ * gamma density with shape n / deviance. Measured agreement is 1e-10 relative, set by the IRLS
+ * stopping rule.
+ */
+struct GaussianGlmLikelihood {
+    static constexpr double kRtol = 1e-08;
+    static constexpr double kAtol = 0.0;
+    static constexpr double kPRtol = 1e-08;
+    static constexpr double kXFlat[] = {0x1.3333333333333p+0, 0x1p-1, 0x1.2666666666666p+1, -0x1.3333333333333p-2, 0x1.8cccccccccccdp+1, 0x1.199999999999ap+0, 0x1.3333333333333p+2, 0x1.999999999999ap-3, 0x1.4p+2, -0x1.999999999999ap-1, 0x1.acccccccccccdp+2, 0x1.ccccccccccccdp-1, 0x1.d99999999999ap+2, -0x1.999999999999ap-4, 0x1.1cccccccccccdp+3, 0x1.999999999999ap-2, 0x1.299999999999ap+3, -0x1.3333333333333p-1, 0x1.5333333333333p+3, 0x1.6666666666666p-1};
+    static constexpr std::size_t kXRows = 10;
+    static constexpr std::size_t kXCols = 2;
+    static constexpr double kY[] = {0x1.8cccccccccccdp+1, 0x1.8p+2, 0x1.0cccccccccccdp+2, 0x1.2333333333333p+3, 0x1.7333333333333p+2, 0x1.8666666666666p+3, 0x1.1cccccccccccdp+3, 0x1.dp+3, 0x1.4p+3, 0x1.14ccccccccccdp+4};
+    static constexpr double kResidualDeviance = 0x1.b0be6e7e72f62p+4;
+    static constexpr double kNullDeviance = 0x1.76bced916872cp+7;
+    static constexpr double kLogLikelihood = -0x1.32a0c0e00680dp+4;
+    static constexpr double kNullLogLikelihood = -0x1.cd7841b57a61fp+4;
+    static constexpr double kAic = 0x1.72a0c0e00680dp+5;
+    static constexpr double kBic = 0x1.7c4f87cedbd52p+5;
+    static constexpr double kMcfadden = 0x1.5797f06861a9p-2;
+    static constexpr double kNagelkerke = 0x1.b77777e0ee59p-1;
+};
+
+/**
+ * @brief R: glm(y ~ x1 + x2, family = Gamma(link = "log"))
+ *
+ * logLik() counts the dispersion as a parameter (df = rank + 1) and, for Gamma, evaluates the
+ * gamma density with shape n / deviance. Measured agreement is 1e-10 relative, set by the IRLS
+ * stopping rule.
+ */
+struct GammaGlmLikelihood {
+    static constexpr double kRtol = 1e-08;
+    static constexpr double kAtol = 0.0;
+    static constexpr double kPRtol = 1e-08;
+    static constexpr double kXFlat[] = {0x1.3333333333333p+0, 0x1p-1, 0x1.2666666666666p+1, -0x1.3333333333333p-2, 0x1.8cccccccccccdp+1, 0x1.199999999999ap+0, 0x1.3333333333333p+2, 0x1.999999999999ap-3, 0x1.4p+2, -0x1.999999999999ap-1, 0x1.acccccccccccdp+2, 0x1.ccccccccccccdp-1, 0x1.d99999999999ap+2, -0x1.999999999999ap-4, 0x1.1cccccccccccdp+3, 0x1.999999999999ap-2, 0x1.299999999999ap+3, -0x1.3333333333333p-1, 0x1.5333333333333p+3, 0x1.6666666666666p-1};
+    static constexpr std::size_t kXRows = 10;
+    static constexpr std::size_t kXCols = 2;
+    static constexpr double kY[] = {0x1.ccccccccccccdp+0, 0x1.f333333333333p+1, 0x1p+1, 0x1.2666666666666p+2, 0x1.4cccccccccccdp+1, 0x1.f99999999999ap+2, 0x1.b333333333333p+1, 0x1.399999999999ap+3, 0x1.4666666666666p+2, 0x1.c666666666666p+3};
+    static constexpr double kResidualDeviance = 0x1.30d0bbf69ba33p+0;
+    static constexpr double kNullDeviance = 0x1.0fbb16255d6f8p+2;
+    static constexpr double kLogLikelihood = -0x1.2a094405abd0cp+4;
+    static constexpr double kNullLogLikelihood = -0x1.93ca3b0b3368ep+4;
+    static constexpr double kAic = 0x1.6a094405abd0cp+5;
+    static constexpr double kBic = 0x1.73b80af481252p+5;
+    static constexpr double kMcfadden = 0x1.0c30473bbe7fap-2;
+    static constexpr double kNagelkerke = 0x1.79eafde758a61p-1;
+};
+
 }  // namespace statcpp_test::r_ref

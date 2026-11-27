@@ -372,6 +372,72 @@ inline std::vector<double> solve_weighted_least_squares(
     return beta;
 }
 
+
+/**
+ * @brief 当てはめた平均における GLM の対数尤度(R の logLik.glm と同じ定義)
+ *
+ * 当てはめたモデルと切片のみの帰無モデルに同じ定義を使う。両者の違いは mu と
+ * 逸脱度だけである:
+ * - gaussian: 最尤推定の分散 sigma^2 = 逸脱度 / n を用いた -n/2 (log(2 pi sigma^2) + 1)
+ * - binomial: y log(mu) + (1 - y) log(1 - mu) の和(0/1 の応答)
+ * - poisson: y log(mu) - mu - log(y!) の和
+ * - gamma: 形状 1/phi、平均 mu のガンマ分布の対数密度の和。phi = 逸脱度 / n
+ *   (R の Gamma()$aic)
+ *
+ * @param y 目的変数ベクトル
+ * @param mu 当てはめた平均(観測ごと)
+ * @param family 分布族
+ * @param deviance mu におけるモデルの逸脱度
+ * @return 対数尤度
+ */
+inline double glm_log_likelihood(const std::vector<double>& y,
+                                 const std::vector<double>& mu,
+                                 distribution_family family,
+                                 double deviance)
+{
+    constexpr double kMuFloor = 1e-10;
+    const std::size_t n = y.size();
+    const double n_d = static_cast<double>(n);
+    double log_likelihood = 0.0;
+    switch (family) {
+        case distribution_family::gaussian: {
+            const double sigma2 = deviance / n_d;
+            log_likelihood = -0.5 * n_d * (std::log(2.0 * pi) + std::log(sigma2) + 1.0);
+            break;
+        }
+        case distribution_family::binomial:
+            for (std::size_t i = 0; i < n; ++i) {
+                const double mu_i = std::max(kMuFloor, std::min(1.0 - kMuFloor, mu[i]));
+                if (y[i] > 0.0) {
+                    log_likelihood += y[i] * std::log(mu_i);
+                }
+                if (y[i] < 1.0) {
+                    log_likelihood += (1.0 - y[i]) * std::log(1.0 - mu_i);
+                }
+            }
+            break;
+        case distribution_family::poisson:
+            for (std::size_t i = 0; i < n; ++i) {
+                log_likelihood += y[i] * std::log(std::max(kMuFloor, mu[i])) - mu[i]
+                                  - std::lgamma(y[i] + 1.0);
+            }
+            break;
+        case distribution_family::gamma_family: {
+            // R の Gamma()$aic と同じく、形状 nu = 1/phi に最尤型の分散 phi = 逸脱度 / n を
+            // 使う(標準誤差に使う Pearson 推定ではない)
+            const double nu = n_d / deviance;
+            for (std::size_t i = 0; i < n; ++i) {
+                if (mu[i] > 0.0 && y[i] > 0.0) {
+                    log_likelihood += nu * std::log(nu / mu[i]) - std::lgamma(nu)
+                                      + (nu - 1.0) * std::log(y[i]) - nu * y[i] / mu[i];
+                }
+            }
+            break;
+        }
+    }
+    return log_likelihood;
+}
+
 } // namespace detail
 
 // ============================================================================
@@ -575,82 +641,17 @@ inline glm_result glm_fit(
         null_deviance += detail::deviance_residual(y[i], y_mean_original, family);
     }
 
-    // ヌルモデル（切片のみ）の対数尤度
-    double null_log_likelihood = 0.0;
-    switch (family) {
-        case distribution_family::gaussian:
-            for (std::size_t i = 0; i < n; ++i) {
-                double resid = y[i] - y_mean_original;
-                null_log_likelihood += -0.5 * resid * resid;
-            }
-            break;
-        case distribution_family::binomial:
-            for (std::size_t i = 0; i < n; ++i) {
-                double p_null = std::max(1e-10, std::min(1.0 - 1e-10, y_mean_original));
-                null_log_likelihood += y[i] * std::log(p_null) + (1.0 - y[i]) * std::log(1.0 - p_null);
-            }
-            break;
-        case distribution_family::poisson:
-            for (std::size_t i = 0; i < n; ++i) {
-                double mu_null = std::max(1e-10, y_mean_original);
-                null_log_likelihood += y[i] * std::log(mu_null) - mu_null - std::lgamma(y[i] + 1.0);
-            }
-            break;
-        default:
-            null_log_likelihood = -0.5 * null_deviance;
-            break;
-    }
-
-    // 対数尤度の計算
-    double log_likelihood = 0.0;
-    switch (family) {
-        case distribution_family::gaussian:
-            {
-                double sigma2 = residual_deviance / static_cast<double>(n);
-                log_likelihood = -0.5 * static_cast<double>(n) *
-                    (std::log(2.0 * pi) + std::log(sigma2) + 1.0);
-            }
-            break;
-        case distribution_family::binomial:
-            for (std::size_t i = 0; i < n; ++i) {
-                double mu_i = std::max(1e-10, std::min(1.0 - 1e-10, mu[i]));
-                if (y[i] > 0.0) {
-                    log_likelihood += y[i] * std::log(mu_i);
-                }
-                if (y[i] < 1.0) {
-                    log_likelihood += (1.0 - y[i]) * std::log(1.0 - mu_i);
-                }
-            }
-            break;
-        case distribution_family::poisson:
-            for (std::size_t i = 0; i < n; ++i) {
-                log_likelihood += y[i] * std::log(std::max(1e-10, mu[i])) - mu[i]
-                                  - std::lgamma(y[i] + 1.0);
-            }
-            break;
-        case distribution_family::gamma_family: {
-                // 分散推定 phi = deviance/(n - p_full) から形状 nu = 1/phi を近似する.
-                // 密度項自体は厳密な gamma(shape=nu, mean=mu) の対数尤度.
-                double phi = residual_deviance / std::max(1.0, static_cast<double>(n - p_full));
-                for (std::size_t i = 0; i < n; ++i) {
-                    if (mu[i] > 0.0 && y[i] > 0.0) {
-                        double nu = 1.0 / phi;
-                        log_likelihood += nu * std::log(nu / mu[i]) - std::lgamma(nu)
-                                          + (nu - 1.0) * std::log(y[i]) - nu * y[i] / mu[i];
-                    }
-                }
-                break;
-            }
-        default:
-            log_likelihood = -0.5 * residual_deviance;
-            break;
-    }
+    // 当てはめたモデルと切片のみのモデルの対数尤度を、同じ定義で求める。
+    // 切片のみのモデルの mu の最尤推定は、どの分布族・リンク関数でも y の平均になる
+    const std::vector<double> mu_null(n, y_mean_original);
+    double null_log_likelihood = detail::glm_log_likelihood(y, mu_null, family, null_deviance);
+    double log_likelihood = detail::glm_log_likelihood(y, mu, family, residual_deviance);
 
     // AIC と BIC
     double n_d = static_cast<double>(n);
     double k = static_cast<double>(p_full);
-    if (family == distribution_family::gaussian) {
-        k += 1.0;  // sigma^2 も推定パラメータとしてカウント
+    if (family == distribution_family::gaussian || family == distribution_family::gamma_family) {
+        k += 1.0;  // 分散パラメータ(sigma^2 または phi)も推定パラメータとしてカウント
     }
     double aic = -2.0 * log_likelihood + 2.0 * k;
     double bic = -2.0 * log_likelihood + k * std::log(n_d);
@@ -1006,7 +1007,7 @@ inline double overdispersion_test(const glm_result& model,
  * @brief 疑似決定係数（McFadden）
  *
  * McFaddenの疑似決定係数を計算します。
- * 1 - (残差逸脱度 / ヌル逸脱度) として定義されます。
+ * 1 - (LL_model / LL_null) として定義されます(LL は対数尤度)。
  *
  * @param model 当てはめ済みの GLM モデル
  * @return McFaddenの疑似決定係数
@@ -1021,13 +1022,13 @@ inline double pseudo_r_squared_mcfadden(const glm_result& model)
  * @brief 疑似決定係数（Nagelkerke）
  *
  * Nagelkerkeの疑似決定係数を計算します。
- * Cox-Snellの疑似決定係数を最大値1になるように調整したものです。
- *
- * 逸脱度と対数尤度の関係: deviance = -2 * (LL_model - LL_saturated) を用いて
- * LL_null = LL_saturated - null_deviance / 2 として帰無モデルの対数尤度を計算します。
+ * Cox-Snellの疑似決定係数 R2_CS = 1 - exp(2 (LL_null - LL_model) / n) を、
+ * その最大値 1 - exp(2 LL_null / n) で割って最大値1になるように調整したものです。
+ * LL_model と LL_null はモデルに保存された対数尤度
+ * (glm_result::log_likelihood, glm_result::null_log_likelihood)を使います。
  *
  * @param model 当てはめ済みの GLM モデル
- * @param y 目的変数ベクトル（非ガウス族の飽和モデル対数尤度計算に必要）
+ * @param y 目的変数ベクトル（NaN の数だけを使い、n を減らす）
  * @param n サンプルサイズ
  * @return Nagelkerkeの疑似決定係数
  *
@@ -1049,33 +1050,7 @@ inline double pseudo_r_squared_nagelkerke(const glm_result& model,
     }
     double n_d = static_cast<double>(n);
     double ll_model = model.log_likelihood;
-
-    // 飽和モデルの対数尤度を計算
-    double ll_saturated = 0.0;
-    switch (model.family) {
-        case distribution_family::gaussian:
-            break;
-        case distribution_family::binomial:
-            // 0/1データの飽和モデル対数尤度は 0
-            ll_saturated = 0.0;
-            break;
-        case distribution_family::poisson:
-            for (std::size_t i = 0; i < n; ++i) {
-                if (y[i] > 0.0) {
-                    ll_saturated += y[i] * std::log(y[i]) - y[i] - std::lgamma(y[i] + 1.0);
-                }
-            }
-            break;
-        default:
-            break;
-    }
-
-    double ll_null;
-    if (model.family == distribution_family::gaussian) {
-        ll_null = -model.null_deviance / 2.0;
-    } else {
-        ll_null = ll_saturated - model.null_deviance / 2.0;
-    }
+    double ll_null = model.null_log_likelihood;
 
     double r2_cox_snell = 1.0 - std::exp(2.0 * (ll_null - ll_model) / n_d);
     double r2_max = 1.0 - std::exp(2.0 * ll_null / n_d);
