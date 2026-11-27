@@ -16,6 +16,7 @@
 #include <limits>
 #include <random>
 #include <stdexcept>
+#include <utility>
 
 namespace statcpp {
 
@@ -548,6 +549,7 @@ inline double beta_cdf(double x, double alpha, double beta_param)
  * @param beta_param 形状パラメータ β
  * @return 分位点
  * @throws std::invalid_argument alpha <= 0, beta_param <= 0, または p が [0, 1] の範囲外の場合
+ * @throws std::runtime_error 反復が収束しない場合(betaincinv を参照)
  */
 inline double beta_quantile(double p, double alpha, double beta_param)
 {
@@ -987,19 +989,19 @@ inline double f_cdf(double x, double df1, double df2)
 }
 
 /**
- * @brief F分布の分位点関数（Newton-Raphson法）
+ * @brief F分布の分位点関数
  *
  * @param p 確率 (0 <= p <= 1)
  * @param df1 第1自由度
  * @param df2 第2自由度
- * @return 分位点
+ * @return 分位点(p = 0 なら 0、p = 1 なら +infinity)
  * @throws std::invalid_argument df1 <= 0, df2 <= 0, または p が [0, 1] の範囲外の場合
+ * @throws std::runtime_error ベータ分布の分位点の反復が収束しない場合
  *
- * @note Newton-Raphson反復法を使用（許容誤差 eps = 1e-10、最大反復回数 50）。
- *       最大反復回数に達しても収束しない場合、その時点での最良の近似値を返します
- *       （例外は送出されません）。内部点（0 < p < 1）では戻り値は有限値です。
- *       境界値 p = 0 または p = 1 では、分布の定義に従い +/-infinity を
- *       返す場合があります。実用上、一般的な入力範囲では常に収束します。
+ * @note Z ~ Beta(df1 / 2, df2 / 2) として X = (df2 / df1) Z / (1 - Z) により
+ *       ベータ分布の分位点から求める。Z と 1 - Z はどちらも相対精度を保つ
+ *       (betaincinv を参照)。これは両側の裾と小さい自由度でも成り立ち、
+ *       分位点が 1e38 を超える場合も含む。
  *
  * @note R と同じく、入力が NaN を含めば NaN を返す(docs-ja/NAN_POLICY.md)。
  */
@@ -1021,43 +1023,11 @@ inline double f_quantile(double p, double df1, double df2)
     if (p == 0.0) return 0.0;
     if (p == 1.0) return std::numeric_limits<double>::infinity();
 
-    // Initial guess using beta quantile
-    double z = betaincinv(df1 / 2.0, df2 / 2.0, p);
-    double x = df2 * z / (df1 * (1.0 - z));
-    if (!std::isfinite(x) || x <= 0.0) {
-        x = 1.0;
-    }
-
-    const double eps = 1e-10;
-    const int max_iter = 50;
-
-    for (int i = 0; i < max_iter; ++i) {
-        if (!std::isfinite(x) || x <= 0.0) {
-            x = 1.0;
-        }
-        double f = f_cdf(x, df1, df2) - p;
-        if (std::abs(f) < eps) {
-            return x;
-        }
-        double fprime = f_pdf(x, df1, df2);
-        if (fprime == 0.0) break;
-
-        double x_new = x - f / fprime;
-        if (x_new <= 0.0) {
-            x_new = x / 2.0;
-        }
-
-        if (std::abs(x_new - x) < eps * x) {
-            return x_new;
-        }
-
-        x = x_new;
-    }
-
-    if (!std::isfinite(x) || x <= 0.0) {
-        x = 1.0;
-    }
-    return x;
+    // Z ~ Beta(df1 / 2, df2 / 2) として X = (df2 / df1) * Z / (1 - Z)。Z が 1 に
+    // 近い上側の裾では分位点が 1e38 にも達し、Z だけからは復元できないため、
+    // 1 - Z も正確に返す betaincinv_pair を使う
+    const std::pair<double, double> z = detail::betaincinv_pair(df1 / 2.0, df2 / 2.0, p);
+    return df2 * z.first / (df1 * z.second);
 }
 
 /**

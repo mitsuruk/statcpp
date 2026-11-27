@@ -905,4 +905,38 @@ struct GammaincLowerInv {
     static constexpr double kY[] = {0x1.326dc5eaa0083p-2, 0x1.fa7fb88ce0569p-2, 0x1.32629a1841a4fp-1, 0x1.5a1442c6d983dp-1, 0x1.7ad5a26b394e9p-1, 0x1.973c6511557ccp-1, 0x1.b09b4441870dbp-1, 0x1.c7b9ae4232f6dp-1, 0x1.dd18258a9f129p-1, 0x1.f10ee6e0c908bp-1, 0x1.01eebb47bf232p+0, 0x1.0ad9a0d54bedep+0, 0x1.135a5f29781d4p+0, 0x1.1b7f510be6a14p+0, 0x1.2353fe19c1d7ap+0, 0x1.2ae1d1588e883p+0, 0x1.323098df5069ap+0, 0x1.3946e16f745fep+0, 0x1.402a39a8e64c4p+0, 0x1.46df645088398p+0, 0x1.4d6a7e932b943p+0, 0x1.53cf1d96490cdp+0, 0x1.5a1065a090e9fp+0, 0x1.60311c76e931fp+0, 0x1.6633b8157e44p+0, 0x1.6c1a6a9c2b938p+0, 0x1.71e72c0d48d7ep+0, 0x1.779bc255ef911p+0, 0x1.7d39c7f9f6a4ep+0, 0x1.82c2b1a8cbe5ap+0, 0x1.8837d2f0b6f95p+0, 0x1.8d9a623a605b2p+0, 0x1.92eb7c2d9e343p+0, 0x1.982c2699c5859p+0, 0x1.9d5d52f686bcap+0, 0x1.a27fe08e4dd31p+0, 0x1.a7949e5fef516p+0, 0x1.ac9c4cc2e7b56p+0, 0x1.b1979ed772668p+0, 0x1.b6873bca22f7ep+0, 0x1.bb6bbff1609e9p+0, 0x1.c045bdca177d6p+0, 0x1.c515bed8189b5p+0, 0x1.c9dc446dee09ap+0, 0x1.ce99c85f54f19p+0, 0x1.d34ebda114edap+0, 0x1.d7fb90d886535p+0, 0x1.dca0a8dcc40f7p+0, 0x1.e13e672b3e784p+0, 0x1.e5d5285128638p+0, 0x1.ea65444b051aep+0, 0x1.eeef0edb72baap+0, 0x1.f372d7da27dbap+0, 0x1.f7f0eb7bfc272p+0, 0x1.fc699294b8985p+0, 0x1.006e8969aa945p+1, 0x1.02a5d77c9ae16p+1, 0x1.04dad3867396p+1, 0x1.070d9c4466d9fp+1, 0x1.093e4f4315418p+1, 0x1.0b6d08f268927p+1, 0x1.0d99e4b7ee85p+1, 0x1.0fc4fcffd7127p+1, 0x1.11ee6b4cb61a6p+1, 0x1.1416484624d39p+1, 0x1.163cabc65c92dp+1, 0x1.1861ace6e1d7dp+1, 0x1.1a85620c54497p+1, 0x1.1ca7e0f176432p+1, 0x1.1ec93eb17cc5dp+1, 0x1.20e98fd1b709ap+1, 0x1.2308e84a9b799p+1, 0x1.25275b9046a23p+1, 0x1.2744fc9a7774bp+1, 0x1.2961ddec133e2p+1, 0x1.2b7e119a3ac37p+1, 0x1.2d99a952f9272p+1, 0x1.2fb4b663947a4p+1, 0x1.31cf49be87357p+1, 0x1.33e974012938bp+1, 0x1.360345790e68fp+1, 0x1.381cce2920859p+1, 0x1.3a361dce795b9p+1, 0x1.3c4f43e5021a6p+1, 0x1.3e684fabdc2d1p+1, 0x1.4081502997a8p+1, 0x1.429a54303b1p+1, 0x1.44b36a611ff71p+1, 0x1.46cca130a7b01p+1, 0x1.48e606e9cb1b5p+1, 0x1.4affa9b1885fbp+1, 0x1.4d19978a3130ep+1, 0x1.4f33de569c16cp+1, 0x1.514e8bdd3b07p+1, 0x1.5369adcb19786p+1, 0x1.558551b6c3fb8p+1, 0x1.57a185231b41cp+1, 0x1.59be55821467p+1, 0x1.5bdbd0376830dp+1, 0x1.5dfa029b32e91p+1, 0x1.6018f9fc865d6p+1, 0x1.6238c3a3ef822p+1, 0x1.64596cd5f11ebp+1, 0x1.667b02d574e39p+1, 0x1.689d92e634333p+1, 0x1.6ac12a4f19e5p+1, 0x1.6ce5d65c9e36fp+1, 0x1.6f0ba4631e1fp+1, 0x1.7132a1c12f21ep+1, 0x1.735adbe1f0cfdp+1, 0x1.7584603f5d038p+1, 0x1.77af3c6497f71p+1, 0x1.79db7df041433p+1, 0x1.7c093296c6d85p+1, 0x1.7e386824bb00dp+1, 0x1.80692c812e787p+1, 0x1.829b8db00fa9fp+1, 0x1.84cf99d49020dp+1, 0x1.87055f33913fap+1, 0x1.893cec3619544p+1, 0x1.8b764f6bd21bfp+1, 0x1.8db1978d91dc3p+1, 0x1.8feed37ff02f1p+1, 0x1.922e1255e7ae4p+1, 0x1.946f635385b1dp+1, 0x1.96b2d5f0a95b2p+1, 0x1.98f879dbd3316p+1, 0x1.9b405efd06a18p+1, 0x1.9d8a9578bebdcp+1, 0x1.9fd72db2f7a3cp+1, 0x1.a22638524e077p+1, 0x1.a477c6433665p+1, 0x1.a6cbe8bb4d7a1p+1, 0x1.a922b13cc3aebp+1, 0x1.ab7c3199e533ap+1, 0x1.add87bf8c0a9cp+1, 0x1.b037a2d6ee488p+1, 0x1.b299b90d7988bp+1, 0x1.b4fed1d4ef7d5p+1, 0x1.b76700c9941dep+1, 0x1.b9d259efc0ea4p+1, 0x1.bc40f1b86f6dap+1, 0x1.beb2dd05f2555p+1, 0x1.c1283130dff14p+1, 0x1.c3a1040d3122p+1, 0x1.c61d6bef97f07p+1, 0x1.c89d7fb311312p+1, 0x1.cb2156beb4da2p+1, 0x1.cda9090bc8e86p+1, 0x1.d034af2c1af32p+1, 0x1.d2c46250a4d5bp+1, 0x1.d5583c508122cp+1, 0x1.d7f057b03465ep+1, 0x1.da8ccfa95094ep+1, 0x1.dd2dc03278724p+1, 0x1.dfd34607c90b5p+1, 0x1.e27d7eb3aff07p+1, 0x1.e52c889835405p+1, 0x1.e7e082f8c12a4p+1, 0x1.ea998e04651ap+1, 0x1.ed57cae0b1639p+1, 0x1.f01b5bb520f27p+1, 0x1.f2e463b7253efp+1, 0x1.f5b30736dd9b4p+1, 0x1.f8876bac85ce7p+1, 0x1.fb61b7c6a8eb8p+1, 0x1.fe42137926605p+1, 0x1.009454068c33ep+2, 0x1.020ad018d625dp+2, 0x1.03849406ff269p+2, 0x1.0501b6aa064a6p+2, 0x1.06824faa6b1e4p+2, 0x1.0806778adeb3p+2, 0x1.098e47b3a2afap+2, 0x1.0b19da7ea40e9p+2, 0x1.0ca94b44606d9p+2, 0x1.0e3cb669a63bap+2, 0x1.0fd4396e419cep+2, 0x1.116ff2fca993ap+2, 0x1.131002fac2e5ap+2, 0x1.14b48a9bd056ap+2, 0x1.165dac73aa2d6p+2, 0x1.180b8c8b599ebp+2, 0x1.19be507737afbp+2, 0x1.1b761f6eb27p+2, 0x1.1d332265df26ap+2, 0x1.1ef5842904362p+2, 0x1.20bd717a4a36bp+2, 0x1.228b1931c90e8p+2, 0x1.245eac602bd4bp+2, 0x1.26385e742d0efp+2, 0x1.2818656334964p+2, 0x1.29fef9d56927fp+2, 0x1.2bec575591a73p+2, 0x1.2de0bc852d72bp+2, 0x1.2fdc6b553838bp+2, 0x1.31dfa9441ca57p+2, 0x1.33eabfa16a6fp+2, 0x1.35fdfbd7f8117p+2, 0x1.3819afbf2f63ep+2, 0x1.3a3e31f45eb03p+2, 0x1.3c6bde3d06b76p+2, 0x1.3ea315f341e7ap+2, 0x1.40e4407d8ae96p+2, 0x1.432fcbd359c3p+2, 0x1.45862d10488fbp+2, 0x1.47e7e117b4e7p+2, 0x1.4a556d4b23c12p+2, 0x1.4ccf60560d85bp+2, 0x1.4f5653122a5bep+2, 0x1.51eae987dfdb9p+2, 0x1.548dd40f161b1p+2, 0x1.573fd09581463p+2, 0x1.5a01ac105eb48p+2, 0x1.5cd44420cb602p+2, 0x1.5fb888f343392p+2, 0x1.62af7f64967ccp+2, 0x1.65ba4378cac0dp+2, 0x1.68da0b330e617p+2, 0x1.6c1029e145b97p+2, 0x1.6f5e13f1fe0efp+2, 0x1.72c563710053p+2, 0x1.7647dd4db436ap+2, 0x1.79e7779783e33p+2, 0x1.7da660e82c014p+2, 0x1.818709435359cp+2, 0x1.858c2cc74831bp+2, 0x1.89b8e0a64d258p+2, 0x1.8e10a3054a4fp+2, 0x1.92976e902dc3cp+2, 0x1.9751d2dc0250ap+2, 0x1.9c45131439fdp+2, 0x1.a1774d027d985p+2, 0x1.a6efab559efd1p+2, 0x1.acb6a74a61d54p+2, 0x1.b2d65fbd74d1p+2, 0x1.b95b0ea24a1b3p+2, 0x1.c053aa96fd39ep+2, 0x1.c7d2ca21565dfp+2, 0x1.cfefeb85ea1f1p+2, 0x1.d8c95c05b9facp+2, 0x1.e28725d5ef88bp+2, 0x1.ed5fc3fda2f8bp+2, 0x1.f9a0148a79f6dp+2, 0x1.03dcd4e7634b5p+3, 0x1.0c2f68e7f2406p+3, 0x1.165ffae05149p+3, 0x1.2394bb367b451p+3, 0x1.368880edb694cp+3, 0x1.594846893d262p+3};
 };
 
+/**
+ * @brief R: qbeta(p, shape1, shape2) in the tails
+ *
+ * Both sides invert the tail probability with full relative precision, so the agreement is far
+ * tighter than the 1e-8 used for other distribution-derived values; measured worst case is
+ * 2.3e-12 relative (shape 0.001, where the quantile is the probability raised to the power
+ * 1/shape).
+ */
+struct BetaQuantileTails {
+    static constexpr double kRtol = 1e-12;
+    static constexpr double kAtol = 0.0;
+    static constexpr double kPRtol = 1e-10;
+    static constexpr double kP[] = {0x1.999999999999ap-6, 0x1.47ae147ae147bp-7, 0x1.87e92154ef7a9p-665, 0x1.dee7a4ad4b81ep-167, 0x1.bff2ee48e052ep-333, 0x1.ff7ced916872bp-1, 0x1p-1};
+    static constexpr double kAlpha[] = {0x1.47ae147ae147bp-7, 0x1.999999999999ap-4, 0x1p+1, 0x1p-1, 0x1.4p+2, 0x1p-1, 0x1.0624dd2f1a9fcp-10};
+    static constexpr double kBetaParam[] = {0x1.47ae147ae147bp-7, 0x1p+1, 0x1.8p+1, 0x1p-1, 0x1.ep+4, 0x1.9p+7, 0x1.47ae147ae147bp-7};
+    static constexpr double kY[] = {0x1.b8bebc5135bdcp-433, 0x1.234eeafe97d62p-68, 0x1.6dbfb05ccb2a3p-334, 0x1.1451433a37d4p-331, 0x1.ec95a262dd175p-71, 0x1.b6164b3ff004p-6, 0x1.650cbd0bac837p-863};
+};
+
+/**
+ * @brief R: qf(p, df1, df2) with small degrees of freedom
+ *
+ * The upper quantiles reach 2.7e38; they need 1 - Z of the underlying beta quantile Z to full
+ * relative precision, which cannot be recovered from Z.
+ */
+struct FQuantileTails {
+    static constexpr double kRtol = 1e-12;
+    static constexpr double kAtol = 0.0;
+    static constexpr double kPRtol = 1e-10;
+    static constexpr double kP[] = {0x1.fae147ae147aep-1, 0x1.f333333333333p-1, 0x1.ff7ced916872bp-1, 0x1.ccccccccccccdp-1, 0x1.b7cdfd9d7bdbbp-34};
+    static constexpr double kDf1[] = {0x1p+0, 0x1.999999999999ap-3, 0x1p-1, 0x1p+1, 0x1.4p+2};
+    static constexpr double kDf2[] = {0x1.999999999999ap-4, 0x1.999999999999ap-3, 0x1p-1, 0x1.3333333333333p-2, 0x1.4p+2};
+    static constexpr double kY[] = {0x1.96226071318b2p+127, 0x1.5814ef11f7756p+43, 0x1.3b3f483514605p+36, 0x1.53f5c599f1827p+19, 0x1.aa4e72fe18p-15};
+};
+
 }  // namespace statcpp_test::r_ref

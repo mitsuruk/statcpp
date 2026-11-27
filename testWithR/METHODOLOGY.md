@@ -122,9 +122,16 @@ The v0.6.0 corrections added cases at the inputs where statcpp disagreed with R:
 |`CiProportionDiff*Clipped`|`prop.test(correct = FALSE)$conf.int`|interval outside [-1, 1]|
 |`SilhouetteDuplicatePoints`|`cluster::silhouette`|NaN for a = b = 0|
 |`LassoRegressionUnstandardized`|`glmnet(standardize = FALSE)`, `lm`|X not centred without standardization|
+|`BetaQuantileTails`, `FQuantileTails`|`qbeta`, `qf`|inversion stopped on an absolute tolerance; upper tail stopped short|
 
 `WilcoxonSignedRankAlternatives` and `ChisqTestIndependenceReduced` cover inputs whose
-results did not change. Run against the v0.5.1 headers, the six other tests fail.
+results did not change. Run against the v0.5.1 headers, the eight other tests fail.
+
+R's own `qbeta` and `qf` are wrong for some extreme arguments (for example
+`qf(0.025, 0.2, 0.2)` misses its probability by 4e-7, and `qbeta(1e-300, 1e4, 30)`
+returns 1.1e-308 with an underflow warning). The tail cases therefore use only points
+whose R quantile round-trips through `pbeta` on the tail that carries the probability,
+to within 1e-11 in log space, and the script stops if one does not.
 Inputs that v0.6.0 rejects (a constant variable, an empty row or column, a one-sided
 alternative opposite to the effect) have no R value and are covered in `test/`.
 

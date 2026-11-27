@@ -35,6 +35,16 @@ case was checked against R 4.4.2.
   so even `lambda = 0` did not match least squares (intercept 2 and slope 0.143 instead of 0
   and 1 for X = y = {1, 2, 3}). X is now always centered, as glmnet does; `standardize` only
   controls the scaling.
+- **`betaincinv()` / `beta_quantile()` / `f_quantile()`**: The inversion stopped on an
+  absolute tolerance of 1e-10, so tail quantiles lost their relative precision:
+  `beta_quantile(0.025, 0.01, 0.01)` gave 3.9e-31 instead of 7.8e-131, the upper tail stopped
+  short (`beta_quantile(0.99, 2, 0.1)` gave 0.99999999994, whose CDF is 0.896, instead of 1),
+  and `f_quantile(0.99, 1, 0.1)` gave 9.6e14 instead of 2.7e38. The inverse now solves for the
+  smaller of x and 1 - x against the smaller tail probability, with a bracketed Newton
+  iteration on the logarithm of the tail, and `f_quantile()` takes both x and 1 - x from it.
+  Results now agree with R to about 1e-12 relative. A quantile below the smallest positive
+  double is returned as 0, a NaN argument of `betaincinv()` gives NaN, and an iteration that
+  does not converge throws `std::runtime_error` instead of returning an unconverged value.
 
 ### Changed
 
@@ -60,9 +70,10 @@ These inputs used to return a value that looked valid; they now throw `std::inva
   throws. `example_missing_data` labels the pooled variance as the variance of the pooled
   mean, and `example_model_selection` labels the second member of the `cv_ridge()` result
   as the CV error for each lambda instead of "Optimal coefficients".
-- **testWithR**: Eight comparisons with R 4.4.2 cover the corrected inputs (`fisher.test`,
-  `wilcox.test` for each alternative, `chisq.test`, `prop.test`, `cluster::silhouette` and
-  `glmnet(standardize = FALSE)`); see `testWithR/METHODOLOGY.md`.
+- **testWithR**: Ten comparisons with R 4.4.2 cover the corrected inputs (`fisher.test`,
+  `wilcox.test` for each alternative, `chisq.test`, `prop.test`, `cluster::silhouette`,
+  `glmnet(standardize = FALSE)`, and `qbeta` and `qf` in the tails); see
+  `testWithR/METHODOLOGY.md`.
 
 ## [0.5.1] - 2026-10-29
 

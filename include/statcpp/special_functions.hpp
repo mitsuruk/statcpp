@@ -8,9 +8,11 @@
 
 #pragma once
 
+#include <algorithm>
 #include <cmath>
 #include <limits>
 #include <stdexcept>
+#include <utility>
 
 namespace statcpp {
 
@@ -288,6 +290,159 @@ inline double betainc(double a, double b, double x)
     return betainc_impl(a, b, x, 0);
 }
 
+namespace detail {
+
+/**
+ * @brief Both tails of the regularized incomplete beta function at u <= 0.5
+ *
+ * The tail on the side of the continued fraction is computed directly and
+ * keeps full relative accuracy however small it is; the other tail is its
+ * complement.
+ *
+ * @param a First parameter (must be positive)
+ * @param b Second parameter (must be positive)
+ * @param u Evaluation point in (0, 0.5]
+ * @return {I_u(a, b), 1 - I_u(a, b)}
+ */
+inline std::pair<double, double> betainc_tails(double a, double b, double u)
+{
+    if (u <= (a + 1.0) / (a + b + 2.0)) {
+        const double lower = betainc_impl(a, b, u, 0);
+        return {lower, 1.0 - lower};
+    }
+    // 1 - u is exact enough for u <= 0.5, and the swapped call does not swap back
+    const double upper = betainc_impl(b, a, 1.0 - u, 0);
+    return {1.0 - upper, upper};
+}
+
+/**
+ * @brief Solves a tail equation of the beta distribution for u in (0, 0.5]
+ *
+ * Finds u with I_u(a, b) = q (upper_tail = false) or 1 - I_u(a, b) = q
+ * (upper_tail = true). The unknown is kept at most 0.5, so it can be resolved
+ * with full relative precision near 0, and q is at most 0.5, so it is the tail
+ * that carries the significant digits.
+ *
+ * Newton's method runs on log(tail) against t = log(u), where the tail is
+ * close to a power of u and the iteration converges in a few steps even for
+ * probabilities such as 1e-300. Every evaluation narrows a bracket in t, and a
+ * step that leaves the bracket is replaced by bisection (or by a downward
+ * expansion while no lower bound is known), so the iteration cannot diverge.
+ *
+ * @param a First parameter (must be positive)
+ * @param b Second parameter (must be positive)
+ * @param q Target tail probability in (0, 0.5]
+ * @param upper_tail true to solve for the upper tail, false for the lower tail
+ * @return u in [0, 0.5]; 0 when the root is below the smallest positive double
+ * @throws std::runtime_error If the iteration does not converge
+ */
+inline double betaincinv_tail(double a, double b, double q, bool upper_tail)
+{
+    constexpr double kTol = 4.0 * std::numeric_limits<double>::epsilon();
+    constexpr int kMaxIter = 300;
+    constexpr double kHalf = 0.5;
+    constexpr double kQuarter = 0.25;
+
+    // +1: the tail increases with u (lower tail); -1: it decreases (upper tail)
+    const double sign = upper_tail ? -1.0 : 1.0;
+    const double log_q = std::log(q);
+    const double lbeta_ab = lbeta(a, b);
+    auto tail_at = [a, b, upper_tail](double u) {
+        const std::pair<double, double> tails = betainc_tails(a, b, u);
+        return upper_tail ? tails.second : tails.first;
+    };
+
+    // The root lies below the smallest positive double: report 0 (as an underflow)
+    const double u_min = std::numeric_limits<double>::denorm_min();
+    if (sign * (tail_at(u_min) - q) >= 0.0) {
+        return 0.0;
+    }
+
+    // Bracket in t = log(u). The lower end is open until an evaluation falls short.
+    double t_lo = -std::numeric_limits<double>::infinity();
+    double t_hi = std::log(kHalf);
+
+    // Initial value. Lower tail: I_u(a, b) ~ u^a / (a B(a, b)) as u -> 0.
+    // Upper tail: start near the mean; the bracketed iteration does the rest.
+    double t = upper_tail ? std::log(std::min(kQuarter, a / (a + b)))
+                          : (log_q + std::log(a) + lbeta_ab) / a;
+    if (!(t < t_hi)) {
+        t = std::log(kQuarter);
+    }
+
+    for (int iter = 0; iter < kMaxIter; ++iter) {
+        const double u = std::exp(t);
+        // exp() underflows to 0 for very negative t, where the tail is at its limit
+        double tail = upper_tail ? 1.0 : 0.0;
+        if (u > 0.0) {
+            tail = tail_at(u);
+        }
+        const double log_tail = std::log(tail);
+        const double h = log_tail - log_q;
+        if (std::abs(h) <= kTol) {
+            return u;
+        }
+        if (sign * h < 0.0) {
+            t_lo = t;
+        } else {
+            t_hi = t;
+        }
+
+        // d log(tail) / dt = sign * u * pdf(u) / tail
+        const double log_pdf = (a - 1.0) * t + (b - 1.0) * std::log1p(-u) - lbeta_ab;
+        const double slope = sign * std::exp(t + log_pdf - log_tail);
+        double t_new = t - h / slope;
+        // The negated test also catches a NaN step
+        if (!(t_new > t_lo && t_new < t_hi)) {
+            if (std::isfinite(t_lo)) {
+                t_new = 0.5 * (t_lo + t_hi);
+            } else {
+                t_new = t_hi - 2.0 * (std::abs(t_hi) + 1.0);
+            }
+        }
+        // A change in t is a relative change in u
+        if (std::abs(t_new - t) <= kTol * std::max(1.0, std::abs(t))) {
+            return std::exp(t_new);
+        }
+        t = t_new;
+    }
+    throw std::runtime_error("statcpp::betaincinv: did not converge");
+}
+
+/**
+ * @brief Inverse regularized incomplete beta function returning x and 1 - x
+ *
+ * Both values are accurate in relative terms, which matters when the quantile
+ * is close to 1: 1 - x then cannot be recovered from x. Callers that need the
+ * complement (such as f_quantile) use this instead of betaincinv.
+ *
+ * @param a First parameter (must be positive)
+ * @param b Second parameter (must be positive)
+ * @param p Probability in (0, 1)
+ * @return {x, 1 - x} such that I_x(a, b) = p
+ * @throws std::runtime_error If the iteration does not converge
+ */
+inline std::pair<double, double> betaincinv_pair(double a, double b, double p)
+{
+    constexpr double kHalf = 0.5;
+    // Work with the smaller of the two tail probabilities; 1 - p is exact for p > 0.5
+    const bool upper_tail = p > kHalf;
+    const double q = upper_tail ? 1.0 - p : p;
+
+    // Decide on which side of 0.5 the quantile lies
+    const std::pair<double, double> tails = betainc_tails(a, b, kHalf);
+    const bool at_most_half = upper_tail ? (tails.second <= q) : (tails.first >= q);
+    if (at_most_half) {
+        const double x = betaincinv_tail(a, b, q, upper_tail);
+        return {x, 1.0 - x};
+    }
+    // Solve for y = 1 - x instead: the lower tail of (a, b) at x is the upper tail of (b, a) at y
+    const double y = betaincinv_tail(b, a, q, !upper_tail);
+    return {1.0 - y, y};
+}
+
+}  // namespace detail
+
 /**
  * @brief Inverse regularized incomplete beta function
  *
@@ -296,13 +451,22 @@ inline double betainc(double a, double b, double x)
  * @param a First parameter (must be positive)
  * @param b Second parameter (must be positive)
  * @param p Probability value (must be in [0, 1])
- * @return x such that I_x(a, b) = p
+ * @return x such that I_x(a, b) = p; NaN if an argument is NaN
  * @throws std::domain_error If parameters are invalid
+ * @throws std::runtime_error If the iteration does not converge
  *
- * @note Uses Newton-Raphson iteration
+ * @note Solves for the smaller of x and 1 - x against the smaller of p and
+ *       1 - p, with bracketed Newton iteration on the logarithm of the tail
+ *       probability. The result has full relative precision in both tails,
+ *       including probabilities near the limits of double precision. A
+ *       quantile below the smallest positive double is returned as 0.
  */
 inline double betaincinv(double a, double b, double p)
 {
+    // A NaN argument gives NaN, as R's qbeta() does (docs/NAN_POLICY.md)
+    if (std::isnan(a) || std::isnan(b) || std::isnan(p)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (a <= 0.0 || b <= 0.0) {
         throw std::domain_error("statcpp::betaincinv: parameters must be positive");
     }
@@ -312,51 +476,7 @@ inline double betaincinv(double a, double b, double p)
     if (p == 0.0) return 0.0;
     if (p == 1.0) return 1.0;
 
-    const double eps = 1e-10;
-    const int max_iter = 100;
-
-    // Initial guess using approximation
-    double x = a / (a + b);
-    if (a < 1.0 || b < 1.0) {
-        x = 0.5;
-    }
-
-    // Newton-Raphson with bisection fallback
-    double lo = 0.0, hi = 1.0;
-
-    for (int i = 0; i < max_iter; ++i) {
-        double f = betainc(a, b, x) - p;
-
-        if (std::abs(f) < eps) {
-            return x;
-        }
-
-        // Update bisection bounds
-        if (f < 0.0) {
-            lo = x;
-        } else {
-            hi = x;
-        }
-
-        // Derivative: d/dx I_x(a,b) = x^(a-1) * (1-x)^(b-1) / B(a,b)
-        double df = std::exp((a - 1.0) * std::log(x) + (b - 1.0) * std::log(1.0 - x) - lbeta(a, b));
-
-        double dx = f / df;
-        double x_new = x - dx;
-
-        // Use bisection if Newton step goes out of bounds
-        if (x_new <= lo || x_new >= hi) {
-            x_new = (lo + hi) / 2.0;
-        }
-
-        if (std::abs(x_new - x) < eps * x) {
-            return x_new;
-        }
-
-        x = x_new;
-    }
-
-    return x;
+    return detail::betaincinv_pair(a, b, p).first;
 }
 
 // ============================================================================

@@ -9,9 +9,11 @@
 
 #pragma once
 
+#include <algorithm>
 #include <cmath>
 #include <limits>
 #include <stdexcept>
+#include <utility>
 
 namespace statcpp {
 
@@ -302,22 +304,179 @@ inline double betainc(double a, double b, double x)
     return betainc_impl(a, b, x, 0);
 }
 
+namespace detail {
+
+/**
+ * @brief u <= 0.5 における正則化不完全ベータ関数の両側の裾
+ *
+ * 連分数で直接求める側の裾は、どれほど小さくても相対精度を保つ。もう一方の
+ * 裾はその補数とする。
+ *
+ * @param a 第1パラメータ(正)
+ * @param b 第2パラメータ(正)
+ * @param u 評価点((0, 0.5])
+ * @return {I_u(a, b), 1 - I_u(a, b)}
+ */
+inline std::pair<double, double> betainc_tails(double a, double b, double u)
+{
+    if (u <= (a + 1.0) / (a + b + 2.0)) {
+        const double lower = betainc_impl(a, b, u, 0);
+        return {lower, 1.0 - lower};
+    }
+    // u <= 0.5 では 1 - u は十分に正確で、入れ替えた呼び出しは再び入れ替わらない
+    const double upper = betainc_impl(b, a, 1.0 - u, 0);
+    return {1.0 - upper, upper};
+}
+
+/**
+ * @brief ベータ分布の裾の方程式を u in (0, 0.5] について解く
+ *
+ * I_u(a, b) = q(upper_tail = false)または 1 - I_u(a, b) = q
+ * (upper_tail = true)を満たす u を求める。未知数を 0.5 以下に保つので 0 の
+ * 近くでも相対精度を失わず、q も 0.5 以下なので有効桁を担う側の裾になる。
+ *
+ * Newton 法は t = log(u) に対する log(裾確率) で行う。裾確率は u のべき乗に
+ * 近いため、1e-300 のような確率でも数回で収束する。評価のたびに t の区間を
+ * 狭め、区間を外れる更新は二分法(下端が未定の間は下方への拡大)に置き換える
+ * ので、反復は発散しない。
+ *
+ * @param a 第1パラメータ(正)
+ * @param b 第2パラメータ(正)
+ * @param q 目標の裾確率((0, 0.5])
+ * @param upper_tail 上側の裾を解くなら true、下側なら false
+ * @return [0, 0.5] の u。根が正の最小の double より小さい場合は 0
+ * @throws std::runtime_error 反復が収束しない場合
+ */
+inline double betaincinv_tail(double a, double b, double q, bool upper_tail)
+{
+    constexpr double kTol = 4.0 * std::numeric_limits<double>::epsilon();
+    constexpr int kMaxIter = 300;
+    constexpr double kHalf = 0.5;
+    constexpr double kQuarter = 0.25;
+
+    // +1: 裾確率が u とともに増える(下側)、-1: 減る(上側)
+    const double sign = upper_tail ? -1.0 : 1.0;
+    const double log_q = std::log(q);
+    const double lbeta_ab = lbeta(a, b);
+    auto tail_at = [a, b, upper_tail](double u) {
+        const std::pair<double, double> tails = betainc_tails(a, b, u);
+        return upper_tail ? tails.second : tails.first;
+    };
+
+    // 根が正の最小の double より小さい: 0 を返す(アンダーフロー扱い)
+    const double u_min = std::numeric_limits<double>::denorm_min();
+    if (sign * (tail_at(u_min) - q) >= 0.0) {
+        return 0.0;
+    }
+
+    // t = log(u) の区間。下端は評価値が目標に届かなくなるまで開いたままにする
+    double t_lo = -std::numeric_limits<double>::infinity();
+    double t_hi = std::log(kHalf);
+
+    // 初期値。下側: u -> 0 で I_u(a, b) ~ u^a / (a B(a, b))。
+    // 上側: 平均の近くから始め、区間付きの反復に任せる
+    double t = upper_tail ? std::log(std::min(kQuarter, a / (a + b)))
+                          : (log_q + std::log(a) + lbeta_ab) / a;
+    if (!(t < t_hi)) {
+        t = std::log(kQuarter);
+    }
+
+    for (int iter = 0; iter < kMaxIter; ++iter) {
+        const double u = std::exp(t);
+        // t が非常に小さいと exp() は 0 にアンダーフローし、裾確率は極限値になる
+        double tail = upper_tail ? 1.0 : 0.0;
+        if (u > 0.0) {
+            tail = tail_at(u);
+        }
+        const double log_tail = std::log(tail);
+        const double h = log_tail - log_q;
+        if (std::abs(h) <= kTol) {
+            return u;
+        }
+        if (sign * h < 0.0) {
+            t_lo = t;
+        } else {
+            t_hi = t;
+        }
+
+        // d log(裾確率) / dt = sign * u * pdf(u) / 裾確率
+        const double log_pdf = (a - 1.0) * t + (b - 1.0) * std::log1p(-u) - lbeta_ab;
+        const double slope = sign * std::exp(t + log_pdf - log_tail);
+        double t_new = t - h / slope;
+        // 否定形の判定は NaN の更新も捕らえる
+        if (!(t_new > t_lo && t_new < t_hi)) {
+            if (std::isfinite(t_lo)) {
+                t_new = 0.5 * (t_lo + t_hi);
+            } else {
+                t_new = t_hi - 2.0 * (std::abs(t_hi) + 1.0);
+            }
+        }
+        // t の変化は u の相対変化にあたる
+        if (std::abs(t_new - t) <= kTol * std::max(1.0, std::abs(t))) {
+            return std::exp(t_new);
+        }
+        t = t_new;
+    }
+    throw std::runtime_error("statcpp::betaincinv: did not converge");
+}
+
+/**
+ * @brief x と 1 - x を返す正則化不完全ベータ関数の逆関数
+ *
+ * 両方の値が相対精度を持つ。分位点が 1 に近いと 1 - x は x から復元できない
+ * ため、補数を必要とする呼び出し側(f_quantile など)は betaincinv の代わりに
+ * これを使う。
+ *
+ * @param a 第1パラメータ(正)
+ * @param b 第2パラメータ(正)
+ * @param p 確率((0, 1))
+ * @return I_x(a, b) = p を満たす {x, 1 - x}
+ * @throws std::runtime_error 反復が収束しない場合
+ */
+inline std::pair<double, double> betaincinv_pair(double a, double b, double p)
+{
+    constexpr double kHalf = 0.5;
+    // 2つの裾確率の小さい方を扱う。p > 0.5 では 1 - p は正確
+    const bool upper_tail = p > kHalf;
+    const double q = upper_tail ? 1.0 - p : p;
+
+    // 分位点が 0.5 のどちら側にあるかを判定する
+    const std::pair<double, double> tails = betainc_tails(a, b, kHalf);
+    const bool at_most_half = upper_tail ? (tails.second <= q) : (tails.first >= q);
+    if (at_most_half) {
+        const double x = betaincinv_tail(a, b, q, upper_tail);
+        return {x, 1.0 - x};
+    }
+    // 代わりに y = 1 - x を解く: x における (a, b) の下側は y における (b, a) の上側
+    const double y = betaincinv_tail(b, a, q, !upper_tail);
+    return {1.0 - y, y};
+}
+
+}  // namespace detail
+
 /**
  * @brief 正則化不完全ベータ関数の逆関数 (Inverse regularized incomplete beta function)
  *
  * I_x(a, b) = p を満たす x を計算します（分位点関数）。
- * Computes x such that I_x(a, b) = p (quantile function).
  *
  * @param a 第1パラメータ (first parameter, must be positive)
  * @param b 第2パラメータ (second parameter, must be positive)
  * @param p 確率値 (probability value, must be in [0, 1])
- * @return x such that I_x(a, b) = p
+ * @return I_x(a, b) = p を満たす x。引数が NaN なら NaN
  * @throws std::domain_error パラメータが無効な場合 (if parameters are invalid)
+ * @throws std::runtime_error 反復が収束しない場合
  *
- * @note Newton-Raphson 法を使用 (Uses Newton-Raphson iteration)
+ * @note x と 1 - x の小さい方を、p と 1 - p の小さい方に対して解く。裾確率の
+ *       対数に対する区間付き Newton 法を用いる。結果は両側の裾で相対精度を
+ *       保ち、倍精度の限界に近い確率でも同様である。正の最小の double より
+ *       小さい分位点は 0 を返す。
  */
 inline double betaincinv(double a, double b, double p)
 {
+    // 引数が NaN なら R の qbeta() と同じく NaN を返す(docs-ja/NAN_POLICY.md)
+    if (std::isnan(a) || std::isnan(b) || std::isnan(p)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (a <= 0.0 || b <= 0.0) {
         throw std::domain_error("statcpp::betaincinv: parameters must be positive");
     }
@@ -327,51 +486,7 @@ inline double betaincinv(double a, double b, double p)
     if (p == 0.0) return 0.0;
     if (p == 1.0) return 1.0;
 
-    const double eps = 1e-10;
-    const int max_iter = 100;
-
-    // Initial guess using approximation
-    double x = a / (a + b);
-    if (a < 1.0 || b < 1.0) {
-        x = 0.5;
-    }
-
-    // Newton-Raphson with bisection fallback
-    double lo = 0.0, hi = 1.0;
-
-    for (int i = 0; i < max_iter; ++i) {
-        double f = betainc(a, b, x) - p;
-
-        if (std::abs(f) < eps) {
-            return x;
-        }
-
-        // Update bisection bounds
-        if (f < 0.0) {
-            lo = x;
-        } else {
-            hi = x;
-        }
-
-        // Derivative: d/dx I_x(a,b) = x^(a-1) * (1-x)^(b-1) / B(a,b)
-        double df = std::exp((a - 1.0) * std::log(x) + (b - 1.0) * std::log(1.0 - x) - lbeta(a, b));
-
-        double dx = f / df;
-        double x_new = x - dx;
-
-        // Use bisection if Newton step goes out of bounds
-        if (x_new <= lo || x_new >= hi) {
-            x_new = (lo + hi) / 2.0;
-        }
-
-        if (std::abs(x_new - x) < eps * x) {
-            return x_new;
-        }
-
-        x = x_new;
-    }
-
-    return x;
+    return detail::betaincinv_pair(a, b, p).first;
 }
 
 // ============================================================================

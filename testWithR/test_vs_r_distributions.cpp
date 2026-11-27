@@ -89,6 +89,26 @@ R_SWEEP_TEST(RContinuousDistributions, BetaCdf, kX, EXPECT_R_PVALUE_RANGE,
 R_SWEEP_TEST(RContinuousDistributions, BetaQuantile, kP, EXPECT_R_PVALUE_RANGE,
              statcpp::beta_quantile(v, Case::kAlpha, Case::kBetaParam))
 
+/// @brief Beta quantiles in the tails and with small shapes, against qbeta() (v0.6.0, R17).
+TEST(RContinuousDistributions, BetaQuantileTails) {
+    using Case = ref::BetaQuantileTails;
+    std::vector<double> actual;
+    for (std::size_t i = 0; i < std::size(Case::kP); ++i) {
+        actual.push_back(statcpp::beta_quantile(Case::kP[i], Case::kAlpha[i], Case::kBetaParam[i]));
+    }
+    EXPECT_R_PVALUE_RANGE(actual, Case, kY);
+}
+
+/// @brief F quantiles with small degrees of freedom, up to 2.7e38, against qf() (v0.6.0, R17).
+TEST(RContinuousDistributions, FQuantileTails) {
+    using Case = ref::FQuantileTails;
+    std::vector<double> actual;
+    for (std::size_t i = 0; i < std::size(Case::kP); ++i) {
+        actual.push_back(statcpp::f_quantile(Case::kP[i], Case::kDf1[i], Case::kDf2[i]));
+    }
+    EXPECT_R_PVALUE_RANGE(actual, Case, kY);
+}
+
 R_SWEEP_TEST(RContinuousDistributions, ExponentialPdf, kX, EXPECT_R_RANGE,
              statcpp::exponential_pdf(v, Case::kLambda))
 R_SWEEP_TEST(RContinuousDistributions, ExponentialCdf, kX, EXPECT_R_RANGE,

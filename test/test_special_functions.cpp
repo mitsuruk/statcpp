@@ -141,6 +141,58 @@ TEST(BetaincinvTest, InverseProperty) {
     EXPECT_NEAR(statcpp::betainc(a, b, x), p, 1e-8);
 }
 
+/**
+ * @brief Tests betaincinv to full relative precision over a range of shapes (v0.6.0, R17)
+ * @test Round trip I_x(a, b) = p for small and large shapes and tail probabilities. Before
+ *       v0.6.0 the inversion stopped on an absolute tolerance of 1e-10, so a probability
+ *       of 1e-20 was returned as anything below about 1e-10.
+ */
+TEST(BetaincinvV060Test, RelativeRoundTrip) {
+    const double shapes[] = {0.1, 0.5, 2.0, 30.0};
+    const double probs[] = {1e-20, 1e-6, 0.01, 0.3};
+    for (double a : shapes) {
+        for (double b : shapes) {
+            for (double p : probs) {
+                const double x = statcpp::betaincinv(a, b, p);
+                ASSERT_GT(x, 0.0) << "a=" << a << " b=" << b << " p=" << p;
+                EXPECT_NEAR(statcpp::betainc(a, b, x) / p, 1.0, 1e-11)
+                    << "a=" << a << " b=" << b << " p=" << p;
+            }
+        }
+    }
+}
+
+/**
+ * @brief Tests the reflection I_x(a, b) = 1 - I_{1-x}(b, a) of the inverse (v0.6.0, R17)
+ * @test betaincinv(a, b, p) + betaincinv(b, a, 1 - p) = 1, in the upper tail included.
+ */
+TEST(BetaincinvV060Test, Reflection) {
+    const double cases[][3] = {{2.0, 0.1, 0.99}, {0.5, 3.0, 0.2}, {5.0, 5.0, 0.999}};
+    for (const auto& c : cases) {
+        const double sum = statcpp::betaincinv(c[0], c[1], c[2]) + statcpp::betaincinv(c[1], c[0], 1.0 - c[2]);
+        EXPECT_NEAR(sum, 1.0, 1e-14);
+    }
+}
+
+/**
+ * @brief Tests that a quantile below the smallest positive double is returned as 0 (v0.6.0, R17)
+ * @test With a = 0.001 the quantile of 1e-10 is about (1e-10)^1000, which underflows.
+ */
+TEST(BetaincinvV060Test, UnderflowReturnsZero) {
+    EXPECT_EQ(statcpp::betaincinv(0.001, 1.0, 1e-10), 0.0);
+}
+
+/**
+ * @brief Tests that a NaN argument gives NaN (v0.6.0, R17)
+ * @test R's qbeta() returns NaN; the bracketed iteration must not be entered.
+ */
+TEST(BetaincinvV060Test, NaNArgument) {
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    EXPECT_TRUE(std::isnan(statcpp::betaincinv(nan, 2.0, 0.5)));
+    EXPECT_TRUE(std::isnan(statcpp::betaincinv(2.0, nan, 0.5)));
+    EXPECT_TRUE(std::isnan(statcpp::betaincinv(2.0, 2.0, nan)));
+}
+
 // ============================================================================
 // Error Function Tests
 // ============================================================================

@@ -30,6 +30,14 @@ statcpp ライブラリの変更履歴を記録します.
   切片を平均から求めるのに X を中心化していなかったため, `lambda = 0` でも最小二乗法と一致しなかった
   (X = y = {1, 2, 3} で切片0, 傾き1ではなく切片2, 傾き0.143). glmnet と同じく X を常に中心化し,
   `standardize` は尺度変換だけを切り替えるようにした.
+- **`betaincinv()` / `beta_quantile()` / `f_quantile()`**: 逆関数の反復を絶対許容差 1e-10 で止めていたため,
+  裾の分位点が相対精度を失っていた. `beta_quantile(0.025, 0.01, 0.01)` で 7.8e-131 ではなく 3.9e-31 を返し,
+  上側の裾では途中で止まり(`beta_quantile(0.99, 2, 0.1)` で 1 ではなく, CDF が 0.896 の 0.99999999994),
+  `f_quantile(0.99, 1, 0.1)` で 2.7e38 ではなく 9.6e14 を返していた. x と 1 - x の小さい方を, 小さい方の
+  裾確率に対して, 裾確率の対数に対する区間付き Newton 法で解くようにし, `f_quantile()` は x と 1 - x の
+  両方をそこから得る. R と相対誤差 1e-12 程度で一致する. 正の最小の double より小さい分位点は 0 を返し,
+  `betaincinv()` の引数が NaN なら NaN を返す. 反復が収束しなければ, 未収束の値を返さず
+  `std::runtime_error` を送出する.
 
 ### Changed (変更)
 
@@ -52,8 +60,9 @@ statcpp ライブラリの変更履歴を記録します.
   逆向きの場合に例外になる理由を説明するようにした. `example_missing_data` は統合した分散を
   統合した平均の分散と表示し, `example_model_selection` は `cv_ridge()` の結果の2番目の要素を
   「最適係数」ではなく各λの交差検証誤差と表示するようにした.
-- **testWithR**: 修正した入力について, R 4.4.2 との比較を8件追加した(`fisher.test`, 対立仮説ごとの
-  `wilcox.test`, `chisq.test`, `prop.test`, `cluster::silhouette`, `glmnet(standardize = FALSE)`).
+- **testWithR**: 修正した入力について, R 4.4.2 との比較を10件追加した(`fisher.test`, 対立仮説ごとの
+  `wilcox.test`, `chisq.test`, `prop.test`, `cluster::silhouette`, `glmnet(standardize = FALSE)`,
+  裾の `qbeta` と `qf`).
   `testWithR/METHODOLOGY.md` を参照.
 
 ## [0.5.1] - 2026-10-29

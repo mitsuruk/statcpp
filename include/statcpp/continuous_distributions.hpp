@@ -17,6 +17,7 @@
 #include <limits>
 #include <random>
 #include <stdexcept>
+#include <utility>
 
 namespace statcpp {
 
@@ -550,6 +551,7 @@ inline double beta_cdf(double x, double alpha, double beta_param)
  * @param beta_param Shape parameter beta
  * @return Quantile
  * @throws std::invalid_argument If alpha <= 0, beta_param <= 0, or p is outside [0, 1]
+ * @throws std::runtime_error If the iteration does not converge (see betaincinv)
  */
 inline double beta_quantile(double p, double alpha, double beta_param)
 {
@@ -994,21 +996,19 @@ inline double f_cdf(double x, double df1, double df2)
 }
 
 /**
- * @brief F-distribution quantile function (Newton-Raphson method)
+ * @brief F-distribution quantile function
  *
  * @param p Probability (0 <= p <= 1)
  * @param df1 First degrees of freedom
  * @param df2 Second degrees of freedom
- * @return Quantile
+ * @return Quantile (0 for p = 0, +infinity for p = 1)
  * @throws std::invalid_argument If df1 <= 0, df2 <= 0, or p is outside [0, 1]
+ * @throws std::runtime_error If the beta quantile iteration does not converge
  *
- * @note Uses Newton-Raphson iteration with tolerance eps = 1e-10 and
- *       maximum 50 iterations. If the iteration does not converge within
- *       the maximum number of iterations, the best approximation so far is
- *       returned (no exception is thrown). For interior points (0 < p < 1),
- *       the result is a finite value. Boundary values p = 0 or p = 1 may
- *       return +/-infinity as per the distribution definition. In practice,
- *       convergence is achieved for all typical input ranges.
+ * @note Computed from the beta quantile through X = (df2 / df1) Z / (1 - Z),
+ *       Z ~ Beta(df1 / 2, df2 / 2), with Z and 1 - Z both obtained to full
+ *       relative precision (see betaincinv). This holds in both tails and for
+ *       small degrees of freedom, where the quantile can exceed 1e38.
  *
  * @note Returns NaN if the input contains NaN, as R does (docs/NAN_POLICY.md).
  */
@@ -1030,43 +1030,11 @@ inline double f_quantile(double p, double df1, double df2)
     if (p == 0.0) return 0.0;
     if (p == 1.0) return std::numeric_limits<double>::infinity();
 
-    // Initial guess using beta quantile
-    double z = betaincinv(df1 / 2.0, df2 / 2.0, p);
-    double x = df2 * z / (df1 * (1.0 - z));
-    if (!std::isfinite(x) || x <= 0.0) {
-        x = 1.0;
-    }
-
-    const double eps = 1e-10;
-    const int max_iter = 50;
-
-    for (int i = 0; i < max_iter; ++i) {
-        if (!std::isfinite(x) || x <= 0.0) {
-            x = 1.0;
-        }
-        double f = f_cdf(x, df1, df2) - p;
-        if (std::abs(f) < eps) {
-            return x;
-        }
-        double fprime = f_pdf(x, df1, df2);
-        if (fprime == 0.0) break;
-
-        double x_new = x - f / fprime;
-        if (x_new <= 0.0) {
-            x_new = x / 2.0;
-        }
-
-        if (std::abs(x_new - x) < eps * x) {
-            return x_new;
-        }
-
-        x = x_new;
-    }
-
-    if (!std::isfinite(x) || x <= 0.0) {
-        x = 1.0;
-    }
-    return x;
+    // X = (df2 / df1) * Z / (1 - Z) with Z ~ Beta(df1 / 2, df2 / 2). The pair
+    // keeps 1 - Z accurate when Z is close to 1 (the upper tail), where the
+    // quantile can be as large as 1e38 and cannot be recovered from Z alone.
+    const std::pair<double, double> z = detail::betaincinv_pair(df1 / 2.0, df2 / 2.0, p);
+    return df2 * z.first / (df1 * z.second);
 }
 
 /**

@@ -864,6 +864,41 @@ local({
     emit_grid("GammaincLowerInv", "R: qgamma(p, a)", list(a = a), ps, qgamma(ps, a), xname = "p")
 })
 
+# v0.6.0 (R17): beta and F quantiles in the tails, with small shapes and
+# probabilities down to 1e-200. Before v0.6.0 statcpp stopped the inversion on
+# an absolute tolerance, so these lost all relative precision (or never reached
+# the tail). R's qbeta() and qf() themselves fail for some extreme arguments
+# (for example qf(0.025, 0.2, 0.2) misses its probability by 4e-7), so every
+# point is first checked against pbeta() on the tail that carries the
+# probability, and the script stops if R's own quantile does not round-trip.
+local({
+    r_roundtrip_ok <- function(log_err) all(abs(log_err) < 1e-11)
+
+    bp <- c(0.025, 0.01, 1e-200, 1e-50, 1e-100, 0.999, 0.5)
+    ba <- c(0.01, 0.1, 2, 0.5, 5, 0.5, 0.001)
+    bb <- c(0.01, 2, 3, 0.5, 30, 200, 0.01)
+    bx <- qbeta(bp, ba, bb)
+    b_err <- ifelse(bp <= 0.5, pbeta(bx, ba, bb, log.p = TRUE) - log(bp),
+                    pbeta(bx, ba, bb, lower.tail = FALSE, log.p = TRUE) - log1p(-bp))
+    stopifnot(r_roundtrip_ok(b_err))
+    emit("BetaQuantileTails", "R: qbeta(p, shape1, shape2) in the tails",
+         data = list(p = bp, alpha = ba, beta_param = bb), expect = list(y = bx), prtol = 1e-10,
+         caveat = "Both sides invert the tail probability with full relative precision, so the agreement is far tighter than the 1e-8 used for other distribution-derived values; measured worst case is 2.3e-12 relative (shape 0.001, where the quantile is the probability raised to the power 1/shape).")
+
+    fp  <- c(0.99, 0.975, 0.999, 0.9, 1e-10)
+    fd1 <- c(1, 0.2, 0.5, 2, 5)
+    fd2 <- c(0.1, 0.2, 0.5, 0.3, 5)
+    fx <- qf(fp, fd1, fd2)
+    z <- fd1 * fx / (fd1 * fx + fd2)
+    w <- fd2 / (fd1 * fx + fd2)
+    f_err <- ifelse(fp <= 0.5, pbeta(z, fd1 / 2, fd2 / 2, log.p = TRUE) - log(fp),
+                    pbeta(w, fd2 / 2, fd1 / 2, log.p = TRUE) - log1p(-fp))
+    stopifnot(r_roundtrip_ok(f_err))
+    emit("FQuantileTails", "R: qf(p, df1, df2) with small degrees of freedom",
+         data = list(p = fp, df1 = fd1, df2 = fd2), expect = list(y = fx), prtol = 1e-10,
+         caveat = "The upper quantiles reach 2.7e38; they need 1 - Z of the underlying beta quantile Z to full relative precision, which cannot be recovered from Z.")
+})
+
 write_header("r_reference_distributions.hpp",
              "R reference values for continuous, discrete and special functions.")
 
