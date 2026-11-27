@@ -808,16 +808,20 @@ Advanced missing data handling.
 | -------- | ----------- |
 | `analyze_missing_patterns` | Analyze missing data patterns |
 | `create_missing_indicator` | Create missing indicator matrix |
-| `test_mcar_simple` | Simple MCAR test |
-| `diagnose_missing_mechanism` | Diagnose missing data mechanism |
-| `impute_conditional_mean` | Conditional mean imputation |
-| `multiple_imputation_pmm` | Multiple imputation (PMM) |
-| `multiple_imputation_bootstrap` | Multiple imputation (bootstrap) |
+| `test_mcar_simple` | Simple MCAR diagnostic (not Little's test; p-value not calibrated) |
+| `diagnose_missing_mechanism` | Missing data mechanism diagnostic (does not identify the mechanism) |
+| `impute_conditional_mean` | Conditional mean imputation (first predictor only) |
+| `multiple_imputation_pmm` | Multiple imputation (simplified PMM, no parameter draws) |
+| `multiple_imputation_bootstrap` | Multiple imputation (bootstrap, column-wise normal draws) |
 | `sensitivity_analysis_pattern_mixture` | Pattern mixture sensitivity analysis |
-| `sensitivity_analysis_selection_model` | Selection model sensitivity analysis |
+| `sensitivity_analysis_selection_model` | Mean-shift sensitivity analysis (no selection model is fitted) |
 | `find_tipping_point` | Tipping point analysis |
 | `extract_complete_cases` | Extract complete cases |
 | `correlation_matrix_pairwise` | Pairwise complete correlation matrix |
+
+> **Note (simplified methods):** The MCAR check, the mechanism diagnosis, both multiple imputations
+> and the selection-model sensitivity analysis are simplified versions whose inferential properties
+> have not been verified. Read the `@warning` of each function before using its result for inference.
 
 ### 31. Umbrella Header (`statcpp.hpp`)
 

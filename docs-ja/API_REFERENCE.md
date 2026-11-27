@@ -807,16 +807,19 @@ x < 0.5 で反射公式 log(π / sin(πx)) を使い、この区間では sin(π
 | ---- | ---- |
 | `analyze_missing_patterns` | 欠損データパターンの分析 |
 | `create_missing_indicator` | 欠損インディケータ行列の作成 |
-| `test_mcar_simple` | 簡易 MCAR 検定 |
-| `diagnose_missing_mechanism` | 欠損データメカニズムの診断 |
-| `impute_conditional_mean` | 条件付き平均代入 |
-| `multiple_imputation_pmm` | 多重代入法（PMM, m >= 2） |
-| `multiple_imputation_bootstrap` | 多重代入法（ブートストラップ, m >= 2） |
+| `test_mcar_simple` | 簡易 MCAR 診断(Little の検定ではなく, p 値は校正されていない) |
+| `diagnose_missing_mechanism` | 欠損データメカニズムの診断(メカニズムを識別しない) |
+| `impute_conditional_mean` | 条件付き平均代入(先頭の予測変数のみ) |
+| `multiple_imputation_pmm` | 多重代入法(簡易 PMM, パラメータ抽出なし, m >= 2) |
+| `multiple_imputation_bootstrap` | 多重代入法(ブートストラップ, 列ごとの正規乱数, m >= 2) |
 | `sensitivity_analysis_pattern_mixture` | パターン混合感度分析 |
-| `sensitivity_analysis_selection_model` | 選択モデル感度分析 |
+| `sensitivity_analysis_selection_model` | 平均シフトによる感度分析(選択モデルは当てはめない) |
 | `find_tipping_point` | ティッピングポイント分析 |
 | `extract_complete_cases` | 完全ケースの抽出 |
 | `correlation_matrix_pairwise` | ペアワイズ完全相関行列 |
+
+> **注意(簡易な手法):** MCAR の診断, 欠損メカニズムの診断, 2つの多重代入法, 選択モデルの感度分析は,
+> 推論上の性質を確認していない簡易版である. 結果を推論に使う前に, 各関数の `@warning` を読むこと.
 
 ### 31. アンブレラヘッダー (`statcpp.hpp`)
 

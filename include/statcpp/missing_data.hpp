@@ -18,6 +18,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <limits>
 #include <random>
 #include <stdexcept>
 #include <string>
@@ -205,6 +206,14 @@ inline std::vector<std::vector<double>> create_missing_indicator(
  * @param data 2D data for testing (rows: observations, columns: variables)
  * @return mcar_test_result Test result (chi-square statistic, p-value, degrees of freedom, conclusion)
  * @throws std::invalid_argument If data is empty
+ *
+ * @warning This is not Little's MCAR test, and its p-value is not calibrated. The statistic
+ *          sums squared Welch t statistics, which are neither chi-square distributed in finite
+ *          samples nor independent of one another (they share rows and variables), yet the sum
+ *          is referred to a chi-square distribution with one degree of freedom per term. The
+ *          nominal level is therefore not guaranteed, and correlated or duplicated columns can
+ *          change the conclusion. Use the result as a descriptive diagnostic; for Little's test
+ *          use, for example, R's naniar::mcar_test.
  */
 inline mcar_test_result test_mcar_simple(
     const std::vector<std::vector<double>>& data)
@@ -326,6 +335,13 @@ inline mcar_test_result test_mcar_simple(
  *
  * @param data 2D data for diagnosis (rows: observations, columns: variables)
  * @return missing_mechanism Estimated missing mechanism
+ *
+ * @warning The result does not identify the missing mechanism. Not rejecting MCAR does not
+ *          show that the data are MCAR (the check may lack power), and MAR and MNAR cannot in
+ *          general be told apart from the observed data, so mar only means "not consistent
+ *          with MCAR by test_mcar_simple". The uncalibrated p-value of test_mcar_simple is
+ *          inherited. Justify a MAR assumption with subject-matter knowledge and a sensitivity
+ *          analysis, not with this value.
  */
 inline missing_mechanism diagnose_missing_mechanism(
     const std::vector<std::vector<double>>& data)
@@ -373,6 +389,14 @@ struct multiple_imputation_result {
  * @return std::vector<double> Values of target_col after imputation
  * @throws std::invalid_argument If row sizes are inconsistent, or target_col or an index in
  *         predictor_cols is not a column of data
+ *
+ * @warning Only the first column of predictor_cols enters the regression, but a complete case
+ *          requires every listed predictor to be observed: unused predictors reduce the
+ *          training rows, and the result depends on their order. A missing target whose first
+ *          predictor is also missing is filled with the complete-case mean of the target.
+ *
+ * @note If the target column has no observed value, its missing values stay NaN; before
+ *       v0.6.0 they were filled with 0, a value with no basis in the data.
  */
 inline std::vector<double> impute_conditional_mean(
     const std::vector<std::vector<double>>& data,
@@ -417,14 +441,16 @@ inline std::vector<double> impute_conditional_mean(
     }
 
     if (complete_cases.empty()) {
-        // If no complete cases, use simple mean imputation
+        // If no complete cases, use simple mean imputation; an entirely missing target has
+        // no basis for any value and stays NaN (docs/NAN_POLICY.md)
         std::vector<double> non_na;
         for (const auto& row : data) {
             if (!is_na(row[target_col])) {
                 non_na.push_back(row[target_col]);
             }
         }
-        double fill_val = non_na.empty() ? 0.0 : mean(non_na.begin(), non_na.end());
+        double fill_val = non_na.empty() ? std::numeric_limits<double>::quiet_NaN()
+                                         : mean(non_na.begin(), non_na.end());
         for (const auto& row : data) {
             result.push_back(is_na(row[target_col]) ? fill_val : row[target_col]);
         }
@@ -496,6 +522,14 @@ inline std::vector<double> impute_conditional_mean(
  * @param seed Random seed (0 for random seed)
  * @return multiple_imputation_result Multiple imputation result
  * @throws std::invalid_argument If data is empty
+ *
+ * @warning This is not the standard predictive mean matching of multiple imputation (as in
+ *          mice). The regression parameters are not drawn anew for each imputation, so only
+ *          the choice among the nearest donors varies between imputations, and donors are
+ *          matched by the distance between their observed value and the predicted value of the
+ *          missing row rather than between predicted values. The between-imputation variance
+ *          can be too small and the pooled intervals too narrow; the calibration of the
+ *          inference has not been verified.
  */
 inline multiple_imputation_result multiple_imputation_pmm(
     const std::vector<std::vector<double>>& data,
@@ -668,6 +702,12 @@ inline multiple_imputation_result multiple_imputation_pmm(
  *
  * @note A column with no observed value in a bootstrap sample is imputed from the observed values of the
  *       original data; an entirely missing column stays NaN (docs/NAN_POLICY.md).
+ *
+ * @warning Missing cells are drawn from a normal distribution with the column's bootstrap mean
+ *          and standard deviation, without conditioning on the other variables of the row.
+ *          This is not bootstrap regression imputation: it ignores the relationships between
+ *          columns, can bias means and regression coefficients under MAR, and can produce
+ *          unsuitable values for nonnegative or discrete variables.
  */
 inline multiple_imputation_result multiple_imputation_bootstrap(
     const std::vector<std::vector<double>>& data,
@@ -926,6 +966,13 @@ inline sensitivity_analysis_result sensitivity_analysis_pattern_mixture(
  * @param phi_values Vector of sensitivity parameter phi values
  * @return sensitivity_analysis_result Sensitivity analysis result
  * @throws std::invalid_argument If data is empty or all values are missing
+ *
+ * @warning Despite its name, this does not fit a selection model. The missing values are given
+ *          the mean (observed mean) - 0.5 * phi * (observed standard deviation), a mean shift
+ *          scaled by the observed standard deviation; no selection probability such as
+ *          logit P(R = 1 | Y) = alpha + phi * Y is estimated. The result is therefore not the
+ *          sensitivity analysis of that model, and rescaling Y together with phi changes the
+ *          conclusion. Interpret phi as a shift in standard-deviation units.
  */
 inline sensitivity_analysis_result sensitivity_analysis_selection_model(
     const std::vector<double>& data,
@@ -965,15 +1012,13 @@ inline sensitivity_analysis_result sensitivity_analysis_selection_model(
     result.original_mean = obs_mean;
     result.original_var = obs_var;
 
-    // Selection model: logit(P(R=1|Y)) = alpha + phi * Y
-    // phi > 0: Higher values more likely to be observed (missing values tend to be lower)
-    // phi < 0: Lower values more likely to be observed (missing values tend to be higher)
-    // phi = 0: MAR
+    // Mean shift for the missing values: E[Y | R = 0] = E[Y | R = 1] - 0.5 * phi * SD_obs.
+    // No selection model such as logit(P(R=1|Y)) = alpha + phi * Y is fitted.
+    // phi > 0: missing values lower than observed; phi < 0: higher; phi = 0: MAR
 
     for (double phi : phi_values) {
-        // Simplified correction: adjust expected value of missing based on phi
-        // If phi is positive, missing values tend to be lower than observed
-        double adjustment = -phi * obs_std * 0.5;  // Scaling factor
+        // Shift of the missing-value mean, in units of the observed standard deviation
+        double adjustment = -phi * obs_std * 0.5;
         double imputed_mean = obs_mean + adjustment;
 
         double n_obs = static_cast<double>(observed.size());
@@ -989,8 +1034,8 @@ inline sensitivity_analysis_result sensitivity_analysis_selection_model(
     }
 
     result.interpretation =
-        "Selection model sensitivity analysis. "
-        "phi represents the dependence of missingness on the outcome value. "
+        "Mean-shift sensitivity analysis (no selection model is fitted). "
+        "The missing values are given the mean: observed mean - 0.5 * phi * observed SD. "
         "phi=0 corresponds to MAR assumption. "
         "phi>0 implies missing values tend to be lower than observed values.";
 

@@ -18,6 +18,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <limits>
 #include <random>
 #include <stdexcept>
 #include <string>
@@ -211,6 +212,13 @@ inline std::vector<std::vector<double>> create_missing_indicator(
  * @param data 検定対象の2次元データ（行: 観測、列: 変数）
  * @return mcar_test_result 検定結果（χ²統計量、p値、自由度、判定結果）
  * @throws std::invalid_argument データが空の場合、または行サイズが不一致の場合
+ *
+ * @warning これは Little の MCAR 検定ではなく、p 値は校正されていない。統計量は Welch の
+ *          t 統計量の二乗の和であり、各項は有限標本でカイ二乗分布に従わず、行と変数を
+ *          共有するため互いに独立でもない。それにもかかわらず、和を項数を自由度とする
+ *          カイ二乗分布で評価している。そのため名目の有意水準は保証されず、相関の強い列や
+ *          重複した列で結論が変わりうる。記述的な診断として使うこと。Little の検定には、
+ *          例えば R の naniar::mcar_test を使う。
  */
 inline mcar_test_result test_mcar_simple(
     const std::vector<std::vector<double>>& data)
@@ -335,6 +343,12 @@ inline mcar_test_result test_mcar_simple(
  *
  * @param data 診断対象の2次元データ（行: 観測、列: 変数）
  * @return missing_mechanism 推定された欠損メカニズム（mcar または mar）
+ *
+ * @warning 結果は欠損メカニズムを識別しない。MCAR を棄却できないことは MCAR の証明では
+ *          なく(検出力不足でも起こる)、MAR と MNAR は一般に観測データだけでは区別できない。
+ *          したがって mar は「test_mcar_simple により MCAR と整合しない」という意味しか
+ *          持たない。test_mcar_simple の校正されていない p 値も引き継ぐ。MAR の仮定は、
+ *          この値ではなく、対象分野の知識と感度分析で正当化すること。
  */
 inline missing_mechanism diagnose_missing_mechanism(
     const std::vector<std::vector<double>>& data)
@@ -382,6 +396,14 @@ struct multiple_imputation_result {
  * @return std::vector<double> 代入後の target_col の値
  * @throws std::invalid_argument 行ごとにサイズが異なる場合、または target_col や predictor_cols の
  *         列番号が data の列に存在しない場合
+ *
+ * @warning 回帰に使うのは predictor_cols の先頭の列だけだが、完全ケースには指定した
+ *          すべての予測変数の観測を要求する。そのため使わない予測変数も学習行を減らし、
+ *          結果は予測変数の並べ方に依存する。先頭の予測変数も欠損している行の対象値は、
+ *          完全ケースにおける対象列の平均で埋める。
+ *
+ * @note 対象列に観測値が1つもない場合、欠損値は NaN のまま残す。v0.6.0 より前は、
+ *       データに根拠のない 0 で埋めていた。
  */
 inline std::vector<double> impute_conditional_mean(
     const std::vector<std::vector<double>>& data,
@@ -426,14 +448,16 @@ inline std::vector<double> impute_conditional_mean(
     }
 
     if (complete_cases.empty()) {
-        // 完全ケースがない場合は単純平均代入
+        // 完全ケースがない場合は単純平均代入。対象列がすべて欠損なら値の根拠がないので
+        // NaN のまま残す(docs-ja/NAN_POLICY.md)
         std::vector<double> non_na;
         for (const auto& row : data) {
             if (!is_na(row[target_col])) {
                 non_na.push_back(row[target_col]);
             }
         }
-        double fill_val = non_na.empty() ? 0.0 : mean(non_na.begin(), non_na.end());
+        double fill_val = non_na.empty() ? std::numeric_limits<double>::quiet_NaN()
+                                         : mean(non_na.begin(), non_na.end());
         for (const auto& row : data) {
             result.push_back(is_na(row[target_col]) ? fill_val : row[target_col]);
         }
@@ -505,6 +529,12 @@ inline std::vector<double> impute_conditional_mean(
  * @param seed 乱数シード（0の場合はランダムシード）
  * @return multiple_imputation_result 多重代入結果
  * @throws std::invalid_argument データが空の場合
+ *
+ * @warning これは多重代入の標準的な予測平均マッチング(mice など)ではない。代入ごとに
+ *          回帰パラメータを抽出し直さないため、代入間で変わるのは近傍ドナーの選択だけで
+ *          ある。またドナーは、予測値同士ではなく、ドナーの観測値と欠損行の予測値の距離で
+ *          選ぶ。代入間分散が過小になり、統合した区間が狭くなりうる。推論の校正は
+ *          確認されていない。
  */
 inline multiple_imputation_result multiple_imputation_pmm(
     const std::vector<std::vector<double>>& data,
@@ -674,6 +704,11 @@ inline multiple_imputation_result multiple_imputation_pmm(
  * @throws std::invalid_argument データが空の場合
  *
  * @note ブートストラップ標本に観測値がない列は元データの観測値から補完し、列全体が欠損なら NaN のまま残す(docs-ja/NAN_POLICY.md)。
+ *
+ * @warning 欠損セルは、列ごとのブートストラップ平均と標準偏差を持つ正規分布から、同じ行の
+ *          他の変数で条件付けずに生成する。これはブートストラップ回帰代入ではない。
+ *          列間の関係を無視し、MAR のもとで平均や回帰係数に偏りを生じうる。非負値や
+ *          離散値の変数には不適切な値を生成しうる。
  */
 inline multiple_imputation_result multiple_imputation_bootstrap(
     const std::vector<std::vector<double>>& data,
@@ -929,6 +964,12 @@ inline sensitivity_analysis_result sensitivity_analysis_pattern_mixture(
  * @param phi_values 感度パラメータ phi の値のベクトル
  * @return sensitivity_analysis_result 感度分析結果
  * @throws std::invalid_argument データが空の場合、または全て欠損の場合
+ *
+ * @warning 名前に反して、選択モデルを当てはめるものではない。欠損値に
+ *          (観測値の平均) - 0.5 * phi * (観測値の標準偏差) の平均を与える、観測値の
+ *          標準偏差で尺度を合わせた平均シフトである。logit P(R = 1 | Y) = alpha + phi * Y の
+ *          ような選択確率は推定しない。そのため結果はそのモデルの感度分析ではなく、Y と phi を
+ *          整合的に尺度変換しても結論が変わる。phi は標準偏差を単位とするシフトと解釈すること。
  */
 inline sensitivity_analysis_result sensitivity_analysis_selection_model(
     const std::vector<double>& data,
@@ -968,15 +1009,13 @@ inline sensitivity_analysis_result sensitivity_analysis_selection_model(
     result.original_mean = obs_mean;
     result.original_var = obs_var;
 
-    // 選択モデル: logit(P(R=1|Y)) = alpha + phi * Y
-    // phi > 0: 高い値ほど観測されやすい（欠損値は低い傾向）
-    // phi < 0: 低い値ほど観測されやすい（欠損値は高い傾向）
-    // phi = 0: MAR
+    // 欠損値の平均シフト: E[Y | R = 0] = E[Y | R = 1] - 0.5 * phi * SD_obs。
+    // logit(P(R=1|Y)) = alpha + phi * Y のような選択モデルは当てはめない。
+    // phi > 0: 欠損値は観測値より低い、phi < 0: 高い、phi = 0: MAR
 
     for (double phi : phi_values) {
-        // 簡易的な補正: 欠損値の期待値を phi に基づいて調整
-        // phi が正なら欠損値は観測値より低い傾向
-        double adjustment = -phi * obs_std * 0.5;  // スケーリング係数
+        // 欠損値の平均のシフト(観測値の標準偏差を単位とする)
+        double adjustment = -phi * obs_std * 0.5;
         double imputed_mean = obs_mean + adjustment;
 
         double n_obs = static_cast<double>(observed.size());
@@ -992,8 +1031,8 @@ inline sensitivity_analysis_result sensitivity_analysis_selection_model(
     }
 
     result.interpretation =
-        "Selection model sensitivity analysis. "
-        "phi represents the dependence of missingness on the outcome value. "
+        "Mean-shift sensitivity analysis (no selection model is fitted). "
+        "The missing values are given the mean: observed mean - 0.5 * phi * observed SD. "
         "phi=0 corresponds to MAR assumption. "
         "phi>0 implies missing values tend to be lower than observed values.";
 

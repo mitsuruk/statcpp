@@ -59,6 +59,8 @@ statcpp ライブラリの変更履歴を記録します.
   ずれた軸に射影され, 新しい観測1つは常に 0 になっていた(testWithR のケースの `{4, 4}` で, R の
   `predict(prcomp)` のスコアではなく 0). `pca()` が訓練データの平均を新しいメンバ `pca_result::mean` に
   保存し, `pca_transform()` はそれで中心化するようにした. 訓練データ自身のスコアは変わらない.
+- **`impute_conditional_mean()`**: 観測値が1つもない対象列を, データに根拠のない 0 で埋めていた.
+  欠損値を NaN のまま残すようにした(docs-ja/NAN_POLICY.md).
 
 ### Changed (変更)
 
@@ -81,6 +83,13 @@ statcpp ライブラリの変更履歴を記録します.
 
 ### Documentation (ドキュメント)
 
+- **欠損データ**(`missing_data.hpp`): 簡易な手法の限界を `@warning` と API_REFERENCE に明記した.
+  名前と結果は変えていない. `test_mcar_simple()` は Little の検定ではなく, p 値は校正されていない.
+  `diagnose_missing_mechanism()` は欠損メカニズムを識別しない. `multiple_imputation_pmm()` は回帰
+  パラメータを抽出しない. `multiple_imputation_bootstrap()` は列ごとに独立に生成する.
+  `impute_conditional_mean()` は先頭の予測変数だけを使う. `sensitivity_analysis_selection_model()` は
+  選択モデルを当てはめず, 欠損値の平均を標準偏差の 0.5 phi 倍だけずらす. その `interpretation` の
+  文字列もそう説明するようにした.
 - **サンプル**(`examples/`, `examples-ja/`): `example_power_analysis` は正の効果で "less" の標本数を求め,
   検出力がほぼ0の n = 125 を表示していた. 上記の検査により異常終了するようになったため, d = -0.5 を使い,
   逆向きの場合に例外になる理由を説明するようにした. `example_missing_data` は統合した分散を

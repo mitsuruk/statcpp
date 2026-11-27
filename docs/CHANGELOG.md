@@ -73,6 +73,8 @@ case was checked against R 4.4.2.
   `predict(prcomp)` score). `pca()` now stores the training mean in the new member
   `pca_result::mean`, and `pca_transform()` centers with it. Scores of the training data
   itself are unchanged.
+- **`impute_conditional_mean()`**: A target column with no observed value was filled with 0,
+  a value with no basis in the data. Its missing values now stay NaN (docs/NAN_POLICY.md).
 
 ### Changed
 
@@ -99,6 +101,14 @@ These inputs used to return a value that looked valid; they now throw `std::inva
 
 ### Documentation
 
+- **Missing data** (`missing_data.hpp`): The simplified methods now state their limits in a
+  `@warning` and in API_REFERENCE; their names and results are unchanged.
+  `test_mcar_simple()` is not Little's test and its p-value is not calibrated;
+  `diagnose_missing_mechanism()` does not identify the mechanism; `multiple_imputation_pmm()`
+  does not draw the regression parameters; `multiple_imputation_bootstrap()` draws each column
+  independently; `impute_conditional_mean()` uses only the first predictor; and
+  `sensitivity_analysis_selection_model()` fits no selection model but shifts the mean of the
+  missing values by 0.5 phi standard deviations. Its `interpretation` string now says so.
 - **Examples** (`examples/`, `examples-ja/`): `example_power_analysis` computed a "less"
   sample size for a positive effect and printed n = 125, whose power is near 0; with the
   check above it aborted. It now uses d = -0.5 and explains why the opposite direction
