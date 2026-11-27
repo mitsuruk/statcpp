@@ -772,3 +772,39 @@ TEST(WilcoxonSignedRankV060Test, NoCorrectionAtCentre) {
     const std::vector<double> d = {1.0, -1.0};
     EXPECT_DOUBLE_EQ(statcpp::wilcoxon_signed_rank_test(d.begin(), d.end(), 0.0).p_value, 1.0);
 }
+
+/**
+ * @brief Tests the exact n = 3 distribution of W at its endpoints (v0.6.0, R09)
+ * @test W ranges over [3/4, 1] for n = 3: two equal values give W = 3/4 with p = 0, and
+ *       equally spaced values give W = 1 with p = 1. Before v0.6.0 the n <= 11
+ *       normalizing transform was applied to n = 3 as well.
+ */
+TEST(ShapiroWilkV060Test, ExactEndpointsForThree) {
+    const std::vector<double> tied = {0.0, 0.0, 1.0};
+    const auto r_tied = statcpp::shapiro_wilk_test(tied.begin(), tied.end());
+    EXPECT_NEAR(r_tied.statistic, 0.75, 1e-15);
+    EXPECT_NEAR(r_tied.p_value, 0.0, 1e-7);
+
+    const std::vector<double> spaced = {1.0, 2.0, 3.0};
+    const auto r_spaced = statcpp::shapiro_wilk_test(spaced.begin(), spaced.end());
+    EXPECT_NEAR(r_spaced.statistic, 1.0, 1e-15);
+    EXPECT_NEAR(r_spaced.p_value, 1.0, 1e-15);
+}
+
+/**
+ * @brief Tests that W for n = 4 and 5 does not depend on location and scale (v0.6.0, R09)
+ * @test The coefficients changed for n = 4 and 5; W must stay invariant under x -> 3 x + 10.
+ */
+TEST(ShapiroWilkV060Test, AffineInvarianceSmallN) {
+    const std::vector<std::vector<double>> samples = {{1.0, 2.0, 3.0, 5.0}, {1.0, 2.0, 3.0, 4.0, 12.0}};
+    for (const auto& x : samples) {
+        std::vector<double> y;
+        for (double v : x) {
+            y.push_back(3.0 * v + 10.0);
+        }
+        const auto rx = statcpp::shapiro_wilk_test(x.begin(), x.end());
+        const auto ry = statcpp::shapiro_wilk_test(y.begin(), y.end());
+        EXPECT_NEAR(rx.statistic, ry.statistic, 1e-14);
+        EXPECT_NEAR(rx.p_value, ry.p_value, 1e-13);
+    }
+}

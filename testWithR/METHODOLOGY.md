@@ -123,9 +123,13 @@ The v0.6.0 corrections added cases at the inputs where statcpp disagreed with R:
 |`SilhouetteDuplicatePoints`|`cluster::silhouette`|NaN for a = b = 0|
 |`LassoRegressionUnstandardized`|`glmnet(standardize = FALSE)`, `lm`|X not centred without standardization|
 |`BetaQuantileTails`, `FQuantileTails`|`qbeta`, `qf`|inversion stopped on an absolute tolerance; upper tail stopped short|
+|`ShapiroWilkSmallN3`, `N4`, `N5`|`shapiro.test`|coefficients for n <= 5 and the n = 3 p-value|
 
 `WilcoxonSignedRankAlternatives` and `ChisqTestIndependenceReduced` cover inputs whose
-results did not change. Run against the v0.5.1 headers, the eight other tests fail.
+results did not change. Run against the v0.5.1 headers, the nine other tests fail.
+The existing `ShapiroWilk` and `NaShapiroWilk` cases were tightened from 1e-6 (W) and
+5e-2 (p-value) to 1e-8: statcpp and R use the same Royston (1992) approximation, and the
+looser bounds rested on the mistaken assumption that the polynomials differed.
 
 R's own `qbeta` and `qf` are wrong for some extreme arguments (for example
 `qf(0.025, 0.2, 0.2)` misses its probability by 4e-7, and `qbeta(1e-300, 1e4, 30)`

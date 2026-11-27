@@ -530,4 +530,23 @@ TEST(RParametricTests, ChisqTestIndependenceReduced) {
     EXPECT_R_PVALUE(r.p_value, Case, kPValue);
 }
 
+/// @brief Run the Shapiro-Wilk test on a small sample and compare with R.
+template <typename Case>
+void ExpectShapiroWilk()
+{
+    const auto x = AsVector(Case::kX);
+    const auto r = statcpp::shapiro_wilk_test(x.begin(), x.end());
+    EXPECT_R_FIELD(r.statistic, Case, kStatistic);
+    EXPECT_R_PVALUE(r.p_value, Case, kPValue);
+}
+
+/// @brief Shapiro-Wilk for n = 3, 4 and 5 against shapiro.test (R09).
+///
+/// Before v0.6.0 the p-value differed for all three and W for n = 4 and 5.
+TEST(RNonparametricTests, ShapiroWilkSmallN) {
+    ExpectShapiroWilk<ref::ShapiroWilkSmallN3>();
+    ExpectShapiroWilk<ref::ShapiroWilkSmallN4>();
+    ExpectShapiroWilk<ref::ShapiroWilkSmallN5>();
+}
+
 }  // namespace

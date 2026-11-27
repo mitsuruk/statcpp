@@ -205,45 +205,46 @@ test_result shapiro_wilk_test(Iterator first, Iterator last)
     }
 
     // Compute a coefficients using Royston's algorithm
+    constexpr double kSqrtHalf = 0.70710678118654752440;
     std::vector<double> a(n, 0.0);
 
-    if (n <= 5) {
-        // For very small n, use simple approximation
-        double sqrt_sum_m2 = std::sqrt(sum_m2);
-        for (std::size_t i = 0; i < n; ++i) {
-            a[i] = m_vals[i] / sqrt_sum_m2;
-        }
+    if (n == 3) {
+        // n = 3 の厳密な係数(Shapiro and Wilk, 1965): a = (-sqrt(1/2), 0, sqrt(1/2))
+        a[0] = -kSqrtHalf;
+        a[2] = kSqrtHalf;
     } else {
-        // Royston's polynomial approximation for a_n
+        // Royston (1992): a_n(n >= 4)と a_{n-1}(n >= 6)は、正規化した m_n, m_{n-1} に
+        // u = 1/sqrt(n) の多項式を加えたもの。残りの係数は、ベクトルの長さが 1 に
+        // なるよう m_i を尺度変換する
         double sqrt_n = std::sqrt(static_cast<double>(n));
         double u = 1.0 / sqrt_n;
 
-        // a_n coefficient (for largest order statistic)
+        // a_n 係数(最大の順序統計量)
         double a_n = -2.706056 * std::pow(u, 5) + 4.434685 * std::pow(u, 4)
                      - 2.071190 * std::pow(u, 3) - 0.147981 * std::pow(u, 2)
                      + 0.221157 * u + m_vals[n - 1] / std::sqrt(sum_m2);
-
-        // a_{n-1} coefficient
-        double a_n1 = -3.582633 * std::pow(u, 5) + 5.682633 * std::pow(u, 4)
-                      - 1.752461 * std::pow(u, 3) - 0.293762 * std::pow(u, 2)
-                      + 0.042981 * u + m_vals[n - 2] / std::sqrt(sum_m2);
-
-        // Set the extreme coefficients
         a[n - 1] = a_n;
         a[0] = -a_n;
-        if (n > 3) {
+
+        // 両端で固定する係数の数と、それ以外の係数に使う phi
+        std::size_t n_fixed = 1;
+        double phi = (sum_m2 - 2.0 * m_vals[n - 1] * m_vals[n - 1]) / (1.0 - 2.0 * a_n * a_n);
+        if (n > 5) {
+            // a_{n-1} 係数
+            double a_n1 = -3.582633 * std::pow(u, 5) + 5.682633 * std::pow(u, 4)
+                          - 1.752461 * std::pow(u, 3) - 0.293762 * std::pow(u, 2)
+                          + 0.042981 * u + m_vals[n - 2] / std::sqrt(sum_m2);
             a[n - 2] = a_n1;
             a[1] = -a_n1;
+            n_fixed = 2;
+            phi = (sum_m2 - 2.0 * m_vals[n - 1] * m_vals[n - 1]
+                   - 2.0 * m_vals[n - 2] * m_vals[n - 2])
+                  / (1.0 - 2.0 * a_n * a_n - 2.0 * a_n1 * a_n1);
         }
-
-        // Compute phi for intermediate coefficients
-        double phi = (sum_m2 - 2.0 * m_vals[n - 1] * m_vals[n - 1]
-                      - 2.0 * m_vals[n - 2] * m_vals[n - 2])
-                     / (1.0 - 2.0 * a_n * a_n - 2.0 * a_n1 * a_n1);
 
         if (phi > 0) {
             double sqrt_phi = std::sqrt(phi);
-            for (std::size_t i = 2; i < n - 2; ++i) {
+            for (std::size_t i = n_fixed; i < n - n_fixed; ++i) {
                 a[i] = m_vals[i] / sqrt_phi;
             }
         }
@@ -259,6 +260,14 @@ test_result shapiro_wilk_test(Iterator first, Iterator last)
 
     // Clamp W to valid range [0, 1]
     w = std::max(0.0, std::min(1.0, w));
+
+    // n = 3 の厳密な p 値(Shapiro and Wilk, 1965): W は [3/4, 1] 上で密度
+    // (3 / pi) (1 - W)^(-1/2) W^(-1/2) を持つので P(W' <= W) = (6 / pi) (asin(sqrt(W)) - pi / 3)
+    if (n == 3) {
+        double p_exact = 6.0 / pi * (std::asin(std::sqrt(w)) - pi / 3.0);
+        p_exact = std::max(0.0, std::min(1.0, p_exact));
+        return {w, p_exact, static_cast<double>(n), alternative_hypothesis::less};
+    }
 
     // Approximation for p-value using transformation to normal
     double ln_n = std::log(static_cast<double>(n));

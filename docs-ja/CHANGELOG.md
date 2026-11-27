@@ -38,6 +38,11 @@ statcpp ライブラリの変更履歴を記録します.
   両方をそこから得る. R と相対誤差 1e-12 程度で一致する. 正の最小の double より小さい分位点は 0 を返し,
   `betaincinv()` の引数が NaN なら NaN を返す. 反復が収束しなければ, 未収束の値を返さず
   `std::runtime_error` を送出する.
+- **`shapiro_wilk_test()`**: n <= 5 の係数に, Royston (1992) の近似ではなく正規化した順序統計量の期待値を
+  使い, n = 3 の p 値に n <= 11 用の正規化変換を使っていた. n = 4, 5 で W が, n = 3, 4, 5 で p 値が
+  誤っていた. `{1, 2, 4}` で p = 0.637 ではなく 0.755, `{1, 2, 3, 4, 12}` で W = 0.787, p = 0.063 では
+  なく 0.771, 0.046 を返していた. R の `shapiro.test()` と同じく, n = 3 は厳密な係数と厳密な p 値,
+  n = 4, 5 は a_n に Royston の多項式を使う. n >= 6 の結果は変わらない.
 
 ### Changed (変更)
 
@@ -60,9 +65,9 @@ statcpp ライブラリの変更履歴を記録します.
   逆向きの場合に例外になる理由を説明するようにした. `example_missing_data` は統合した分散を
   統合した平均の分散と表示し, `example_model_selection` は `cv_ridge()` の結果の2番目の要素を
   「最適係数」ではなく各λの交差検証誤差と表示するようにした.
-- **testWithR**: 修正した入力について, R 4.4.2 との比較を10件追加した(`fisher.test`, 対立仮説ごとの
+- **testWithR**: 修正した入力について, R 4.4.2 との比較を11件追加した(`fisher.test`, 対立仮説ごとの
   `wilcox.test`, `chisq.test`, `prop.test`, `cluster::silhouette`, `glmnet(standardize = FALSE)`,
-  裾の `qbeta` と `qf`).
+  裾の `qbeta` と `qf`, n = 3, 4, 5 の `shapiro.test`).
   `testWithR/METHODOLOGY.md` を参照.
 
 ## [0.5.1] - 2026-10-29

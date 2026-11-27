@@ -45,6 +45,13 @@ case was checked against R 4.4.2.
   Results now agree with R to about 1e-12 relative. A quantile below the smallest positive
   double is returned as 0, a NaN argument of `betaincinv()` gives NaN, and an iteration that
   does not converge throws `std::runtime_error` instead of returning an unconverged value.
+- **`shapiro_wilk_test()`**: For n <= 5 the coefficients were the normalized expected order
+  statistics instead of Royston's (1992) approximation, and n = 3 used the n <= 11
+  normalizing transform for its p-value. W was wrong for n = 4 and 5 and the p-value for
+  n = 3, 4 and 5: `{1, 2, 4}` gave p = 0.755 instead of 0.637, and `{1, 2, 3, 4, 12}` gave
+  W = 0.771 and p = 0.046 instead of 0.787 and 0.063. n = 3 now uses the exact coefficients
+  and the exact p-value, and n = 4, 5 use Royston's polynomial for a_n, as R's
+  `shapiro.test()` does. Results for n >= 6 are unchanged.
 
 ### Changed
 
@@ -70,9 +77,10 @@ These inputs used to return a value that looked valid; they now throw `std::inva
   throws. `example_missing_data` labels the pooled variance as the variance of the pooled
   mean, and `example_model_selection` labels the second member of the `cv_ridge()` result
   as the CV error for each lambda instead of "Optimal coefficients".
-- **testWithR**: Ten comparisons with R 4.4.2 cover the corrected inputs (`fisher.test`,
+- **testWithR**: Eleven comparisons with R 4.4.2 cover the corrected inputs (`fisher.test`,
   `wilcox.test` for each alternative, `chisq.test`, `prop.test`, `cluster::silhouette`,
-  `glmnet(standardize = FALSE)`, and `qbeta` and `qf` in the tails); see
+  `glmnet(standardize = FALSE)`, `qbeta` and `qf` in the tails, and `shapiro.test` for
+  n = 3, 4, 5); see
   `testWithR/METHODOLOGY.md`.
 
 ## [0.5.1] - 2026-10-29

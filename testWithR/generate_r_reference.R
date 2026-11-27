@@ -346,15 +346,16 @@ emit("KruskalWallis", "R: kruskal.test(groups)",
      expect = list(statistic = unname(r$statistic), df = unname(r$parameter),
                    p_value = r$p.value))
 
-# statcpp implements the Royston approximation; R uses the same family of
-# approximations but not an identical polynomial, so the p-value needs a much
-# looser bound than the rest of this file.
+# statcpp and R both implement Royston's (1992) approximation, so W and the
+# p-value agree to about 1e-9; the residual comes from the normal quantiles of
+# the expected order statistics. Before v0.6.0 the bounds here were 1e-6 and 5e-2
+# on the assumption that the polynomials differed.
 r <- shapiro.test(x1)
 emit("ShapiroWilk", "R: shapiro.test(x)",
      data   = list(x = x1),
      expect = list(statistic = unname(r$statistic), p_value = r$p.value),
-     rtol = 1e-6, prtol = 5e-2,
-     caveat = "statcpp and R use different Shapiro-Wilk approximations; only agreement to a few percent is expected.")
+     rtol = 1e-8, prtol = 1e-8,
+     caveat = "Both use Royston's (1992) approximation; they differ only through the normal quantiles of the expected order statistics.")
 
 # statcpp now uses the Dallal and Wilkinson (1986) analytic approximation, which
 # is published for p <= 0.10. Three samples are used: two well inside that range,
@@ -600,6 +601,21 @@ local({
          expect = list(statistic = unname(r$statistic), df = unname(r$parameter),
                        p_value = r$p.value),
          caveat = "The table {{10, 20, 0}, {20, 10, 0}} without its empty column. statcpp now rejects the empty column; it used to keep df = 2.")
+})
+
+# v0.6.0 (R09): Shapiro-Wilk for n = 3, 4 and 5. Before v0.6.0 statcpp used
+# a_i = m_i / sqrt(sum m^2) for n <= 5 and the n <= 11 normalizing transform for
+# n = 3, so W was wrong for n = 4, 5 and the p-value for n = 3, 4, 5.
+local({
+    samples <- list(N3 = c(1, 2, 4), N4 = c(1, 2, 3, 5), N5 = c(1, 2, 3, 4, 12))
+    for (k in names(samples)) {
+        r <- shapiro.test(samples[[k]])
+        emit(sprintf("ShapiroWilkSmall%s", k), sprintf("R: shapiro.test(c(%s))", toString(samples[[k]])),
+             data   = list(x = samples[[k]]),
+             expect = list(statistic = unname(r$statistic), p_value = r$p.value),
+             rtol = 1e-8, prtol = 1e-8,
+             caveat = if (k == "N3") "n = 3 has exact coefficients (-sqrt(1/2), 0, sqrt(1/2)) and the exact p-value (6 / pi) (asin(sqrt(W)) - pi / 3)." else "a_n is Royston's polynomial in 1 / sqrt(n) (a_{n-1} is only used from n = 6).")
+    }
 })
 
 write_header("r_reference_hypothesis.hpp",
@@ -2245,8 +2261,8 @@ local({
     emit("NaShapiroWilk", "R: shapiro.test(x) with NA in x (NA removed)",
          data   = list(x = na_x),
          expect = list(statistic = unname(r$statistic), p_value = r$p.value),
-         rtol = 1e-6, prtol = 5e-2,
-         caveat = "statcpp and R use different Shapiro-Wilk approximations; only agreement to a few percent is expected.")
+             rtol = 1e-8, prtol = 1e-8,
+         caveat = "Both use Royston's (1992) approximation; they differ only through the normal quantiles of the expected order statistics.")
 
     av <- list(c(5.1, 4.9, NA, 5.3, 5.0), c(4.5, 4.7, 4.3, NA, 4.6), c(5.6, NA, 5.9, 5.4, 5.8))
     g  <- factor(rep(seq_along(av), lengths(av)))

@@ -267,13 +267,13 @@ struct KruskalWallis {
 /**
  * @brief R: shapiro.test(x)
  *
- * statcpp and R use different Shapiro-Wilk approximations; only agreement to a few percent is
- * expected.
+ * Both use Royston's (1992) approximation; they differ only through the normal quantiles of
+ * the expected order statistics.
  */
 struct ShapiroWilk {
-    static constexpr double kRtol = 1e-06;
+    static constexpr double kRtol = 1e-08;
     static constexpr double kAtol = 0.0;
-    static constexpr double kPRtol = 0.05;
+    static constexpr double kPRtol = 1e-08;
     static constexpr double kX[] = {0x1.4666666666666p+2, 0x1.399999999999ap+2, 0x1.5333333333333p+2, 0x1.4666666666666p+2, 0x1.3333333333333p+2, 0x1.4cccccccccccdp+2, 0x1.4p+2, 0x1.399999999999ap+2};
     static constexpr double kStatistic = 0x1.ee6a92f7dab3bp-1;
     static constexpr double kPValue = 0x1.b94da3f6cd6bp-1;
@@ -654,6 +654,49 @@ struct ChisqTestIndependenceReduced {
     static constexpr double kStatistic = 0x1.aaaaaaaaaaaabp+2;
     static constexpr std::size_t kDf = 1;
     static constexpr double kPValue = 0x1.41e3995fed2edp-7;
+};
+
+/**
+ * @brief R: shapiro.test(c(1, 2, 4))
+ *
+ * n = 3 has exact coefficients (-sqrt(1/2), 0, sqrt(1/2)) and the exact p-value (6 / pi)
+ * (asin(sqrt(W)) - pi / 3).
+ */
+struct ShapiroWilkSmallN3 {
+    static constexpr double kRtol = 1e-08;
+    static constexpr double kAtol = 0.0;
+    static constexpr double kPRtol = 1e-08;
+    static constexpr double kX[] = {0x1p+0, 0x1p+1, 0x1p+2};
+    static constexpr double kStatistic = 0x1.edb6db6db6db6p-1;
+    static constexpr double kPValue = 0x1.461608554dd53p-1;
+};
+
+/**
+ * @brief R: shapiro.test(c(1, 2, 3, 5))
+ *
+ * a_n is Royston's polynomial in 1 / sqrt(n) (a_{n-1} is only used from n = 6).
+ */
+struct ShapiroWilkSmallN4 {
+    static constexpr double kRtol = 1e-08;
+    static constexpr double kAtol = 0.0;
+    static constexpr double kPRtol = 1e-08;
+    static constexpr double kX[] = {0x1p+0, 0x1p+1, 0x1.8p+1, 0x1.4p+2};
+    static constexpr double kStatistic = 0x1.f157e39ae3429p-1;
+    static constexpr double kPValue = 0x1.b32f600b03e9dp-1;
+};
+
+/**
+ * @brief R: shapiro.test(c(1, 2, 3, 4, 12))
+ *
+ * a_n is Royston's polynomial in 1 / sqrt(n) (a_{n-1} is only used from n = 6).
+ */
+struct ShapiroWilkSmallN5 {
+    static constexpr double kRtol = 1e-08;
+    static constexpr double kAtol = 0.0;
+    static constexpr double kPRtol = 1e-08;
+    static constexpr double kX[] = {0x1p+0, 0x1p+1, 0x1.8p+1, 0x1p+2, 0x1.8p+3};
+    static constexpr double kStatistic = 0x1.92da2e2af44ebp-1;
+    static constexpr double kPValue = 0x1.0211026e6d758p-4;
 };
 
 }  // namespace statcpp_test::r_ref

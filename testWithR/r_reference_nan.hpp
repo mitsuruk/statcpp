@@ -132,13 +132,13 @@ struct NaKruskalWallis {
 /**
  * @brief R: shapiro.test(x) with NA in x (NA removed)
  *
- * statcpp and R use different Shapiro-Wilk approximations; only agreement to a few percent is
- * expected.
+ * Both use Royston's (1992) approximation; they differ only through the normal quantiles of
+ * the expected order statistics.
  */
 struct NaShapiroWilk {
-    static constexpr double kRtol = 1e-06;
+    static constexpr double kRtol = 1e-08;
     static constexpr double kAtol = 0.0;
-    static constexpr double kPRtol = 0.05;
+    static constexpr double kPRtol = 1e-08;
     static constexpr double kX[] = {0x1.4666666666666p+2, ::statcpp_test::kNaN, 0x1.399999999999ap+2, 0x1.5333333333333p+2, 0x1.4666666666666p+2, 0x1.3333333333333p+2, ::statcpp_test::kNaN, 0x1.4cccccccccccdp+2, 0x1.4p+2, 0x1.399999999999ap+2};
     static constexpr double kStatistic = 0x1.ee6a92f7dab3bp-1;
     static constexpr double kPValue = 0x1.b94da3f6cd6bp-1;
