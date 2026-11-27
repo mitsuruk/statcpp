@@ -1873,16 +1873,16 @@ local({
              explained_variance = ev[1:2],
              explained_variance_ratio = (ev / sum(ev))[1:2],
              power_iteration_value = eg$values[1]),
-         prtol = 1e-6,
-         caveat = "statcpp obtains the components by power iteration with deflation rather than a full eigendecomposition, so agreement is about 1.8e-07 relative. PCA eigenvector signs are arbitrary, so each component is normalised to have a positive largest-magnitude loading before comparison. standardize uses the sample standard deviation, matching scale().")
+         prtol = 1e-12,
+         caveat = "PCA eigenvector signs are arbitrary, so each component is normalised to have a positive largest-magnitude loading before comparison. Before v0.6.0 statcpp used power iteration with deflation and agreed only to 1.8e-07 relative; with the Jacobi eigendecomposition the agreement is 2.3e-15. standardize uses the sample standard deviation, matching scale().")
 
     # pca_transform: scores on the sign-normalised components.
     centred <- sweep(M, 2, colMeans(M), "-")
     emit("PcaTransform", "R: centred data projected onto the sign-normalised components",
          data   = list(x = M, n_components = 2L),
          expect = list(scores = as.vector(t(centred %*% comps))),
-         prtol = 1e-5,
-         caveat = "Scores inherit the loading error from power iteration with deflation and amplify it: measured agreement is 1.8e-06 relative.")
+         prtol = 1e-12,
+         caveat = "Before v0.6.0 the scores inherited the loading error of power iteration with deflation (1.8e-06 relative); measured agreement is now 4.7e-15.")
 
     # v0.6.0 (R07): scores of new observations, centred with the training mean as
     # predict.prcomp does. Before v0.6.0 pca_transform centred the new data with
@@ -1894,8 +1894,51 @@ local({
     emit("PcaTransformNewData", "R: predict(prcomp(x), newdata) on the sign-normalised components",
          data   = list(x = M, n_components = 2L, x_new = x_new),
          expect = list(scores = as.vector(t(unname(pred)))),
-         prtol = 1e-5,
+         prtol = 1e-12,
          caveat = "The first new row is also projected on its own: centred with the training mean it keeps its score, while centring with its own mean would give 0.")
+})
+
+# v0.6.0 (R06): eigenvalues that power iteration from the fixed starting vector
+# (1, ..., 1) / sqrt(p) with deflation could not reach. Before v0.6.0 two
+# perfectly anti-correlated variables gave explained variances (0, 0) instead of
+# (2, 0), a covariance with a repeated eigenvalue lost the second one, and
+# {{2, -1}, {-1, 2}} gave 1 instead of 3. pca() and power_iteration() now use a
+# full Jacobi eigendecomposition.
+local({
+    fix_sign <- function(v) if (v[which.max(abs(v))] < 0) -v else v
+    eig_tol <- 1e-14
+
+    # The leading eigenvector (1, -1) / sqrt(2) is orthogonal to the starting vector
+    anti <- matrix(c(1, -1,  2, -2,  3, -3), ncol = 2, byrow = TRUE)
+    pa <- prcomp(anti)
+    # Two variables with the same variance and no correlation: eigenvalue 2/3 twice
+    rep_m <- matrix(c(1, 0,  -1, 0,  0, 1,  0, -1), ncol = 2, byrow = TRUE)
+    pr2 <- prcomp(rep_m)
+    emit("PcaDegenerateEigenvalues", "R: prcomp(x)$sdev^2 for anti-correlated variables and for a repeated eigenvalue",
+         data   = list(anti = anti, repeated = rep_m),
+         expect = list(anti_variance = pa$sdev^2, repeated_variance = pr2$sdev^2),
+         rtol = 1e-12, atol = eig_tol,
+         caveat = "The second eigenvalue of the anti-correlated data is 0 up to rounding on both sides, so an absolute tolerance of 1e-14 is used. Components are not compared: they are not unique for a repeated eigenvalue.")
+
+    # A generic case with all components: two strongly anti-correlated variables and a third
+    gen <- matrix(c(1.0, -1.1, 0.3,  2.0, -1.9, -0.2,  3.0, -3.2, 0.1,
+                    4.0, -3.9, -0.4,  5.0, -5.1, 0.2,  6.0, -5.8, -0.1), ncol = 3, byrow = TRUE)
+    pg <- prcomp(gen)
+    emit("PcaAntiCorrelated", "R: prcomp(x) for two anti-correlated variables and a weakly varying third one",
+         data   = list(x = gen, n_components = 3L),
+         expect = list(explained_variance = pg$sdev^2,
+                       components = as.vector(t(apply(pg$rotation, 2, fix_sign)))),
+         rtol = 1e-12, atol = eig_tol,
+         caveat = "Each component is normalised to a positive largest-magnitude loading on both sides.")
+
+    # power_iteration returns the eigenvalue of largest magnitude, which may be negative
+    m1 <- matrix(c(2, -1, -1, 2), 2)
+    m2 <- matrix(c(1, 2, 2, -3), 2)
+    m3 <- matrix(c(4, 1, 0,  1, 3, 1,  0, 1, -6), 3, byrow = TRUE)
+    dominant <- function(m) { ev <- eigen(m, symmetric = TRUE)$values; ev[which.max(abs(ev))] }
+    emit("PowerIterationDominant", "R: eigen(m)$values of largest magnitude",
+         data   = list(m1 = m1, m2 = m2, m3 = m3),
+         expect = list(values = c(dominant(m1), dominant(m2), dominant(m3))))
 })
 
 # ---------------------------------------------------------------------------

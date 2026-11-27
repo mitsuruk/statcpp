@@ -162,15 +162,15 @@ struct Influence {
 /**
  * @brief R: cov, cor, scale, prcomp and eigen; component signs normalised on both sides
  *
- * statcpp obtains the components by power iteration with deflation rather than a full
- * eigendecomposition, so agreement is about 1.8e-07 relative. PCA eigenvector signs are
- * arbitrary, so each component is normalised to have a positive largest-magnitude loading
- * before comparison. standardize uses the sample standard deviation, matching scale().
+ * PCA eigenvector signs are arbitrary, so each component is normalised to have a positive
+ * largest-magnitude loading before comparison. Before v0.6.0 statcpp used power iteration with
+ * deflation and agreed only to 1.8e-07 relative; with the Jacobi eigendecomposition the
+ * agreement is 2.3e-15. standardize uses the sample standard deviation, matching scale().
  */
 struct Multivariate {
     static constexpr double kRtol = 1e-12;
     static constexpr double kAtol = 0.0;
-    static constexpr double kPRtol = 1e-06;
+    static constexpr double kPRtol = 1e-12;
     static constexpr double kXFlat[] = {0x1.0cccccccccccdp+2, 0x1.0cccccccccccdp+1, 0x1.6p+2, 0x1.e666666666666p+1, 0x1.b333333333333p+1, 0x1.0666666666666p+2, 0x1.4666666666666p+2, 0x1.ccccccccccccdp+0, 0x1.8cccccccccccdp+2, 0x1.7333333333333p+1, 0x1.2666666666666p+2, 0x1.a666666666666p+1, 0x1.9333333333333p+2, 0x1.4p+1, 0x1.c666666666666p+2, 0x1.8cccccccccccdp+1, 0x1.f333333333333p+1, 0x1.e666666666666p+1, 0x1.7333333333333p+2, 0x1.199999999999ap+1, 0x1.ap+2, 0x1.2p+2, 0x1.8cccccccccccdp+1, 0x1.4p+2, 0x1.4cccccccccccdp+1, 0x1.399999999999ap+2, 0x1.7333333333333p+1, 0x1.b99999999999ap+2, 0x1.8p+0, 0x1.f333333333333p+2, 0x1.ccccccccccccdp+1, 0x1.0cccccccccccdp+2, 0x1p+2, 0x1.599999999999ap+2, 0x1.6666666666666p+1, 0x1.8p+2};
     static constexpr std::size_t kXRows = 12;
     static constexpr std::size_t kXCols = 3;
@@ -188,13 +188,13 @@ struct Multivariate {
 /**
  * @brief R: centred data projected onto the sign-normalised components
  *
- * Scores inherit the loading error from power iteration with deflation and amplify it:
- * measured agreement is 1.8e-06 relative.
+ * Before v0.6.0 the scores inherited the loading error of power iteration with deflation
+ * (1.8e-06 relative); measured agreement is now 4.7e-15.
  */
 struct PcaTransform {
     static constexpr double kRtol = 1e-12;
     static constexpr double kAtol = 0.0;
-    static constexpr double kPRtol = 1e-05;
+    static constexpr double kPRtol = 1e-12;
     static constexpr double kXFlat[] = {0x1.0cccccccccccdp+2, 0x1.0cccccccccccdp+1, 0x1.6p+2, 0x1.e666666666666p+1, 0x1.b333333333333p+1, 0x1.0666666666666p+2, 0x1.4666666666666p+2, 0x1.ccccccccccccdp+0, 0x1.8cccccccccccdp+2, 0x1.7333333333333p+1, 0x1.2666666666666p+2, 0x1.a666666666666p+1, 0x1.9333333333333p+2, 0x1.4p+1, 0x1.c666666666666p+2, 0x1.8cccccccccccdp+1, 0x1.f333333333333p+1, 0x1.e666666666666p+1, 0x1.7333333333333p+2, 0x1.199999999999ap+1, 0x1.ap+2, 0x1.2p+2, 0x1.8cccccccccccdp+1, 0x1.4p+2, 0x1.4cccccccccccdp+1, 0x1.399999999999ap+2, 0x1.7333333333333p+1, 0x1.b99999999999ap+2, 0x1.8p+0, 0x1.f333333333333p+2, 0x1.ccccccccccccdp+1, 0x1.0cccccccccccdp+2, 0x1p+2, 0x1.599999999999ap+2, 0x1.6666666666666p+1, 0x1.8p+2};
     static constexpr std::size_t kXRows = 12;
     static constexpr std::size_t kXCols = 3;
@@ -211,7 +211,7 @@ struct PcaTransform {
 struct PcaTransformNewData {
     static constexpr double kRtol = 1e-12;
     static constexpr double kAtol = 0.0;
-    static constexpr double kPRtol = 1e-05;
+    static constexpr double kPRtol = 1e-12;
     static constexpr double kXFlat[] = {0x1.0cccccccccccdp+2, 0x1.0cccccccccccdp+1, 0x1.6p+2, 0x1.e666666666666p+1, 0x1.b333333333333p+1, 0x1.0666666666666p+2, 0x1.4666666666666p+2, 0x1.ccccccccccccdp+0, 0x1.8cccccccccccdp+2, 0x1.7333333333333p+1, 0x1.2666666666666p+2, 0x1.a666666666666p+1, 0x1.9333333333333p+2, 0x1.4p+1, 0x1.c666666666666p+2, 0x1.8cccccccccccdp+1, 0x1.f333333333333p+1, 0x1.e666666666666p+1, 0x1.7333333333333p+2, 0x1.199999999999ap+1, 0x1.ap+2, 0x1.2p+2, 0x1.8cccccccccccdp+1, 0x1.4p+2, 0x1.4cccccccccccdp+1, 0x1.399999999999ap+2, 0x1.7333333333333p+1, 0x1.b99999999999ap+2, 0x1.8p+0, 0x1.f333333333333p+2, 0x1.ccccccccccccdp+1, 0x1.0cccccccccccdp+2, 0x1p+2, 0x1.599999999999ap+2, 0x1.6666666666666p+1, 0x1.8p+2};
     static constexpr std::size_t kXRows = 12;
     static constexpr std::size_t kXCols = 3;
@@ -220,6 +220,63 @@ struct PcaTransformNewData {
     static constexpr std::size_t kXNewRows = 3;
     static constexpr std::size_t kXNewCols = 3;
     static constexpr double kScores[] = {-0x1.834c60456837p+0, 0x1.7e4548d036d6p-2, 0x1.3ae8ec479e65bp+2, 0x1.609a2468aa795p-3, -0x1.17cb5c6e05452p+2, 0x1.b10a8d1bf885ap-2};
+};
+
+/**
+ * @brief R: prcomp(x)$sdev^2 for anti-correlated variables and for a repeated eigenvalue
+ *
+ * The second eigenvalue of the anti-correlated data is 0 up to rounding on both sides, so an
+ * absolute tolerance of 1e-14 is used. Components are not compared: they are not unique for a
+ * repeated eigenvalue.
+ */
+struct PcaDegenerateEigenvalues {
+    static constexpr double kRtol = 1e-12;
+    static constexpr double kAtol = 1e-14;
+    static constexpr double kPRtol = 1e-08;
+    static constexpr double kAntiFlat[] = {0x1p+0, -0x1p+0, 0x1p+1, -0x1p+1, 0x1.8p+1, -0x1.8p+1};
+    static constexpr std::size_t kAntiRows = 3;
+    static constexpr std::size_t kAntiCols = 2;
+    static constexpr double kRepeatedFlat[] = {0x1p+0, 0x0p+0, -0x1p+0, 0x0p+0, 0x0p+0, 0x1p+0, 0x0p+0, -0x1p+0};
+    static constexpr std::size_t kRepeatedRows = 4;
+    static constexpr std::size_t kRepeatedCols = 2;
+    static constexpr double kAntiVariance[] = {0x1.ffffffffffffep+0, 0x1.75facd0503639p-111};
+    static constexpr double kRepeatedVariance[] = {0x1.5555555555557p-1, 0x1.5555555555557p-1};
+};
+
+/**
+ * @brief R: prcomp(x) for two anti-correlated variables and a weakly varying third one
+ *
+ * Each component is normalised to a positive largest-magnitude loading on both sides.
+ */
+struct PcaAntiCorrelated {
+    static constexpr double kRtol = 1e-12;
+    static constexpr double kAtol = 1e-14;
+    static constexpr double kPRtol = 1e-08;
+    static constexpr double kXFlat[] = {0x1p+0, -0x1.199999999999ap+0, 0x1.3333333333333p-2, 0x1p+1, -0x1.e666666666666p+0, -0x1.999999999999ap-3, 0x1.8p+1, -0x1.999999999999ap+1, 0x1.999999999999ap-4, 0x1p+2, -0x1.f333333333333p+1, -0x1.999999999999ap-2, 0x1.4p+2, -0x1.4666666666666p+2, 0x1.999999999999ap-3, 0x1.8p+2, -0x1.7333333333333p+2, -0x1.999999999999ap-4};
+    static constexpr std::size_t kXRows = 6;
+    static constexpr std::size_t kXCols = 3;
+    static constexpr std::size_t kNComponents = 3;
+    static constexpr double kExplainedVariance[] = {0x1.b1c5911268211p+2, 0x1.245a2cb590523p-4, 0x1.2dfefa0b3d8fp-8};
+    static constexpr double kComponents[] = {0x1.6fb08da9fdc33p-1, -0x1.7ce668ba2795bp-3, 0x1.57565a232d261p-1, -0x1.6414bf10a9747p-1, -0x1.cdb5b3569706ep-3, 0x1.5d52c6a36c659p-1, -0x1.8de3ab0f94b6dp-6, 0x1.e9a53ea990c29p-1, 0x1.2a3d4c1bf62ccp-2};
+};
+
+/**
+ * @brief R: eigen(m)$values of largest magnitude
+ */
+struct PowerIterationDominant {
+    static constexpr double kRtol = 1e-12;
+    static constexpr double kAtol = 0.0;
+    static constexpr double kPRtol = 1e-08;
+    static constexpr double kM1Flat[] = {0x1p+1, -0x1p+0, -0x1p+0, 0x1p+1};
+    static constexpr std::size_t kM1Rows = 2;
+    static constexpr std::size_t kM1Cols = 2;
+    static constexpr double kM2Flat[] = {0x1p+0, 0x1p+1, 0x1p+1, -0x1.8p+1};
+    static constexpr std::size_t kM2Rows = 2;
+    static constexpr std::size_t kM2Cols = 2;
+    static constexpr double kM3Flat[] = {0x1p+2, 0x1p+0, 0x0p+0, 0x1p+0, 0x1.8p+1, 0x1p+0, 0x0p+0, 0x1p+0, -0x1.8p+2};
+    static constexpr std::size_t kM3Rows = 3;
+    static constexpr std::size_t kM3Cols = 3;
+    static constexpr double kValues[] = {0x1.8p+1, -0x1.ea09e667f3bcdp+1, -0x1.871a02228ae02p+2};
 };
 
 /**

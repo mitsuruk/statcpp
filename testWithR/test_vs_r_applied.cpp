@@ -231,6 +231,42 @@ TEST(RMultivariate, PcaTransform) {
     EXPECT_R_PVALUE_RANGE(Flatten(scores), Case, kScores);
 }
 
+/// @brief Eigenvalues that power iteration with deflation missed, against prcomp (v0.6.0, R06).
+TEST(RMultivariate, PcaDegenerateEigenvalues) {
+    using Case = ref::PcaDegenerateEigenvalues;
+    const auto anti = statcpp::pca(MakeMatrix(Case::kAntiFlat, Case::kAntiRows, Case::kAntiCols), Case::kAntiCols);
+    EXPECT_R_RANGE(anti.explained_variance, Case, kAntiVariance);
+    const auto repeated =
+        statcpp::pca(MakeMatrix(Case::kRepeatedFlat, Case::kRepeatedRows, Case::kRepeatedCols), Case::kRepeatedCols);
+    EXPECT_R_RANGE(repeated.explained_variance, Case, kRepeatedVariance);
+}
+
+/// @brief All components of a generic three-variable case against prcomp (v0.6.0, R06).
+TEST(RMultivariate, PcaAntiCorrelated) {
+    using Case = ref::PcaAntiCorrelated;
+    const auto p = statcpp::pca(MakeMatrix(Case::kXFlat, Case::kXRows, Case::kXCols), Case::kNComponents);
+    EXPECT_R_RANGE(p.explained_variance, Case, kExplainedVariance);
+    auto comps = p.components;
+    for (std::size_t c = 0; c < Case::kNComponents; ++c) {
+        std::vector<double> col;
+        for (std::size_t r = 0; r < Case::kXCols; ++r) col.push_back(comps[r][c]);
+        FixSign(col);
+        for (std::size_t r = 0; r < Case::kXCols; ++r) comps[r][c] = col[r];
+    }
+    EXPECT_R_RANGE(Flatten(comps), Case, kComponents);
+}
+
+/// @brief The eigenvalue of largest magnitude, including negative ones, against eigen() (v0.6.0, R06).
+TEST(RMultivariate, PowerIterationDominant) {
+    using Case = ref::PowerIterationDominant;
+    const std::vector<double> actual = {
+        statcpp::power_iteration(MakeMatrix(Case::kM1Flat, Case::kM1Rows, Case::kM1Cols)).first,
+        statcpp::power_iteration(MakeMatrix(Case::kM2Flat, Case::kM2Rows, Case::kM2Cols)).first,
+        statcpp::power_iteration(MakeMatrix(Case::kM3Flat, Case::kM3Rows, Case::kM3Cols)).first,
+    };
+    EXPECT_R_RANGE(actual, Case, kValues);
+}
+
 /// @brief Scores of new observations against predict.prcomp (v0.6.0, R07).
 ///
 /// The first new row is projected on its own as well; before v0.6.0 it was mapped to 0.

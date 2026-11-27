@@ -321,7 +321,7 @@ counterpart. That was **wrong**: `dist()` covers all of them.
 |`standardize`|`scale`|
 |`min_max_scale`|closed form|
 |`pca` / `pca_transform`|`prcomp` **eigenvector signs are arbitrary**; `pca_transform` also on new data against `predict(prcomp, newdata)` (since v0.6.0; before, only on the training data)|
-|`power_iteration`|`eigen()$values[1]` (leading eigenvalue only)|
+|`power_iteration`|`eigen()$values[1]` (leading eigenvalue only); the eigenvalue of largest magnitude, including negative ones, since v0.6.0|
 
 ### 1.22 categorical.hpp (5/5)
 

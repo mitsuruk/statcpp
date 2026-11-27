@@ -637,9 +637,15 @@ statcpp の検定は、上側確率の p 値をすべてこれらで計算しま
 | `correlation_matrix` | 相関行列 |
 | `standardize` | 標準化（z スコア） |
 | `min_max_scale` | 最小最大スケーリング |
-| `power_iteration` | べき乗法（固有値計算） |
+| `power_iteration` | 対称行列の絶対値最大の固有値と固有ベクトル |
 | `pca` | 主成分分析 |
 | `pca_transform` | PCA 結果によるデータ変換 |
+
+**固有値分解(v0.6.0 以降):** `pca` と `power_iteration` は、対称行列を巡回 Jacobi 法で完全に固有値分解します。
+`power_iteration` は名前とシグネチャを変えずに、絶対値が最大の固有値(負にもなり得る)を返します。
+`max_iter` は Jacobi 法の掃引回数の上限、`tol` は行列のノルムに対する非対角ノルムの閾値です。正方でない
+行列や対称でない行列には `std::invalid_argument` を送出します。各固有ベクトルと主成分は、絶対値が最大の
+成分が正になるように符号を決めます。
 
 ### 24. 時系列分析 (`time_series.hpp`)
 

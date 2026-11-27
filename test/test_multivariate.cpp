@@ -262,3 +262,88 @@ TEST(PcaV060Test, MissingMeanThrows) {
     model.mean = {0.0, 0.0};
     EXPECT_NO_THROW(statcpp::pca_transform({{1.0, 2.0}}, model));
 }
+
+// ============================================================================
+// Eigendecomposition (v0.6.0, R06)
+// ============================================================================
+
+/**
+ * @brief Tests the eigenvalue that power iteration from (1, 1) / sqrt(2) could not reach (v0.6.0, R06)
+ * @test The starting vector is the eigenvector of 1, orthogonal to that of 3. Before v0.6.0
+ *       power_iteration returned 1 and pca of two anti-correlated variables gave (0, 0).
+ */
+TEST(EigenV060Test, StartingVectorOrthogonalToDominant) {
+    const auto [value, vector] = statcpp::power_iteration({{2.0, -1.0}, {-1.0, 2.0}});
+    EXPECT_NEAR(value, 3.0, 1e-14);
+    ASSERT_EQ(vector.size(), 2u);
+    EXPECT_NEAR(std::abs(vector[0]), std::sqrt(0.5), 1e-14);
+    EXPECT_NEAR(vector[0], -vector[1], 1e-14);
+
+    const auto model = statcpp::pca({{1.0, -1.0}, {2.0, -2.0}, {3.0, -3.0}}, 2);
+    EXPECT_NEAR(model.explained_variance[0], 2.0, 1e-14);
+    EXPECT_NEAR(model.explained_variance[1], 0.0, 1e-14);
+    EXPECT_GE(model.explained_variance[1], 0.0);
+}
+
+/**
+ * @brief Tests a negative dominant eigenvalue (v0.6.0, R06)
+ * @test {{1, 2}, {2, -3}} has eigenvalues -1 +- sqrt(8); the one of largest magnitude is negative.
+ */
+TEST(EigenV060Test, NegativeDominantEigenvalue) {
+    EXPECT_NEAR(statcpp::power_iteration({{1.0, 2.0}, {2.0, -3.0}}).first, -1.0 - std::sqrt(8.0), 1e-14);
+}
+
+/**
+ * @brief Tests the Jacobi eigendecomposition for residual and orthonormality (v0.6.0, R06)
+ * @test A v = lambda v and V^T V = I to rounding, eigenvalues in decreasing order, and a
+ *       positive largest-magnitude component in each eigenvector.
+ */
+TEST(EigenV060Test, ResidualAndOrthonormality) {
+    const std::vector<std::vector<double>> a = {
+        {4.0, 1.0, -2.0, 0.5}, {1.0, 3.0, 0.0, 1.5}, {-2.0, 0.0, 5.0, -1.0}, {0.5, 1.5, -1.0, 2.0}};
+    const auto [values, vectors] = statcpp::detail::symmetric_eigen(a, 100, 0.0, "test");
+    ASSERT_EQ(values.size(), 4u);
+    for (std::size_t k = 0; k < 4; ++k) {
+        if (k > 0) EXPECT_GE(values[k - 1], values[k]);
+        double largest = 0.0;
+        for (std::size_t i = 0; i < 4; ++i) {
+            double av = 0.0;
+            for (std::size_t j = 0; j < 4; ++j) av += a[i][j] * vectors[k][j];
+            EXPECT_NEAR(av, values[k] * vectors[k][i], 1e-13) << "k=" << k << " i=" << i;
+            if (std::abs(vectors[k][i]) > std::abs(largest)) largest = vectors[k][i];
+        }
+        EXPECT_GT(largest, 0.0) << "k=" << k;
+        for (std::size_t m = 0; m < 4; ++m) {
+            double dot = 0.0;
+            for (std::size_t i = 0; i < 4; ++i) dot += vectors[k][i] * vectors[m][i];
+            EXPECT_NEAR(dot, k == m ? 1.0 : 0.0, 1e-14) << "k=" << k << " m=" << m;
+        }
+    }
+}
+
+/**
+ * @brief Tests a repeated eigenvalue (v0.6.0, R06)
+ * @test The covariance of {{1, 0}, {-1, 0}, {0, 1}, {0, -1}} is (2/3) I. Before v0.6.0 deflation
+ *       left a zero matrix after the first component and the second eigenvalue came out as 0.
+ */
+TEST(EigenV060Test, RepeatedEigenvalue) {
+    const auto model = statcpp::pca({{1.0, 0.0}, {-1.0, 0.0}, {0.0, 1.0}, {0.0, -1.0}}, 2);
+    EXPECT_NEAR(model.explained_variance[0], 2.0 / 3.0, 1e-15);
+    EXPECT_NEAR(model.explained_variance[1], 2.0 / 3.0, 1e-15);
+    EXPECT_NEAR(model.explained_variance_ratio[0] + model.explained_variance_ratio[1], 1.0, 1e-15);
+}
+
+/**
+ * @brief Tests that power_iteration rejects a matrix it cannot decompose (v0.6.0, R06)
+ * @test A non-square or non-symmetric matrix throws std::invalid_argument; a sweep limit of 0
+ *       on a non-diagonal matrix throws std::runtime_error; an empty matrix gives (0, {}).
+ */
+TEST(EigenV060Test, InvalidMatrices) {
+    EXPECT_THROW(statcpp::power_iteration({{1.0, 2.0}, {3.0}}), std::invalid_argument);
+    EXPECT_THROW(statcpp::power_iteration({{1.0, 2.0}, {0.0, 1.0}}), std::invalid_argument);
+    EXPECT_THROW(statcpp::power_iteration({{2.0, 1.0}, {1.0, 2.0}}, 0), std::runtime_error);
+    EXPECT_NEAR(statcpp::power_iteration({{2.0, 0.0}, {0.0, 5.0}}, 0).first, 5.0, 0.0);
+    const auto empty = statcpp::power_iteration({});
+    EXPECT_EQ(empty.first, 0.0);
+    EXPECT_TRUE(empty.second.empty());
+}

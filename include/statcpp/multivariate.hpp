@@ -13,6 +13,7 @@
 #include <cstddef>
 #include <limits>
 #include <stdexcept>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -273,18 +274,159 @@ struct pca_result {
     std::vector<double> mean;                     ///< Training mean of each variable (centers pca_transform input)
 };
 
+namespace detail {
+
+/// Maximum number of Jacobi sweeps used by pca(); convergence takes about 10 in practice
+inline constexpr std::size_t kJacobiMaxSweeps = 100;
+/// Factor of n * eps below which the off-diagonal norm is rounding noise
+inline constexpr double kJacobiFloorFactor = 4.0;
+/// Relative asymmetry |a_ij - a_ji| / max|a| still accepted as rounding
+inline constexpr double kSymmetryTol = 1e-10;
+
 /**
- * @brief Find largest eigenvalue and eigenvector using power iteration
+ * @brief Eigendecomposition of a symmetric matrix by the cyclic Jacobi method
  *
- * Finds the largest eigenvalue and corresponding eigenvector of a matrix
- * through iterative computation.
+ * Each sweep applies a plane rotation to every off-diagonal pair, which
+ * converges quadratically to a diagonal matrix for any starting matrix. Unlike
+ * power iteration it finds every eigenpair, including the largest one when the
+ * starting vector is orthogonal to it, and repeated eigenvalues.
+ *
+ * @param matrix Symmetric matrix (n x n)
+ * @param max_sweeps Maximum number of sweeps
+ * @param tol Convergence threshold on the off-diagonal Frobenius norm relative to
+ *            the Frobenius norm of the matrix; raised to 4 n eps, the rounding floor
+ * @param func_name Function name for error messages
+ * @return {eigenvalues, eigenvectors}: eigenvectors[k] belongs to eigenvalues[k],
+ *         the pairs are sorted by decreasing eigenvalue, and the largest-magnitude
+ *         component of each eigenvector is positive (the first one on a tie)
+ * @throws std::invalid_argument If the matrix is not square or not symmetric
+ * @throws std::runtime_error If the off-diagonal norm does not reach tol within max_sweeps sweeps
+ */
+inline std::pair<std::vector<double>, std::vector<std::vector<double>>> symmetric_eigen(
+    const std::vector<std::vector<double>>& matrix, std::size_t max_sweeps, double tol, const char* func_name)
+{
+    const std::size_t n = matrix.size();
+    double max_abs = 0.0;
+    for (const auto& row : matrix) {
+        if (row.size() != n) {
+            throw std::invalid_argument(std::string("statcpp::") + func_name + ": matrix must be square");
+        }
+        for (double value : row) {
+            max_abs = std::max(max_abs, std::abs(value));
+        }
+    }
+    for (std::size_t i = 0; i < n; ++i) {
+        for (std::size_t j = i + 1; j < n; ++j) {
+            if (std::abs(matrix[i][j] - matrix[j][i]) > kSymmetryTol * max_abs) {
+                throw std::invalid_argument(std::string("statcpp::") + func_name + ": matrix must be symmetric");
+            }
+        }
+    }
+
+    // Work on the exactly symmetric part; v accumulates the rotations
+    std::vector<std::vector<double>> a(n, std::vector<double>(n, 0.0));
+    std::vector<std::vector<double>> v(n, std::vector<double>(n, 0.0));
+    for (std::size_t i = 0; i < n; ++i) {
+        for (std::size_t j = 0; j < n; ++j) {
+            a[i][j] = 0.5 * (matrix[i][j] + matrix[j][i]);
+        }
+        v[i][i] = 1.0;
+    }
+
+    const double floor = kJacobiFloorFactor * static_cast<double>(n) * std::numeric_limits<double>::epsilon();
+    const double threshold = std::max(tol, floor);
+    for (std::size_t sweep = 0;; ++sweep) {
+        double off = 0.0;
+        double total = 0.0;
+        for (std::size_t i = 0; i < n; ++i) {
+            for (std::size_t j = 0; j < n; ++j) {
+                total += a[i][j] * a[i][j];
+                if (i != j) off += a[i][j] * a[i][j];
+            }
+        }
+        if (off <= threshold * threshold * total) {
+            break;
+        }
+        if (sweep == max_sweeps) {
+            throw std::runtime_error(std::string("statcpp::") + func_name + ": Jacobi iteration did not converge");
+        }
+
+        for (std::size_t p = 0; p + 1 < n; ++p) {
+            for (std::size_t q = p + 1; q < n; ++q) {
+                const double apq = a[p][q];
+                if (apq == 0.0) continue;
+                // Rotation angle phi with cot(2 phi) = theta; t = tan(phi) is the smaller root
+                const double theta = (a[q][q] - a[p][p]) / (2.0 * apq);
+                const double t = (theta >= 0.0 ? 1.0 : -1.0) / (std::abs(theta) + std::sqrt(theta * theta + 1.0));
+                const double c = 1.0 / std::sqrt(t * t + 1.0);
+                const double s = t * c;
+                // a <- J^T a J and v <- v J, with J the rotation in the (p, q) plane
+                for (std::size_t k = 0; k < n; ++k) {
+                    const double akp = a[k][p];
+                    const double akq = a[k][q];
+                    a[k][p] = c * akp - s * akq;
+                    a[k][q] = s * akp + c * akq;
+                }
+                for (std::size_t k = 0; k < n; ++k) {
+                    const double apk = a[p][k];
+                    const double aqk = a[q][k];
+                    a[p][k] = c * apk - s * aqk;
+                    a[q][k] = s * apk + c * aqk;
+                }
+                for (std::size_t k = 0; k < n; ++k) {
+                    const double vkp = v[k][p];
+                    const double vkq = v[k][q];
+                    v[k][p] = c * vkp - s * vkq;
+                    v[k][q] = s * vkp + c * vkq;
+                }
+            }
+        }
+    }
+
+    // Sort by decreasing eigenvalue (stable, so equal eigenvalues keep their order)
+    std::vector<std::size_t> order(n);
+    for (std::size_t k = 0; k < n; ++k) order[k] = k;
+    std::stable_sort(order.begin(), order.end(),
+                     [&a](std::size_t i, std::size_t j) { return a[i][i] > a[j][j]; });
+
+    std::vector<double> values(n);
+    std::vector<std::vector<double>> vectors(n, std::vector<double>(n));
+    for (std::size_t k = 0; k < n; ++k) {
+        const std::size_t col = order[k];
+        values[k] = a[col][col];
+        std::size_t largest = 0;
+        for (std::size_t i = 0; i < n; ++i) {
+            vectors[k][i] = v[i][col];
+            if (std::abs(v[i][col]) > std::abs(v[largest][col])) largest = i;
+        }
+        // The sign of an eigenvector is arbitrary: make the largest-magnitude component positive
+        if (vectors[k][largest] < 0.0) {
+            for (double& e : vectors[k]) e = -e;
+        }
+    }
+    return {values, vectors};
+}
+
+}  // namespace detail
+
+/**
+ * @brief Find the dominant eigenvalue and eigenvector of a symmetric matrix
+ *
+ * Returns the eigenvalue of largest magnitude (the positive one if two have the
+ * same magnitude) and its unit eigenvector, whose largest-magnitude component
+ * is positive. The name is kept for compatibility: since v0.6.0 the result
+ * comes from a full Jacobi eigendecomposition, because power iteration from a
+ * fixed starting vector misses the dominant eigenvalue when the vector is
+ * orthogonal to it ({{2, -1}, {-1, 2}} gave 1 instead of 3).
  *
  * @param matrix Symmetric matrix
- * @param max_iter Maximum number of iterations (default: 1000)
- * @param tol Convergence threshold (default: 1e-10)
- * @return Pair of (eigenvalue, eigenvector)
+ * @param max_iter Maximum number of Jacobi sweeps (default: 1000)
+ * @param tol Convergence threshold on the off-diagonal norm relative to the norm of the matrix (default: 1e-10)
+ * @return Pair of (eigenvalue, eigenvector); (0, {}) for an empty matrix
  * @throws std::invalid_argument If the data contain NaN (docs/NAN_POLICY.md)
  * @throws std::invalid_argument If tol is NaN (docs/NAN_POLICY.md section 5)
+ * @throws std::invalid_argument If the matrix is not square or not symmetric
+ * @throws std::runtime_error If the iteration does not converge within max_iter sweeps
  */
 inline std::pair<double, std::vector<double>> power_iteration(
     const std::vector<std::vector<double>>& matrix,
@@ -294,67 +436,37 @@ inline std::pair<double, std::vector<double>> power_iteration(
     // NaN is rejected (docs/NAN_POLICY.md)
     detail::require_no_nan_matrix(matrix, "power_iteration");
     detail::require_param_not_nan(tol, "power_iteration", "tol");
-    std::size_t n = matrix.size();
-    std::vector<double> v(n, 1.0 / std::sqrt(static_cast<double>(n)));
-
-    double eigenvalue = 0.0;
-
-    for (std::size_t iter = 0; iter < max_iter; ++iter) {
-        // Calculate Av
-        std::vector<double> Av(n, 0.0);
-        for (std::size_t i = 0; i < n; ++i) {
-            for (std::size_t j = 0; j < n; ++j) {
-                Av[i] += matrix[i][j] * v[j];
-            }
-        }
-
-        // Calculate norm
-        double norm = 0.0;
-        for (std::size_t i = 0; i < n; ++i) {
-            norm += Av[i] * Av[i];
-        }
-        norm = std::sqrt(norm);
-
-        if (norm == 0.0) break;
-
-        // Estimate eigenvalue
-        double new_eigenvalue = 0.0;
-        for (std::size_t i = 0; i < n; ++i) {
-            new_eigenvalue += v[i] * Av[i];
-        }
-
-        // Normalize
-        for (std::size_t i = 0; i < n; ++i) {
-            v[i] = Av[i] / norm;
-        }
-
-        // Convergence check
-        if (std::abs(new_eigenvalue - eigenvalue) < tol) {
-            eigenvalue = new_eigenvalue;
-            break;
-        }
-        eigenvalue = new_eigenvalue;
+    if (matrix.empty()) {
+        return {0.0, {}};
     }
 
-    return {eigenvalue, v};
+    const auto [values, vectors] = detail::symmetric_eigen(matrix, max_iter, tol, "power_iteration");
+    // values are sorted in decreasing order, so the dominant one is the first or the last
+    const std::size_t last = values.size() - 1;
+    const std::size_t k = (std::abs(values[last]) > std::abs(values[0])) ? last : 0;
+    return {values[k], vectors[k]};
 }
 
 /**
  * @brief Principal Component Analysis
  *
  * Finds principal components through eigenvalue decomposition of the covariance matrix.
- * Uses deflation method to compute multiple principal components.
  *
  * @param data Matrix data (rows=observations, columns=variables)
  * @param n_components Number of principal components to extract
  * @return PCA result
  * @throws std::invalid_argument If data is empty or rows have different column counts
  * @throws std::invalid_argument If the data contain NaN (docs/NAN_POLICY.md)
+ * @throws std::runtime_error If the eigendecomposition does not converge
  *
- * @note This implementation uses the deflation method to extract multiple principal components.
- *       The deflation method may accumulate numerical errors when extracting many components.
- *       For high-dimensional data or when many components are needed, consider verifying
- *       results against a full eigendecomposition approach.
+ * @note The covariance matrix is decomposed in full by the cyclic Jacobi method,
+ *       and the components are the eigenvectors of the largest eigenvalues. The
+ *       sign of each component is chosen so that its largest-magnitude loading is
+ *       positive (R's prcomp leaves it arbitrary). An eigenvalue that rounds below
+ *       0 is reported as 0. Before v0.6.0 power iteration with deflation was used,
+ *       which missed the largest eigenvalue when the fixed starting vector was
+ *       orthogonal to it (two perfectly anti-correlated variables gave (0, 0)
+ *       instead of (2, 0)).
  */
 inline pca_result pca(const std::vector<std::vector<double>>& data,
                       std::size_t n_components)
@@ -396,24 +508,16 @@ inline pca_result pca(const std::vector<std::vector<double>>& data,
         total_variance += cov[j][j];
     }
 
-    // Calculate each principal component (deflation method)
-    auto working_cov = cov;
+    // Full eigendecomposition; tol = 0 asks for the rounding floor
+    const auto [values, vectors] = detail::symmetric_eigen(cov, detail::kJacobiMaxSweeps, 0.0, "pca");
 
     for (std::size_t k = 0; k < n_components; ++k) {
-        auto [eigenvalue, eigenvector] = power_iteration(working_cov);
-
+        // A covariance matrix is positive semi-definite; a negative eigenvalue is rounding
+        const double eigenvalue = std::max(0.0, values[k]);
         result.explained_variance[k] = eigenvalue;
         result.explained_variance_ratio[k] = eigenvalue / total_variance;
-
         for (std::size_t j = 0; j < p; ++j) {
-            result.components[j][k] = eigenvector[j];
-        }
-
-        // Deflation: remove processed eigenvalue component
-        for (std::size_t i = 0; i < p; ++i) {
-            for (std::size_t j = 0; j < p; ++j) {
-                working_cov[i][j] -= eigenvalue * eigenvector[i] * eigenvector[j];
-            }
+            result.components[j][k] = vectors[k][j];
         }
     }
 

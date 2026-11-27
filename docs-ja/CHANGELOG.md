@@ -80,6 +80,12 @@ statcpp ライブラリの変更履歴を記録します.
   ずれた軸に射影され, 新しい観測1つは常に 0 になっていた(testWithR のケースの `{4, 4}` で, R の
   `predict(prcomp)` のスコアではなく 0). `pca()` が訓練データの平均を新しいメンバ `pca_result::mean` に
   保存し, `pca_transform()` はそれで中心化するようにした. 訓練データ自身のスコアは変わらない.
+- **`pca()` / `power_iteration()`**: べき乗法を固定のベクトル (1, ..., 1) / sqrt(p) から始めていたため, この
+  ベクトルが最大固有値の固有ベクトルと直交すると最大固有値を取り逃がし, デフレーションでは重複する固有値を
+  失っていた. `power_iteration({{2, -1}, {-1, 2}})` で 3 ではなく 1, 完全に逆相関する2変数の `pca()` で
+  説明分散 (2, 0) ではなく (0, 0), 共分散 (2/3) I で (2/3, 2/3) ではなく (2/3, 0) を返していた. どちらも
+  巡回 Jacobi 法による完全な固有値分解を使うようにした. 主成分は R の `prcomp()` と相対誤差 5e-15 程度で
+  一致し(以前は 1.8e-7), 丸めで 0 を下回る固有値は 0 とする.
 - **`impute_conditional_mean()`**: 観測値が1つもない対象列を, データに根拠のない 0 で埋めていた.
   欠損値を NaN のまま残すようにした(docs-ja/NAN_POLICY.md).
 
@@ -101,6 +107,11 @@ statcpp ライブラリの変更履歴を記録します.
 - **`pca_result`** にメンバ `mean` を追加した(既存のメンバの後ろに置くので, 最初の3つを設定するコードは
   そのままコンパイルできる). **`pca_transform()`** は, `mean` が変数ごとに1つの値を持たない場合に
   例外を送出する. `mean` を設定せずに手で作った `pca_result` がこれにあたる. `pca()` の結果を使うこと.
+
+- **`power_iteration()`**: 正方でない行列と対称でない行列(以前は任意の正方行列で反復していた), および
+  `max_iter` 回の掃引で収束しない分解(`std::runtime_error`). 絶対値が最大の固有値(負にもなり得る)を返し,
+  固有ベクトルは絶対値が最大の成分を正にする. `pca()` の主成分も同じ符号の規則に従うため, v0.5.1 と比べて
+  主成分の符号が反転することがある.
 
 ### Added (追加)
 
@@ -124,10 +135,11 @@ statcpp ライブラリの変更履歴を記録します.
   「最適係数」ではなく各λの交差検証誤差と表示するようにした. `example_robust` は Cook's distance と
   DFFITS に, どの最小二乗の当てはめからも得られない架空の残差とハット値を使っていた(`dffits()` は
   これを拒否するようになった). てこ比の大きい点を1つ含む単回帰の診断結果を使うようにした.
-- **testWithR**: 修正した入力について, R 4.4.2 との比較を20件追加した(`fisher.test`, 対立仮説ごとの
+- **testWithR**: 修正した入力について, R 4.4.2 との比較を23件追加した(`fisher.test`, 対立仮説ごとの
   `wilcox.test`, `chisq.test`, `prop.test`, `cluster::silhouette`, `glmnet(standardize = FALSE)`,
   裾の `qbeta` と `qf`, 形状 1e10 までの `pgamma`, 裾の `qgamma`, `pt`, `pf`, `pchisq`, `pgamma`,
-  `ppois` の裾, `t.test`, `aov`, `chisq.test`, `lm` の微小な p 値, n = 3, 4, 5 の `shapiro.test`, 正規分布族とガンマ分布族の GLM の `logLik`,
+  `ppois` の裾, `t.test`, `aov`, `chisq.test`, `lm` の微小な p 値, 逆相関するデータ・重複する固有値・負の
+  絶対値最大固有値の `prcomp` と `eigen`, n = 3, 4, 5 の `shapiro.test`, 正規分布族とガンマ分布族の GLM の `logLik`,
   `AIC`, `BIC`, `predict(prcomp, newdata)`). 影響度のケースは, 実際の `lm` の当てはめについて R の
   `cooks.distance()` と `dffits()` と比べるようにした.
   `testWithR/METHODOLOGY.md` を参照.

@@ -648,9 +648,16 @@ Multivariate analysis functions.
 | `correlation_matrix` | Correlation matrix |
 | `standardize` | Standardize data (z-score) |
 | `min_max_scale` | Min-max scaling |
-| `power_iteration` | Power iteration for eigenvalue |
+| `power_iteration` | Dominant eigenvalue and eigenvector of a symmetric matrix |
 | `pca` | Principal component analysis |
 | `pca_transform` | Transform data using PCA result |
+
+**Eigendecomposition (since v0.6.0):** `pca` and `power_iteration` use a full cyclic Jacobi
+eigendecomposition of the symmetric matrix. `power_iteration` keeps its name and signature but
+returns the eigenvalue of largest magnitude (which may be negative); `max_iter` limits the
+Jacobi sweeps and `tol` is the off-diagonal norm relative to the norm of the matrix. It throws
+`std::invalid_argument` for a matrix that is not square or not symmetric. Each eigenvector and
+principal component is signed so that its largest-magnitude entry is positive.
 
 ### 24. Time Series (`time_series.hpp`)
 

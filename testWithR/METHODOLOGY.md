@@ -127,13 +127,14 @@ The v0.6.0 corrections added cases at the inputs where statcpp disagreed with R:
 |`GammaQuantileTails`|`qgamma`|inversion stopped on an absolute tolerance|
 |`UpperTailProbabilities`|`pt`, `pf`, `pchisq`, `pgamma` with `lower.tail = FALSE`; `ppois`|upper tails formed as 1 - CDF|
 |`TTestTwoSampleTinyP`, `OneWayAnovaTinyP`, `ChisqTestIndependenceTinyP`, `SimpleLinearRegressionTinyP`|`t.test`, `aov`, `chisq.test`, `lm`|p-values formed as 1 - CDF|
+|`PcaDegenerateEigenvalues`, `PcaAntiCorrelated`, `PowerIterationDominant`|`prcomp`, `eigen`|power iteration from a fixed start missed the largest and repeated eigenvalues|
 |`ShapiroWilkSmallN3`, `N4`, `N5`|`shapiro.test`|coefficients for n <= 5 and the n = 3 p-value|
 |`GaussianGlmLikelihood`, `GammaGlmLikelihood`|`logLik`, `AIC`, `BIC` of `glm` and `glm(y ~ 1)`|null log-likelihood; Gamma dispersion and parameter count|
 |`Influence` (replaced)|`cooks.distance(lm)`, `dffits(lm)`|full-sample mse instead of the deleted-observation variance|
 |`PcaTransformNewData`|`predict(prcomp(x), newdata)`|new data centred with their own mean|
 
 `WilcoxonSignedRankAlternatives` and `ChisqTestIndependenceReduced` cover inputs whose
-results did not change. Run against the v0.5.1 headers, seventeen other tests fail, and so does
+results did not change. Run against the v0.5.1 headers, twenty other tests fail, and so does
 the replaced `Influence` case; `UpperTailProbabilities` calls the survival functions added in
 v0.6.0 and does not compile against them. That case used made-up residuals and hat values and compared
 DFFITS with the same full-sample-mse approximation statcpp computed, so it could not detect
@@ -142,7 +143,9 @@ The existing `ShapiroWilk` and `NaShapiroWilk` cases were tightened from 1e-6 (W
 5e-2 (p-value) to 1e-8: statcpp and R use the same Royston (1992) approximation, and the
 looser bounds rested on the mistaken assumption that the polynomials differed.
 The existing `GammaincUpper` case was tightened from 1e-6 to 1e-12: its far upper tail
-agreed only to 3.1e-7 because Q was formed as 1 - P.
+agreed only to 3.1e-7 because Q was formed as 1 - P. `Multivariate`, `PcaTransform` and
+`PcaTransformNewData` were tightened from 1e-6 and 1e-5 to 1e-12 once PCA used a full
+eigendecomposition.
 
 R's own `qbeta` and `qf` are wrong for some extreme arguments (for example
 `qf(0.025, 0.2, 0.2)` misses its probability by 4e-7, and `qbeta(1e-300, 1e4, 30)`
@@ -199,7 +202,7 @@ deterministic: re-running must not change the generated headers.
 |`get_duplicates`|Returns its values in unspecified order.|
 |`pacf`|Reports PACF(0) = 1; R's `pacf` starts at lag 1.|
 |`odds_ratio`, `relative_risk`, `risk_difference` intervals|Use a hard-coded z = 1.96 rather than the exact 0.975 quantile 1.959964, moving the bounds by about 1.3e-05 relative.|
-|`pca`|Obtains components by power iteration with deflation, agreeing with `prcomp` to about 1.8e-07; scores amplify that to 1.8e-06. Eigenvector signs are arbitrary and are normalised on both sides.|
+|`pca`|Resolved in v0.6.0. Components were obtained by power iteration with deflation, agreeing with `prcomp` to about 1.8e-07 (scores 1.8e-06); a full Jacobi eigendecomposition now agrees to 5e-15. Eigenvector signs are arbitrary and are normalised on both sides.|
 |`mahalanobis_distance`|Supports two dimensions only (documented) and returns the distance, not the squared distance R returns.|
 |logistic `coefficient_se`|Agrees with R to 3.2e-05 only: the IRLS stops on the deviance, which is flat at the optimum, so coefficients settle near sqrt(machine epsilon) and inverting X'WX amplifies that. Poisson reaches 1.1e-10.|
 |`norm_cdf`, `normal_cdf`|Resolved. Previously evaluated as `0.5 (1 + erf(x / sqrt(2)))`, which cancelled catastrophically in the left tail: the result was exactly zero below x = -8.327. Now evaluated as `0.5 erfc(-x / sqrt(2))`, which agrees with R to 1.9e-13 relative down to x = -37.5 and also improves the centre from 2.2e-14 to 1.7e-15.|

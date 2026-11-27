@@ -100,6 +100,14 @@ case was checked against R 4.4.2.
   `predict(prcomp)` score). `pca()` now stores the training mean in the new member
   `pca_result::mean`, and `pca_transform()` centers with it. Scores of the training data
   itself are unchanged.
+- **`pca()` / `power_iteration()`**: Power iteration started from the fixed vector
+  (1, ..., 1) / sqrt(p), so it missed the largest eigenvalue whenever that vector was
+  orthogonal to its eigenvector, and deflation lost a repeated eigenvalue:
+  `power_iteration({{2, -1}, {-1, 2}})` gave 1 instead of 3, `pca()` of two perfectly
+  anti-correlated variables gave explained variances (0, 0) instead of (2, 0), and a
+  covariance of (2/3) I gave (2/3, 0). Both now use a full cyclic Jacobi eigendecomposition.
+  Components agree with R's `prcomp()` to about 5e-15 relative (1.8e-7 before), and an
+  eigenvalue that rounds below 0 is reported as 0.
 - **`impute_conditional_mean()`**: A target column with no observed value was filled with 0,
   a value with no basis in the data. Its missing values now stay NaN (docs/NAN_POLICY.md).
 
@@ -125,6 +133,11 @@ These inputs used to return a value that looked valid; they now throw `std::inva
   the first three keeps compiling). **`pca_transform()`** throws when `mean` does not hold
   one value per variable, which is the case for a `pca_result` built by hand without it;
   use the result of `pca()`.
+- **`power_iteration()`**: A matrix that is not square or not symmetric (it used to iterate on
+  any square matrix), and a decomposition that does not converge within `max_iter` sweeps
+  (`std::runtime_error`). It now returns the eigenvalue of largest magnitude, which may be
+  negative, with its largest-magnitude entry positive; `pca()` components follow the same sign
+  convention, so a component can change sign compared with v0.5.1.
 
 ### Added
 
@@ -152,11 +165,12 @@ These inputs used to return a value that looked valid; they now throw `std::inva
   made-up residuals and hat values for Cook's distance and DFFITS, which no least-squares
   fit can produce (`dffits()` now rejects them); it now uses the diagnostics of a simple
   regression with one high-leverage point.
-- **testWithR**: Twenty comparisons with R 4.4.2 cover the corrected inputs (`fisher.test`,
+- **testWithR**: Twenty-three comparisons with R 4.4.2 cover the corrected inputs (`fisher.test`,
   `wilcox.test` for each alternative, `chisq.test`, `prop.test`, `cluster::silhouette`,
   `glmnet(standardize = FALSE)`, `qbeta` and `qf` in the tails, `pgamma` for shapes up to
   1e10, `qgamma` in the tails, upper tails of `pt`, `pf`, `pchisq`, `pgamma` and `ppois`,
-  tiny p-values of `t.test`, `aov`, `chisq.test` and `lm`, `shapiro.test` for
+  tiny p-values of `t.test`, `aov`, `chisq.test` and `lm`, `prcomp` and `eigen` for
+  anti-correlated data, a repeated eigenvalue and a negative dominant eigenvalue, `shapiro.test` for
   n = 3, 4, 5, `logLik`, `AIC` and `BIC` of Gaussian and Gamma GLMs, and
   `predict(prcomp, newdata)`), and the influence case now compares with R's
   `cooks.distance()` and `dffits()` on a real `lm` fit; see
