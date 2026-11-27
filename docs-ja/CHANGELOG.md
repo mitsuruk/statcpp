@@ -4,32 +4,14 @@ statcpp ライブラリの変更履歴を記録します.
 
 このプロジェクトは [Semantic Versioning](https://semver.org/) に従います.
 
-## [Unreleased]
+## [0.7.0] - 2026-11-27
 
-統計的な正しさの修正(v0.6.0, 作業中). 次の入力で結果が変わる. 各ケースは R 4.4.2 と照合した.
+0.6.0 に続く統計的な正しさの修正と, t 分布・F 分布・カイ二乗分布・ガンマ分布の生存関数の追加.
+次の入力で結果が変わる. 各ケースは R 4.4.2 と照合した. **API の追加**: メンバ `pca_result::mean` と,
+関数 `t_sf()`, `f_sf()`, `chisq_sf()`, `gamma_sf()`.
 
 ### Fixed (修正)
 
-- **`fisher_exact_test()`**: 両側 p 値を `p <= p_obs + 1e-10` で集計していた. `p_obs` が微小だと
-  はるかに確率の高い表まで数えるため, `{{100,0},{0,100}}` で 2.2e-59 ではなく 9.3e-11 を返していた.
-  R と同じ相対許容差(1 + 1e-7)を対数で比較するようにした.
-- **`mann_whitney_u_test()`**: 片側検定の連続補正を, 対立仮説ではなく観測差の符号で決めていた.
-  R の `wilcox.test()` に合わせた.
-- **`wilcoxon_signed_rank_test()`**: 両側検定で統計量が帰無平均と一致しても 0.5 の補正をしていたため,
-  `{1, -1}` で p = 1 ではなく 0.637 を返していた.
-- **`weighted_percentile()`**(4つのオーバーロードすべて): 重み0の観測が結果を動かしていた.
-  `{1, 2, 3}` と重み `{1, 0, 1}` で 2(`weighted_median()` の値)ではなく 1.5 を返し,
-  p = 0, 1 では重み0の最小値・最大値を返していた. 重み0の観測を無視するようにした.
-- **`ci_proportion_diff()`**: R の `prop.test()` と同じく, 区間を [-1, 1] に切り詰めるようにした.
-- **`silhouette_score()`**: 自クラスタと最近傍クラスタまでの距離がともに0の点があると,
-  全体が NaN になっていた. R の `cluster::silhouette()` と同じく 0 として数える.
-- **`multiple_imputation_pmm()` / `multiple_imputation_bootstrap()`**: Rubin 則で, データの分散 s² を
-  代入内分散として統合していた. 平均の分散 s² / n を統合するようにした. `within_vars` と `pooled_vars` は
-  統合した平均の分散になる. 欠損のないデータ {1, 2, 3} で 1 ではなく 1/3 を返す.
-- **`ridge_regression()` / `lasso_regression()` / `elastic_net_regression()`**: `standardize = false` のとき,
-  切片を平均から求めるのに X を中心化していなかったため, `lambda = 0` でも最小二乗法と一致しなかった
-  (X = y = {1, 2, 3} で切片0, 傾き1ではなく切片2, 傾き0.143). glmnet と同じく X を常に中心化し,
-  `standardize` は尺度変換だけを切り替えるようにした.
 - **`betaincinv()` / `beta_quantile()` / `f_quantile()`**: 逆関数の反復を絶対許容差 1e-10 で止めていたため,
   裾の分位点が相対精度を失っていた. `beta_quantile(0.025, 0.01, 0.01)` で 7.8e-131 ではなく 3.9e-31 を返し,
   上側の裾では途中で止まり(`beta_quantile(0.99, 2, 0.1)` で 1 ではなく, CDF が 0.896 の 0.99999999994),
@@ -91,26 +73,16 @@ statcpp ライブラリの変更履歴を記録します.
 
 ### Changed (変更)
 
-次の入力は, もっともらしい値を返していたが, `std::invalid_argument` を送出するようになった.
+次の変更は既存のコードに影響し得る.
 
-- **`permutation_test_correlation()`**: 定数の変数. 相関は定義されないが, 取りうる最小の p 値
-  1 / (置換回数 + 1) を返していた.
-- **`kendall_tau()`**(2つのオーバーロード): いずれかの変数の値がすべて同順位. tau-b は 0/0 だが,
-  無相関に見える 0 を返していた. `pearson_correlation()`, `spearman_correlation()` と同じ扱いにした.
-- **`chisq_test_independence()`**: 合計が0の行または列. 自由度を表全体の大きさから求めていたため,
-  p 値が誤っていた.
-- **`sample_size_t_test_one_sample()` / `sample_size_t_test_two_sample()` / `sample_size_prop_test()`**
-  (ラッパーを含む): 効果と逆向きの片側の対立仮説(目標の検出力に届く標本数がなく, 検出力がほぼ0の
-  125, 150, 177 を返していた)と, 目標の検出力に届かずに探索が終わった場合.
 - **`dffits()`**: s_(i) の自由度が残らない n <= p + 1 の場合と, 1つの最小二乗の当てはめから得られたもので
   ありえない入力(`mse` が許すより大きい残差があり, s_(i)^2 が負になる).
 - **`pca_result`** にメンバ `mean` を追加した(既存のメンバの後ろに置くので, 最初の3つを設定するコードは
   そのままコンパイルできる). **`pca_transform()`** は, `mean` が変数ごとに1つの値を持たない場合に
   例外を送出する. `mean` を設定せずに手で作った `pca_result` がこれにあたる. `pca()` の結果を使うこと.
-
 - **`power_iteration()`**: 正方でない行列と対称でない行列(以前は任意の正方行列で反復していた), および
   `max_iter` 回の掃引で収束しない分解(`std::runtime_error`). 絶対値が最大の固有値(負にもなり得る)を返し,
-  固有ベクトルは絶対値が最大の成分を正にする. `pca()` の主成分も同じ符号の規則に従うため, v0.5.1 と比べて
+  固有ベクトルは絶対値が最大の成分を正にする. `pca()` の主成分も同じ符号の規則に従うため, 以前の版と比べて
   主成分の符号が反転することがある.
 
 ### Added (追加)
@@ -128,20 +100,84 @@ statcpp ライブラリの変更履歴を記録します.
   `impute_conditional_mean()` は先頭の予測変数だけを使う. `sensitivity_analysis_selection_model()` は
   選択モデルを当てはめず, 欠損値の平均を標準偏差の 0.5 phi 倍だけずらす. その `interpretation` の
   文字列もそう説明するようにした.
+- **サンプル**(`examples/`, `examples-ja/`): `example_robust` は Cook's distance と DFFITS に, どの
+  最小二乗の当てはめからも得られない架空の残差とハット値を使っていた(`dffits()` はこれを拒否するように
+  なった). てこ比の大きい点を1つ含む単回帰の診断結果を使うようにした.
+- **testWithR**: 修正した入力について, R 4.4.2 との比較を15件追加した(裾の `qbeta` と `qf`, 形状 1e10
+  までの `pgamma`, 裾の `qgamma`, `pt`, `pf`, `pchisq`, `pgamma`, `ppois` の裾, `t.test`, `aov`,
+  `chisq.test`, `lm` の微小な p 値, 逆相関するデータ・重複する固有値・負の絶対値最大固有値の `prcomp` と
+  `eigen`, n = 3, 4, 5 の `shapiro.test`, 正規分布族とガンマ分布族の GLM の `logLik`, `AIC`, `BIC`,
+  `predict(prcomp, newdata)`). 影響度のケースは, 実際の `lm` の当てはめについて R の `cooks.distance()`
+  と `dffits()` と比べるようにした. `GammaincUpper`, PCA, Shapiro-Wilk のケースは, 現在の一致の程度まで
+  許容差を締めた. `testWithR/METHODOLOGY.md` を参照.
+
+### アップグレード時の注意
+
+- 反復が収束しない場合がある関数では `std::runtime_error` を捕捉する. 対象は `betaincinv()`,
+  `gammainc_lower()`, `gammainc_upper()`, `gammainc_lower_inv()`, ガンマ分布・カイ二乗分布の CDF と
+  分位点, ベータ分布・F 分布の分位点, `pca()`, `power_iteration()`. 実際には, 不完全ガンマ関数が送出するのは
+  形状が約 1e12 を超える場合だけである.
+- 厳密に 0 だった p 値が小さい正の値になる. `p == 0` を判定するコードは挙動が変わる.
+- 主成分と `power_iteration()` の固有ベクトルの符号が変わることがある. どちらも絶対値が最大の成分を正にする.
+- 手で組み立てた `pca_result` は, `pca_transform()` に渡す前に `mean` を設定する.
+- 0.7.0 は 0.6.0 の変更をすべて含む. 0.6.0 ではなく 0.7.0 を使う(下記の既知の問題を参照).
+
+## [0.6.0] - 2026-11-27
+
+統計的な正しさの修正(その1). 次の入力で結果が変わる. 各ケースは R 4.4.2 と照合した.
+
+### 既知の問題
+
+- `v0.6.0` タグの `CMakeLists.txt` は `project(statcpp VERSION 0.5.1)` のままなので, インストールした
+  パッケージは 0.5.1 を名乗り, `find_package(statcpp 0.6.0)` はこれを受け付けない. 以下の変更をすべて含む
+  0.7.0 を使う.
+
+### Fixed (修正)
+
+- **`fisher_exact_test()`**: 両側 p 値を `p <= p_obs + 1e-10` で集計していた. `p_obs` が微小だと
+  はるかに確率の高い表まで数えるため, `{{100,0},{0,100}}` で 2.2e-59 ではなく 9.3e-11 を返していた.
+  R と同じ相対許容差(1 + 1e-7)を対数で比較するようにした.
+- **`mann_whitney_u_test()`**: 片側検定の連続補正を, 対立仮説ではなく観測差の符号で決めていた.
+  R の `wilcox.test()` に合わせた.
+- **`wilcoxon_signed_rank_test()`**: 両側検定で統計量が帰無平均と一致しても 0.5 の補正をしていたため,
+  `{1, -1}` で p = 1 ではなく 0.637 を返していた.
+- **`weighted_percentile()`**(4つのオーバーロードすべて): 重み0の観測が結果を動かしていた.
+  `{1, 2, 3}` と重み `{1, 0, 1}` で 2(`weighted_median()` の値)ではなく 1.5 を返し,
+  p = 0, 1 では重み0の最小値・最大値を返していた. 重み0の観測を無視するようにした.
+- **`ci_proportion_diff()`**: R の `prop.test()` と同じく, 区間を [-1, 1] に切り詰めるようにした.
+- **`silhouette_score()`**: 自クラスタと最近傍クラスタまでの距離がともに0の点があると,
+  全体が NaN になっていた. R の `cluster::silhouette()` と同じく 0 として数える.
+- **`multiple_imputation_pmm()` / `multiple_imputation_bootstrap()`**: Rubin 則で, データの分散 s² を
+  代入内分散として統合していた. 平均の分散 s² / n を統合するようにした. `within_vars` と `pooled_vars` は
+  統合した平均の分散になる. 欠損のないデータ {1, 2, 3} で 1 ではなく 1/3 を返す.
+- **`ridge_regression()` / `lasso_regression()` / `elastic_net_regression()`**: `standardize = false` のとき,
+  切片を平均から求めるのに X を中心化していなかったため, `lambda = 0` でも最小二乗法と一致しなかった
+  (X = y = {1, 2, 3} で切片0, 傾き1ではなく切片2, 傾き0.143). glmnet と同じく X を常に中心化し,
+  `standardize` は尺度変換だけを切り替えるようにした.
+
+### Changed (変更)
+
+次の入力は, もっともらしい値を返していたが, `std::invalid_argument` を送出するようになった.
+
+- **`permutation_test_correlation()`**: 定数の変数. 相関は定義されないが, 取りうる最小の p 値
+  1 / (置換回数 + 1) を返していた.
+- **`kendall_tau()`**(2つのオーバーロード): いずれかの変数の値がすべて同順位. tau-b は 0/0 だが,
+  無相関に見える 0 を返していた. `pearson_correlation()`, `spearman_correlation()` と同じ扱いにした.
+- **`chisq_test_independence()`**: 合計が0の行または列. 自由度を表全体の大きさから求めていたため,
+  p 値が誤っていた.
+- **`sample_size_t_test_one_sample()` / `sample_size_t_test_two_sample()` / `sample_size_prop_test()`**
+  (ラッパーを含む): 効果と逆向きの片側の対立仮説(目標の検出力に届く標本数がなく, 検出力がほぼ0の
+  125, 150, 177 を返していた)と, 目標の検出力に届かずに探索が終わった場合.
+
+### Documentation (ドキュメント)
+
 - **サンプル**(`examples/`, `examples-ja/`): `example_power_analysis` は正の効果で "less" の標本数を求め,
   検出力がほぼ0の n = 125 を表示していた. 上記の検査により異常終了するようになったため, d = -0.5 を使い,
   逆向きの場合に例外になる理由を説明するようにした. `example_missing_data` は統合した分散を
   統合した平均の分散と表示し, `example_model_selection` は `cv_ridge()` の結果の2番目の要素を
-  「最適係数」ではなく各λの交差検証誤差と表示するようにした. `example_robust` は Cook's distance と
-  DFFITS に, どの最小二乗の当てはめからも得られない架空の残差とハット値を使っていた(`dffits()` は
-  これを拒否するようになった). てこ比の大きい点を1つ含む単回帰の診断結果を使うようにした.
-- **testWithR**: 修正した入力について, R 4.4.2 との比較を23件追加した(`fisher.test`, 対立仮説ごとの
-  `wilcox.test`, `chisq.test`, `prop.test`, `cluster::silhouette`, `glmnet(standardize = FALSE)`,
-  裾の `qbeta` と `qf`, 形状 1e10 までの `pgamma`, 裾の `qgamma`, `pt`, `pf`, `pchisq`, `pgamma`,
-  `ppois` の裾, `t.test`, `aov`, `chisq.test`, `lm` の微小な p 値, 逆相関するデータ・重複する固有値・負の
-  絶対値最大固有値の `prcomp` と `eigen`, n = 3, 4, 5 の `shapiro.test`, 正規分布族とガンマ分布族の GLM の `logLik`,
-  `AIC`, `BIC`, `predict(prcomp, newdata)`). 影響度のケースは, 実際の `lm` の当てはめについて R の
-  `cooks.distance()` と `dffits()` と比べるようにした.
+  「最適係数」ではなく各λの交差検証誤差と表示するようにした.
+- **testWithR**: 修正した入力について, R 4.4.2 との比較を8件追加した(`fisher.test`, 対立仮説ごとの
+  `wilcox.test`, `chisq.test`, `prop.test`, `cluster::silhouette`, `glmnet(standardize = FALSE)`).
   `testWithR/METHODOLOGY.md` を参照.
 
 ## [0.5.1] - 2026-10-29

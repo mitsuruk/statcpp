@@ -223,16 +223,16 @@ TEST(MultivariateNanTest, PcaThrows) {
 }
 
 // ============================================================================
-// Projection of new data with the training mean (v0.6.0)
+// Projection of new data with the training mean (v0.7.0)
 // ============================================================================
 
 /**
- * @brief Tests that pca stores the training mean and pca_transform uses it (v0.6.0, R07)
+ * @brief Tests that pca stores the training mean and pca_transform uses it (v0.7.0, R07)
  * @test A single observation equal to the training mean has score 0, and one away from it
- *       does not. Before v0.6.0 pca_transform centered the data with their own mean, so
+ *       does not. Before v0.7.0 pca_transform centered the data with their own mean, so
  *       any single observation was mapped to 0.
  */
-TEST(PcaV060Test, NewDataUsesTrainingMean) {
+TEST(PcaV070Test, NewDataUsesTrainingMean) {
     const std::vector<std::vector<double>> data = {{1.0, 2.0}, {2.0, 3.5}, {3.0, 3.9}, {4.0, 6.1}, {5.0, 6.5}};
     const auto model = statcpp::pca(data, 2);
     ASSERT_EQ(model.mean.size(), 2u);
@@ -248,10 +248,10 @@ TEST(PcaV060Test, NewDataUsesTrainingMean) {
 }
 
 /**
- * @brief Tests that pca_transform rejects a result without the training mean (v0.6.0, R07)
+ * @brief Tests that pca_transform rejects a result without the training mean (v0.7.0, R07)
  * @test A pca_result built by hand from its first three members has an empty mean.
  */
-TEST(PcaV060Test, MissingMeanThrows) {
+TEST(PcaV070Test, MissingMeanThrows) {
     statcpp::pca_result model;
     model.components = {{1.0}, {0.0}};
     model.explained_variance = {1.0};
@@ -264,15 +264,15 @@ TEST(PcaV060Test, MissingMeanThrows) {
 }
 
 // ============================================================================
-// Eigendecomposition (v0.6.0, R06)
+// Eigendecomposition (v0.7.0, R06)
 // ============================================================================
 
 /**
- * @brief Tests the eigenvalue that power iteration from (1, 1) / sqrt(2) could not reach (v0.6.0, R06)
- * @test The starting vector is the eigenvector of 1, orthogonal to that of 3. Before v0.6.0
+ * @brief Tests the eigenvalue that power iteration from (1, 1) / sqrt(2) could not reach (v0.7.0, R06)
+ * @test The starting vector is the eigenvector of 1, orthogonal to that of 3. Before v0.7.0
  *       power_iteration returned 1 and pca of two anti-correlated variables gave (0, 0).
  */
-TEST(EigenV060Test, StartingVectorOrthogonalToDominant) {
+TEST(EigenV070Test, StartingVectorOrthogonalToDominant) {
     const auto [value, vector] = statcpp::power_iteration({{2.0, -1.0}, {-1.0, 2.0}});
     EXPECT_NEAR(value, 3.0, 1e-14);
     ASSERT_EQ(vector.size(), 2u);
@@ -286,19 +286,19 @@ TEST(EigenV060Test, StartingVectorOrthogonalToDominant) {
 }
 
 /**
- * @brief Tests a negative dominant eigenvalue (v0.6.0, R06)
+ * @brief Tests a negative dominant eigenvalue (v0.7.0, R06)
  * @test {{1, 2}, {2, -3}} has eigenvalues -1 +- sqrt(8); the one of largest magnitude is negative.
  */
-TEST(EigenV060Test, NegativeDominantEigenvalue) {
+TEST(EigenV070Test, NegativeDominantEigenvalue) {
     EXPECT_NEAR(statcpp::power_iteration({{1.0, 2.0}, {2.0, -3.0}}).first, -1.0 - std::sqrt(8.0), 1e-14);
 }
 
 /**
- * @brief Tests the Jacobi eigendecomposition for residual and orthonormality (v0.6.0, R06)
+ * @brief Tests the Jacobi eigendecomposition for residual and orthonormality (v0.7.0, R06)
  * @test A v = lambda v and V^T V = I to rounding, eigenvalues in decreasing order, and a
  *       positive largest-magnitude component in each eigenvector.
  */
-TEST(EigenV060Test, ResidualAndOrthonormality) {
+TEST(EigenV070Test, ResidualAndOrthonormality) {
     const std::vector<std::vector<double>> a = {
         {4.0, 1.0, -2.0, 0.5}, {1.0, 3.0, 0.0, 1.5}, {-2.0, 0.0, 5.0, -1.0}, {0.5, 1.5, -1.0, 2.0}};
     const auto [values, vectors] = statcpp::detail::symmetric_eigen(a, 100, 0.0, "test");
@@ -322,11 +322,11 @@ TEST(EigenV060Test, ResidualAndOrthonormality) {
 }
 
 /**
- * @brief Tests a repeated eigenvalue (v0.6.0, R06)
- * @test The covariance of {{1, 0}, {-1, 0}, {0, 1}, {0, -1}} is (2/3) I. Before v0.6.0 deflation
+ * @brief Tests a repeated eigenvalue (v0.7.0, R06)
+ * @test The covariance of {{1, 0}, {-1, 0}, {0, 1}, {0, -1}} is (2/3) I. Before v0.7.0 deflation
  *       left a zero matrix after the first component and the second eigenvalue came out as 0.
  */
-TEST(EigenV060Test, RepeatedEigenvalue) {
+TEST(EigenV070Test, RepeatedEigenvalue) {
     const auto model = statcpp::pca({{1.0, 0.0}, {-1.0, 0.0}, {0.0, 1.0}, {0.0, -1.0}}, 2);
     EXPECT_NEAR(model.explained_variance[0], 2.0 / 3.0, 1e-15);
     EXPECT_NEAR(model.explained_variance[1], 2.0 / 3.0, 1e-15);
@@ -334,11 +334,11 @@ TEST(EigenV060Test, RepeatedEigenvalue) {
 }
 
 /**
- * @brief Tests that power_iteration rejects a matrix it cannot decompose (v0.6.0, R06)
+ * @brief Tests that power_iteration rejects a matrix it cannot decompose (v0.7.0, R06)
  * @test A non-square or non-symmetric matrix throws std::invalid_argument; a sweep limit of 0
  *       on a non-diagonal matrix throws std::runtime_error; an empty matrix gives (0, {}).
  */
-TEST(EigenV060Test, InvalidMatrices) {
+TEST(EigenV070Test, InvalidMatrices) {
     EXPECT_THROW(statcpp::power_iteration({{1.0, 2.0}, {3.0}}), std::invalid_argument);
     EXPECT_THROW(statcpp::power_iteration({{1.0, 2.0}, {0.0, 1.0}}), std::invalid_argument);
     EXPECT_THROW(statcpp::power_iteration({{2.0, 1.0}, {1.0, 2.0}}, 0), std::runtime_error);

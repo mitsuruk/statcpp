@@ -881,7 +881,7 @@ struct GammaincLower {
 /**
  * @brief R: pgamma(x, a, lower.tail = FALSE), the regularized Q(a, x)
  *
- * Before v0.6.0 Q was formed as 1 - P and agreed only to 3.1e-07 relative in the far upper
+ * Before v0.7.0 Q was formed as 1 - P and agreed only to 3.1e-07 relative in the far upper
  * tail; it is now taken directly from the continued fraction. Measured worst case is 6.6e-15
  * relative.
  */

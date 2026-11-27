@@ -598,18 +598,18 @@ TEST(GlmResidualValidationTest, DimensionMismatchThrows) {
 }
 
 // ============================================================================
-// Log-likelihood of the null model (v0.6.0)
+// Log-likelihood of the null model (v0.7.0)
 // ============================================================================
 
 /**
- * @brief Tests that a model with zero slope has the null log-likelihood (v0.6.0, R12)
+ * @brief Tests that a model with zero slope has the null log-likelihood (v0.7.0, R12)
  * @test x is orthogonal to y - mean(y), so the fitted means are all mean(y) and the model
  *       is the intercept-only model: its log-likelihood must equal the null one, McFadden's
  *       pseudo R-squared must be 0, and the AIC must count the dispersion parameter.
- *       Before v0.6.0 the Gaussian null log-likelihood was -RSS/2 and the Gamma one
+ *       Before v0.7.0 the Gaussian null log-likelihood was -RSS/2 and the Gamma one
  *       -deviance/2, neither of which is a log-likelihood.
  */
-TEST(GlmNullLikelihoodV060Test, ZeroSlopeEqualsNullModel) {
+TEST(GlmNullLikelihoodV070Test, ZeroSlopeEqualsNullModel) {
     const std::vector<std::vector<double>> X = {{-1}, {1}, {1}, {-1}, {0}, {0}};
     const std::vector<double> y = {1, 1, 3, 3, 2, 2};
     const struct {

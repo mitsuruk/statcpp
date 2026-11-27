@@ -18,7 +18,7 @@ and are out of scope.
 
 The module-entry count is 395 rather than 390 because five names, such as
 `euclidean_distance`, appear in two headers. This inventory classifies by module.
-The four survival functions added in v0.6.0 (`t_sf`, `f_sf`, `chisq_sf`, `gamma_sf`)
+The four survival functions added in v0.7.0 (`t_sf`, `f_sf`, `chisq_sf`, `gamma_sf`)
 raised the counts from 386 names and 321 comparable functions.
 
 |Category|Functions|Share|
@@ -105,7 +105,7 @@ macOS only. R 4.4.2 on aarch64-apple-darwin20.
 
 Ten distributions times pdf/cdf/quantile gives 30, plus `studentized_range_cdf`
 to `ptukey`, `studentized_range_quantile` to `qtukey` and the four survival functions
-(since v0.6.0).
+(since v0.7.0).
 
 |statcpp suffix|R prefix|Distributions|
 |---|---|---|
@@ -219,7 +219,7 @@ counterpart. That was **wrong**: `dist()` covers all of them.
 
 |statcpp|R counterpart|
 |---|---|
-|`glm_fit` / `logistic_regression`|`glm(family=binomial)`; log-likelihood, AIC and BIC also for `gaussian` and `Gamma(link="log")` (since v0.6.0)|
+|`glm_fit` / `logistic_regression`|`glm(family=binomial)`; log-likelihood, AIC and BIC also for `gaussian` and `Gamma(link="log")` (since v0.7.0)|
 |`poisson_regression`|`glm(family=poisson)`|
 |`predict_probability` / `predict_count`|`predict(type="response")`|
 |`odds_ratios` / `incidence_rate_ratios`|`exp(coef(m))[-1]` **intercept excluded**|
@@ -274,8 +274,8 @@ counterpart. That was **wrong**: `dist()` covers all of them.
 |`lgamma` / `tgamma`|`lgamma` / `gamma`|
 |`beta` / `lbeta`|`beta` / `lbeta`|
 |`betainc` / `betaincinv`|`pbeta` / `qbeta`|
-|`gammainc_lower` / `gammainc_upper`|`pgamma(lower.tail=TRUE/FALSE)`; shapes up to 1e10 through `gamma_cdf` (since v0.6.0)|
-|`gammainc_lower_inv`|`qgamma`; probabilities down to 1e-300 through `gamma_quantile` (since v0.6.0)|
+|`gammainc_lower` / `gammainc_upper`|`pgamma(lower.tail=TRUE/FALSE)`; shapes up to 1e10 through `gamma_cdf` (since v0.7.0)|
+|`gammainc_lower_inv`|`qgamma`; probabilities down to 1e-300 through `gamma_quantile` (since v0.7.0)|
 |`norm_cdf` / `norm_quantile`|`pnorm` / `qnorm`|
 |`norm_sf`|`pnorm(lower.tail=FALSE)`|
 
@@ -310,8 +310,8 @@ counterpart. That was **wrong**: `dist()` covers all of them.
 |`hodges_lehmann`|`wilcox.test(conf.int=TRUE)$estimate`|
 |`biweight_midvariance`|closed form (Tukey biweight, squared denominator)|
 |`detect_outliers_zscore` / `_modified_zscore` / `_iqr`|closed form|
-|`cooks_distance`|`cooks.distance(lm)` (on a real `lm` fit since v0.6.0)|
-|`dffits`|`dffits(lm)` (since v0.6.0; before, the reference was the full-sample-mse approximation, not `dffits()`)|
+|`cooks_distance`|`cooks.distance(lm)` (on a real `lm` fit since v0.7.0)|
+|`dffits`|`dffits(lm)` (since v0.7.0; before, the reference was the full-sample-mse approximation, not `dffits()`)|
 
 ### 1.21 multivariate.hpp (7/7)
 
@@ -320,8 +320,8 @@ counterpart. That was **wrong**: `dist()` covers all of them.
 |`correlation_matrix` / `covariance_matrix`|`cor` / `cov`|
 |`standardize`|`scale`|
 |`min_max_scale`|closed form|
-|`pca` / `pca_transform`|`prcomp` **eigenvector signs are arbitrary**; `pca_transform` also on new data against `predict(prcomp, newdata)` (since v0.6.0; before, only on the training data)|
-|`power_iteration`|`eigen()$values[1]` (leading eigenvalue only); the eigenvalue of largest magnitude, including negative ones, since v0.6.0|
+|`pca` / `pca_transform`|`prcomp` **eigenvector signs are arbitrary**; `pca_transform` also on new data against `predict(prcomp, newdata)` (since v0.7.0; before, only on the training data)|
+|`power_iteration`|`eigen()$values[1]` (leading eigenvalue only); the eigenvalue of largest magnitude, including negative ones, since v0.7.0|
 
 ### 1.22 categorical.hpp (5/5)
 

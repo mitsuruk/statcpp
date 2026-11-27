@@ -231,7 +231,7 @@ TEST(RMultivariate, PcaTransform) {
     EXPECT_R_PVALUE_RANGE(Flatten(scores), Case, kScores);
 }
 
-/// @brief Eigenvalues that power iteration with deflation missed, against prcomp (v0.6.0, R06).
+/// @brief Eigenvalues that power iteration with deflation missed, against prcomp (v0.7.0, R06).
 TEST(RMultivariate, PcaDegenerateEigenvalues) {
     using Case = ref::PcaDegenerateEigenvalues;
     const auto anti = statcpp::pca(MakeMatrix(Case::kAntiFlat, Case::kAntiRows, Case::kAntiCols), Case::kAntiCols);
@@ -241,7 +241,7 @@ TEST(RMultivariate, PcaDegenerateEigenvalues) {
     EXPECT_R_RANGE(repeated.explained_variance, Case, kRepeatedVariance);
 }
 
-/// @brief All components of a generic three-variable case against prcomp (v0.6.0, R06).
+/// @brief All components of a generic three-variable case against prcomp (v0.7.0, R06).
 TEST(RMultivariate, PcaAntiCorrelated) {
     using Case = ref::PcaAntiCorrelated;
     const auto p = statcpp::pca(MakeMatrix(Case::kXFlat, Case::kXRows, Case::kXCols), Case::kNComponents);
@@ -256,7 +256,7 @@ TEST(RMultivariate, PcaAntiCorrelated) {
     EXPECT_R_RANGE(Flatten(comps), Case, kComponents);
 }
 
-/// @brief The eigenvalue of largest magnitude, including negative ones, against eigen() (v0.6.0, R06).
+/// @brief The eigenvalue of largest magnitude, including negative ones, against eigen() (v0.7.0, R06).
 TEST(RMultivariate, PowerIterationDominant) {
     using Case = ref::PowerIterationDominant;
     const std::vector<double> actual = {
@@ -267,9 +267,9 @@ TEST(RMultivariate, PowerIterationDominant) {
     EXPECT_R_RANGE(actual, Case, kValues);
 }
 
-/// @brief Scores of new observations against predict.prcomp (v0.6.0, R07).
+/// @brief Scores of new observations against predict.prcomp (v0.7.0, R07).
 ///
-/// The first new row is projected on its own as well; before v0.6.0 it was mapped to 0.
+/// The first new row is projected on its own as well; before v0.7.0 it was mapped to 0.
 TEST(RMultivariate, PcaTransformNewData) {
     using Case = ref::PcaTransformNewData;
     const auto X = MakeMatrix(Case::kXFlat, Case::kXRows, Case::kXCols);

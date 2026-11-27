@@ -89,7 +89,7 @@ R_SWEEP_TEST(RContinuousDistributions, BetaCdf, kX, EXPECT_R_PVALUE_RANGE,
 R_SWEEP_TEST(RContinuousDistributions, BetaQuantile, kP, EXPECT_R_PVALUE_RANGE,
              statcpp::beta_quantile(v, Case::kAlpha, Case::kBetaParam))
 
-/// @brief Beta quantiles in the tails and with small shapes, against qbeta() (v0.6.0, R17).
+/// @brief Beta quantiles in the tails and with small shapes, against qbeta() (v0.7.0, R17).
 TEST(RContinuousDistributions, BetaQuantileTails) {
     using Case = ref::BetaQuantileTails;
     std::vector<double> actual;
@@ -99,7 +99,7 @@ TEST(RContinuousDistributions, BetaQuantileTails) {
     EXPECT_R_PVALUE_RANGE(actual, Case, kY);
 }
 
-/// @brief F quantiles with small degrees of freedom, up to 2.7e38, against qf() (v0.6.0, R17).
+/// @brief F quantiles with small degrees of freedom, up to 2.7e38, against qf() (v0.7.0, R17).
 TEST(RContinuousDistributions, FQuantileTails) {
     using Case = ref::FQuantileTails;
     std::vector<double> actual;
@@ -109,7 +109,7 @@ TEST(RContinuousDistributions, FQuantileTails) {
     EXPECT_R_PVALUE_RANGE(actual, Case, kY);
 }
 
-/// @brief Gamma and chi-square CDFs for shapes 1e2 to 1e10, against pgamma() (v0.6.0, R16).
+/// @brief Gamma and chi-square CDFs for shapes 1e2 to 1e10, against pgamma() (v0.7.0, R16).
 TEST(RContinuousDistributions, GammaCdfLargeShape) {
     using Case = ref::GammaCdfLargeShape;
     std::vector<double> gamma;
@@ -123,7 +123,7 @@ TEST(RContinuousDistributions, GammaCdfLargeShape) {
     EXPECT_R_PVALUE_RANGE(chisq, Case, kY);
 }
 
-/// @brief Gamma quantiles for probabilities down to 1e-300 and shapes up to 1e8, against qgamma() (v0.6.0, R16).
+/// @brief Gamma quantiles for probabilities down to 1e-300 and shapes up to 1e8, against qgamma() (v0.7.0, R16).
 TEST(RContinuousDistributions, GammaQuantileTails) {
     using Case = ref::GammaQuantileTails;
     std::vector<double> actual;
@@ -133,7 +133,7 @@ TEST(RContinuousDistributions, GammaQuantileTails) {
     EXPECT_R_PVALUE_RANGE(actual, Case, kY);
 }
 
-/// @brief Survival functions and Poisson lower tails far below machine epsilon (v0.6.0, R18).
+/// @brief Survival functions and Poisson lower tails far below machine epsilon (v0.7.0, R18).
 TEST(RContinuousDistributions, UpperTailProbabilities) {
     using Case = ref::UpperTailProbabilities;
     std::vector<double> t;

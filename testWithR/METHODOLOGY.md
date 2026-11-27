@@ -110,33 +110,34 @@ The only exact zeros among the expected values are structural ones that are
 matched exactly: zero-based indices, the origin of the Kaplan-Meier curve, a
 survival estimate that reaches zero and the silhouette width of duplicate points.
 
-### Statistical corrections (v0.6.0)
+### Statistical corrections (v0.6.0 and v0.7.0)
 
-The v0.6.0 corrections added cases at the inputs where statcpp disagreed with R:
+The statistical corrections of v0.6.0 and v0.7.0 added cases at the inputs where statcpp
+disagreed with R:
 
-|Case|R reference|Disagreement before v0.6.0|
-|---|---|---|
-|`FisherExactTinyP100`, `FisherExactTinyP50`|`fisher.test`|absolute tolerance 1e-10 instead of R's relative 1 + 1e-7|
-|`MannWhitneySeparated`, `MannWhitneyTies`|`wilcox.test(x, y, alternative)`|one-sided correction by the sign of the difference|
-|`WilcoxonSignedRankCentre`|`wilcox.test(c(1, -1))`|correction of a statistic at its null mean|
-|`CiProportionDiff*Clipped`|`prop.test(correct = FALSE)$conf.int`|interval outside [-1, 1]|
-|`SilhouetteDuplicatePoints`|`cluster::silhouette`|NaN for a = b = 0|
-|`LassoRegressionUnstandardized`|`glmnet(standardize = FALSE)`, `lm`|X not centred without standardization|
-|`BetaQuantileTails`, `FQuantileTails`|`qbeta`, `qf`|inversion stopped on an absolute tolerance; upper tail stopped short|
-|`GammaCdfLargeShape`|`pgamma` for shapes 1e2 to 1e10|series and continued fraction stopped after 200 terms|
-|`GammaQuantileTails`|`qgamma`|inversion stopped on an absolute tolerance|
-|`UpperTailProbabilities`|`pt`, `pf`, `pchisq`, `pgamma` with `lower.tail = FALSE`; `ppois`|upper tails formed as 1 - CDF|
-|`TTestTwoSampleTinyP`, `OneWayAnovaTinyP`, `ChisqTestIndependenceTinyP`, `SimpleLinearRegressionTinyP`|`t.test`, `aov`, `chisq.test`, `lm`|p-values formed as 1 - CDF|
-|`PcaDegenerateEigenvalues`, `PcaAntiCorrelated`, `PowerIterationDominant`|`prcomp`, `eigen`|power iteration from a fixed start missed the largest and repeated eigenvalues|
-|`ShapiroWilkSmallN3`, `N4`, `N5`|`shapiro.test`|coefficients for n <= 5 and the n = 3 p-value|
-|`GaussianGlmLikelihood`, `GammaGlmLikelihood`|`logLik`, `AIC`, `BIC` of `glm` and `glm(y ~ 1)`|null log-likelihood; Gamma dispersion and parameter count|
-|`Influence` (replaced)|`cooks.distance(lm)`, `dffits(lm)`|full-sample mse instead of the deleted-observation variance|
-|`PcaTransformNewData`|`predict(prcomp(x), newdata)`|new data centred with their own mean|
+|Case|R reference|Disagreement before the fix|Fixed in|
+|---|---|---|---|
+|`FisherExactTinyP100`, `FisherExactTinyP50`|`fisher.test`|absolute tolerance 1e-10 instead of R's relative 1 + 1e-7|v0.6.0|
+|`MannWhitneySeparated`, `MannWhitneyTies`|`wilcox.test(x, y, alternative)`|one-sided correction by the sign of the difference|v0.6.0|
+|`WilcoxonSignedRankCentre`|`wilcox.test(c(1, -1))`|correction of a statistic at its null mean|v0.6.0|
+|`CiProportionDiff*Clipped`|`prop.test(correct = FALSE)$conf.int`|interval outside [-1, 1]|v0.6.0|
+|`SilhouetteDuplicatePoints`|`cluster::silhouette`|NaN for a = b = 0|v0.6.0|
+|`LassoRegressionUnstandardized`|`glmnet(standardize = FALSE)`, `lm`|X not centred without standardization|v0.6.0|
+|`BetaQuantileTails`, `FQuantileTails`|`qbeta`, `qf`|inversion stopped on an absolute tolerance; upper tail stopped short|v0.7.0|
+|`GammaCdfLargeShape`|`pgamma` for shapes 1e2 to 1e10|series and continued fraction stopped after 200 terms|v0.7.0|
+|`GammaQuantileTails`|`qgamma`|inversion stopped on an absolute tolerance|v0.7.0|
+|`UpperTailProbabilities`|`pt`, `pf`, `pchisq`, `pgamma` with `lower.tail = FALSE`; `ppois`|upper tails formed as 1 - CDF|v0.7.0|
+|`TTestTwoSampleTinyP`, `OneWayAnovaTinyP`, `ChisqTestIndependenceTinyP`, `SimpleLinearRegressionTinyP`|`t.test`, `aov`, `chisq.test`, `lm`|p-values formed as 1 - CDF|v0.7.0|
+|`PcaDegenerateEigenvalues`, `PcaAntiCorrelated`, `PowerIterationDominant`|`prcomp`, `eigen`|power iteration from a fixed start missed the largest and repeated eigenvalues|v0.7.0|
+|`ShapiroWilkSmallN3`, `N4`, `N5`|`shapiro.test`|coefficients for n <= 5 and the n = 3 p-value|v0.7.0|
+|`GaussianGlmLikelihood`, `GammaGlmLikelihood`|`logLik`, `AIC`, `BIC` of `glm` and `glm(y ~ 1)`|null log-likelihood; Gamma dispersion and parameter count|v0.7.0|
+|`Influence` (replaced)|`cooks.distance(lm)`, `dffits(lm)`|full-sample mse instead of the deleted-observation variance|v0.7.0|
+|`PcaTransformNewData`|`predict(prcomp(x), newdata)`|new data centred with their own mean|v0.7.0|
 
 `WilcoxonSignedRankAlternatives` and `ChisqTestIndependenceReduced` cover inputs whose
 results did not change. Run against the v0.5.1 headers, twenty other tests fail, and so does
 the replaced `Influence` case; `UpperTailProbabilities` calls the survival functions added in
-v0.6.0 and does not compile against them. That case used made-up residuals and hat values and compared
+v0.7.0 and does not compile against them. That case used made-up residuals and hat values and compared
 DFFITS with the same full-sample-mse approximation statcpp computed, so it could not detect
 the error; it now uses a real `lm` fit and R's own `cooks.distance()` and `dffits()`.
 The existing `ShapiroWilk` and `NaShapiroWilk` cases were tightened from 1e-6 (W) and
@@ -155,7 +156,7 @@ to within 1e-11 in log space, and the script stops if one does not. `GammaQuanti
 checks `qgamma` through `pgamma` in the same way, with the log error divided by the
 condition number x f(x) / tail (which reaches 3e4 for shape 1e8) and bounded by 1e-12;
 `qgamma(1 - 1e-12, a)` fails that check (by about 2e-11 for a = 2 and 100) and is not used.
-Inputs that v0.6.0 rejects (a constant variable, an empty row or column, a one-sided
+Inputs that v0.6.0 and v0.7.0 reject (a constant variable, an empty row or column, a one-sided
 alternative opposite to the effect) have no R value and are covered in `test/`.
 
 ### Regenerating
@@ -202,7 +203,7 @@ deterministic: re-running must not change the generated headers.
 |`get_duplicates`|Returns its values in unspecified order.|
 |`pacf`|Reports PACF(0) = 1; R's `pacf` starts at lag 1.|
 |`odds_ratio`, `relative_risk`, `risk_difference` intervals|Use a hard-coded z = 1.96 rather than the exact 0.975 quantile 1.959964, moving the bounds by about 1.3e-05 relative.|
-|`pca`|Resolved in v0.6.0. Components were obtained by power iteration with deflation, agreeing with `prcomp` to about 1.8e-07 (scores 1.8e-06); a full Jacobi eigendecomposition now agrees to 5e-15. Eigenvector signs are arbitrary and are normalised on both sides.|
+|`pca`|Resolved in v0.7.0. Components were obtained by power iteration with deflation, agreeing with `prcomp` to about 1.8e-07 (scores 1.8e-06); a full Jacobi eigendecomposition now agrees to 5e-15. Eigenvector signs are arbitrary and are normalised on both sides.|
 |`mahalanobis_distance`|Supports two dimensions only (documented) and returns the distance, not the squared distance R returns.|
 |logistic `coefficient_se`|Agrees with R to 3.2e-05 only: the IRLS stops on the deviance, which is flat at the optimum, so coefficients settle near sqrt(machine epsilon) and inverting X'WX amplifies that. Poisson reaches 1.1e-10.|
 |`norm_cdf`, `normal_cdf`|Resolved. Previously evaluated as `0.5 (1 + erf(x / sqrt(2)))`, which cancelled catastrophically in the left tail: the result was exactly zero below x = -8.327. Now evaluated as `0.5 erfc(-x / sqrt(2))`, which agrees with R to 1.9e-13 relative down to x = -37.5 and also improves the centre from 2.2e-14 to 1.7e-15.|

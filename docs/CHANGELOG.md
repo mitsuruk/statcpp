@@ -4,37 +4,15 @@ This document records the change history of the statcpp library.
 
 This project follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.7.0] - 2026-11-27
 
-Statistical corrections (v0.6.0, in progress). Results change for the inputs below; each
-case was checked against R 4.4.2.
+Statistical corrections, continued from 0.6.0, and survival functions for the t, F, chi-square
+and gamma distributions. Results change for the inputs below; each case was checked against
+R 4.4.2. **API additions**: the member `pca_result::mean` and the functions `t_sf()`, `f_sf()`,
+`chisq_sf()` and `gamma_sf()`.
 
 ### Fixed
 
-- **`fisher_exact_test()`**: The two-sided p-value summed the tables with
-  `p <= p_obs + 1e-10`. For a tiny `p_obs` this counted far more probable tables, so
-  `{{100,0},{0,100}}` gave 9.3e-11 instead of 2.2e-59. It now uses R's relative tolerance
-  (1 + 1e-7), compared in log space.
-- **`mann_whitney_u_test()`**: A one-sided test chose the continuity correction from the sign
-  of the observed difference instead of the alternative. It now follows R's `wilcox.test()`.
-- **`wilcoxon_signed_rank_test()`**: A two-sided statistic exactly at its null mean was still
-  corrected by 0.5, so `{1, -1}` gave p = 0.637 instead of 1.
-- **`weighted_percentile()`** (all four overloads): An observation of zero weight moved the
-  result: `{1, 2, 3}` with weights `{1, 0, 1}` gave 1.5 instead of 2 (the `weighted_median()`
-  value), and a zero-weight minimum or maximum was returned for p = 0 or 1. Zero-weight
-  observations are now ignored.
-- **`ci_proportion_diff()`**: The interval is now clipped to [-1, 1], as R's `prop.test()` does.
-- **`silhouette_score()`**: A point whose own cluster and nearest cluster are both at distance
-  0 gave NaN for the whole score. It now counts 0, as R's `cluster::silhouette()` does.
-- **`multiple_imputation_pmm()` / `multiple_imputation_bootstrap()`**: Rubin's rules pooled the
-  data variance s² as the within-imputation variance. They now pool the variance of the mean,
-  s² / n, so `within_vars` and `pooled_vars` are the variances of the pooled means; complete
-  data {1, 2, 3} now gives 1/3 instead of 1.
-- **`ridge_regression()` / `lasso_regression()` / `elastic_net_regression()`**: With
-  `standardize = false`, X was not centered although the intercept was taken from the means,
-  so even `lambda = 0` did not match least squares (intercept 2 and slope 0.143 instead of 0
-  and 1 for X = y = {1, 2, 3}). X is now always centered, as glmnet does; `standardize` only
-  controls the scaling.
 - **`betaincinv()` / `beta_quantile()` / `f_quantile()`**: The inversion stopped on an
   absolute tolerance of 1e-10, so tail quantiles lost their relative precision:
   `beta_quantile(0.025, 0.01, 0.01)` gave 3.9e-31 instead of 7.8e-131, the upper tail stopped
@@ -113,19 +91,8 @@ case was checked against R 4.4.2.
 
 ### Changed
 
-These inputs used to return a value that looked valid; they now throw `std::invalid_argument`.
+Existing code can be affected by the changes below.
 
-- **`permutation_test_correlation()`**: A constant variable. The correlation is undefined, and
-  the test used to report the smallest possible p-value, 1 / (n_permutations + 1).
-- **`kendall_tau()`** (both overloads): All values of either variable tied. tau-b is 0/0; it
-  used to return 0, which looks like no association. This matches `pearson_correlation()` and
-  `spearman_correlation()`.
-- **`chisq_test_independence()`**: A row or column whose total is 0. The degrees of freedom
-  were taken from the full table size, so the p-value was wrong.
-- **`sample_size_t_test_one_sample()` / `sample_size_t_test_two_sample()` /
-  `sample_size_prop_test()`** (and their wrappers): A one-sided alternative opposite to the
-  effect, for which no sample size reaches the target power (they returned 125, 150 and 177
-  with powers near 0), and a search that ends below the target power.
 - **`dffits()`**: n <= p + 1, which leaves no degrees of freedom for s_(i), and inputs that
   cannot come from one least-squares fit (residuals larger than `mse` allows, for which
   s_(i)^2 would be negative).
@@ -137,7 +104,7 @@ These inputs used to return a value that looked valid; they now throw `std::inva
   any square matrix), and a decomposition that does not converge within `max_iter` sweeps
   (`std::runtime_error`). It now returns the eigenvalue of largest magnitude, which may be
   negative, with its largest-magnitude entry positive; `pca()` components follow the same sign
-  convention, so a component can change sign compared with v0.5.1.
+  convention, so a component can change sign compared with earlier versions.
 
 ### Added
 
@@ -156,25 +123,98 @@ These inputs used to return a value that looked valid; they now throw `std::inva
   independently; `impute_conditional_mean()` uses only the first predictor; and
   `sensitivity_analysis_selection_model()` fits no selection model but shifts the mean of the
   missing values by 0.5 phi standard deviations. Its `interpretation` string now says so.
+- **Examples** (`examples/`, `examples-ja/`): `example_robust` took made-up residuals and hat
+  values for Cook's distance and DFFITS, which no least-squares fit can produce (`dffits()` now
+  rejects them); it now uses the diagnostics of a simple regression with one high-leverage
+  point.
+- **testWithR**: Fifteen comparisons with R 4.4.2 cover the corrected inputs (`qbeta` and `qf`
+  in the tails, `pgamma` for shapes up to 1e10, `qgamma` in the tails, upper tails of `pt`,
+  `pf`, `pchisq`, `pgamma` and `ppois`, tiny p-values of `t.test`, `aov`, `chisq.test` and
+  `lm`, `prcomp` and `eigen` for anti-correlated data, a repeated eigenvalue and a negative
+  dominant eigenvalue, `shapiro.test` for n = 3, 4, 5, `logLik`, `AIC` and `BIC` of Gaussian
+  and Gamma GLMs, and `predict(prcomp, newdata)`). The influence case now compares with R's
+  `cooks.distance()` and `dffits()` on a real `lm` fit, and the `GammaincUpper`, PCA and
+  Shapiro-Wilk cases were tightened to the agreement now reached; see
+  `testWithR/METHODOLOGY.md`.
+
+### Upgrade notes
+
+- Catch `std::runtime_error` where an iteration may not converge: `betaincinv()`,
+  `gammainc_lower()`, `gammainc_upper()`, `gammainc_lower_inv()`, the gamma and chi-square
+  CDFs and quantiles, the beta and F quantiles, `pca()` and `power_iteration()`. In practice the
+  incomplete gamma function throws only for shapes above about 1e12.
+- p-values that used to be exactly 0 are now small positive numbers; code that tests
+  `p == 0` changes behaviour.
+- A principal component, and the eigenvector from `power_iteration()`, can change sign:
+  both now have their largest-magnitude entry positive.
+- A `pca_result` built by hand must set `mean` before it is passed to `pca_transform()`.
+- 0.7.0 contains every change of 0.6.0. Use it instead of 0.6.0 (see the known issue below).
+
+## [0.6.0] - 2026-11-27
+
+Statistical corrections, part 1. Results change for the inputs below; each case was checked
+against R 4.4.2.
+
+### Known issues
+
+- The `v0.6.0` tag still declares `project(statcpp VERSION 0.5.1)` in `CMakeLists.txt`, so
+  the installed package reports 0.5.1 and `find_package(statcpp 0.6.0)` rejects it. Use
+  0.7.0, which contains all of the changes below.
+
+### Fixed
+
+- **`fisher_exact_test()`**: The two-sided p-value summed the tables with
+  `p <= p_obs + 1e-10`. For a tiny `p_obs` this counted far more probable tables, so
+  `{{100,0},{0,100}}` gave 9.3e-11 instead of 2.2e-59. It now uses R's relative tolerance
+  (1 + 1e-7), compared in log space.
+- **`mann_whitney_u_test()`**: A one-sided test chose the continuity correction from the sign
+  of the observed difference instead of the alternative. It now follows R's `wilcox.test()`.
+- **`wilcoxon_signed_rank_test()`**: A two-sided statistic exactly at its null mean was still
+  corrected by 0.5, so `{1, -1}` gave p = 0.637 instead of 1.
+- **`weighted_percentile()`** (all four overloads): An observation of zero weight moved the
+  result: `{1, 2, 3}` with weights `{1, 0, 1}` gave 1.5 instead of 2 (the `weighted_median()`
+  value), and a zero-weight minimum or maximum was returned for p = 0 or 1. Zero-weight
+  observations are now ignored.
+- **`ci_proportion_diff()`**: The interval is now clipped to [-1, 1], as R's `prop.test()` does.
+- **`silhouette_score()`**: A point whose own cluster and nearest cluster are both at distance
+  0 gave NaN for the whole score. It now counts 0, as R's `cluster::silhouette()` does.
+- **`multiple_imputation_pmm()` / `multiple_imputation_bootstrap()`**: Rubin's rules pooled the
+  data variance s² as the within-imputation variance. They now pool the variance of the mean,
+  s² / n, so `within_vars` and `pooled_vars` are the variances of the pooled means; complete
+  data {1, 2, 3} now gives 1/3 instead of 1.
+- **`ridge_regression()` / `lasso_regression()` / `elastic_net_regression()`**: With
+  `standardize = false`, X was not centered although the intercept was taken from the means,
+  so even `lambda = 0` did not match least squares (intercept 2 and slope 0.143 instead of 0
+  and 1 for X = y = {1, 2, 3}). X is now always centered, as glmnet does; `standardize` only
+  controls the scaling.
+
+### Changed
+
+These inputs used to return a value that looked valid; they now throw `std::invalid_argument`.
+
+- **`permutation_test_correlation()`**: A constant variable. The correlation is undefined, and
+  the test used to report the smallest possible p-value, 1 / (n_permutations + 1).
+- **`kendall_tau()`** (both overloads): All values of either variable tied. tau-b is 0/0; it
+  used to return 0, which looks like no association. This matches `pearson_correlation()` and
+  `spearman_correlation()`.
+- **`chisq_test_independence()`**: A row or column whose total is 0. The degrees of freedom
+  were taken from the full table size, so the p-value was wrong.
+- **`sample_size_t_test_one_sample()` / `sample_size_t_test_two_sample()` /
+  `sample_size_prop_test()`** (and their wrappers): A one-sided alternative opposite to the
+  effect, for which no sample size reaches the target power (they returned 125, 150 and 177
+  with powers near 0), and a search that ends below the target power.
+
+### Documentation
+
 - **Examples** (`examples/`, `examples-ja/`): `example_power_analysis` computed a "less"
   sample size for a positive effect and printed n = 125, whose power is near 0; with the
   check above it aborted. It now uses d = -0.5 and explains why the opposite direction
   throws. `example_missing_data` labels the pooled variance as the variance of the pooled
   mean, and `example_model_selection` labels the second member of the `cv_ridge()` result
-  as the CV error for each lambda instead of "Optimal coefficients". `example_robust` took
-  made-up residuals and hat values for Cook's distance and DFFITS, which no least-squares
-  fit can produce (`dffits()` now rejects them); it now uses the diagnostics of a simple
-  regression with one high-leverage point.
-- **testWithR**: Twenty-three comparisons with R 4.4.2 cover the corrected inputs (`fisher.test`,
-  `wilcox.test` for each alternative, `chisq.test`, `prop.test`, `cluster::silhouette`,
-  `glmnet(standardize = FALSE)`, `qbeta` and `qf` in the tails, `pgamma` for shapes up to
-  1e10, `qgamma` in the tails, upper tails of `pt`, `pf`, `pchisq`, `pgamma` and `ppois`,
-  tiny p-values of `t.test`, `aov`, `chisq.test` and `lm`, `prcomp` and `eigen` for
-  anti-correlated data, a repeated eigenvalue and a negative dominant eigenvalue, `shapiro.test` for
-  n = 3, 4, 5, `logLik`, `AIC` and `BIC` of Gaussian and Gamma GLMs, and
-  `predict(prcomp, newdata)`), and the influence case now compares with R's
-  `cooks.distance()` and `dffits()` on a real `lm` fit; see
-  `testWithR/METHODOLOGY.md`.
+  as the CV error for each lambda instead of "Optimal coefficients".
+- **testWithR**: Eight comparisons with R 4.4.2 cover the corrected inputs (`fisher.test`,
+  `wilcox.test` for each alternative, `chisq.test`, `prop.test`, `cluster::silhouette` and
+  `glmnet(standardize = FALSE)`); see `testWithR/METHODOLOGY.md`.
 
 ## [0.5.1] - 2026-10-29
 

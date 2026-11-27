@@ -714,7 +714,7 @@ TEST(CorrelationMatrixPairwiseValidationTest, RaggedThrows) {
 }
 
 // ============================================================================
-// Statistical corrections (v0.6.0)
+// Statistical corrections (v0.6.0 and v0.7.0)
 // ============================================================================
 
 /**
@@ -772,11 +772,11 @@ TEST(MultipleImputationV060Test, RubinRulesWithMissingValues) {
 }
 
 /**
- * @brief Tests that an entirely missing target column stays NaN (v0.6.0, R27)
- * @test With no observed target value there is no basis for imputation; before v0.6.0
+ * @brief Tests that an entirely missing target column stays NaN (v0.7.0, R27)
+ * @test With no observed target value there is no basis for imputation; before v0.7.0
  *       the missing values were filled with 0.
  */
-TEST(ImputeConditionalMeanV060Test, AllMissingTargetStaysNaN) {
+TEST(ImputeConditionalMeanV070Test, AllMissingTargetStaysNaN) {
     const double nan = std::numeric_limits<double>::quiet_NaN();
     const std::vector<std::vector<double>> data = {{nan, 1.0}, {nan, 2.0}, {nan, 3.0}};
     const auto imputed = statcpp::impute_conditional_mean(data, 0, {1});
@@ -787,13 +787,13 @@ TEST(ImputeConditionalMeanV060Test, AllMissingTargetStaysNaN) {
 }
 
 /**
- * @brief Tests the mean shift of sensitivity_analysis_selection_model (v0.6.0, R13)
+ * @brief Tests the mean shift of sensitivity_analysis_selection_model (v0.7.0, R13)
  * @test The documented behaviour: the missing values get the mean
  *       (observed mean) - 0.5 * phi * (observed SD). {1, 2, 3, NaN} with phi = 0.5 gives
- *       0.75 * 2 + 0.25 * (2 - 0.25) = 1.9375. The result is unchanged by v0.6.0; only the
+ *       0.75 * 2 + 0.25 * (2 - 0.25) = 1.9375. The result is unchanged by v0.7.0; only the
  *       documentation and the interpretation string were corrected.
  */
-TEST(SelectionModelV060Test, MeanShiftInStandardDeviations) {
+TEST(SelectionModelV070Test, MeanShiftInStandardDeviations) {
     const double nan = std::numeric_limits<double>::quiet_NaN();
     const auto r = statcpp::sensitivity_analysis_selection_model({1.0, 2.0, 3.0, nan}, {0.5});
     ASSERT_EQ(r.estimated_means.size(), 1u);

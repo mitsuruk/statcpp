@@ -157,7 +157,7 @@ TEST(RParametricTests, ChisqTestIndependence) {
     EXPECT_R_PVALUE(r.p_value, Case, kPValue);
 }
 
-/// @brief Pooled t-test with a p-value far below machine epsilon (v0.6.0, R18).
+/// @brief Pooled t-test with a p-value far below machine epsilon (v0.7.0, R18).
 TEST(RParametricTests, TTestTwoSampleTinyP) {
     using Case = ref::TTestTwoSampleTinyP;
     const auto x = AsVector(Case::kX);
@@ -168,7 +168,7 @@ TEST(RParametricTests, TTestTwoSampleTinyP) {
     EXPECT_R_PVALUE(r.p_value, Case, kPValue);
 }
 
-/// @brief Chi-square test of independence with a p-value of 9e-207 (v0.6.0, R18).
+/// @brief Chi-square test of independence with a p-value of 9e-207 (v0.7.0, R18).
 TEST(RParametricTests, ChisqTestIndependenceTinyP) {
     using Case = ref::ChisqTestIndependenceTinyP;
     const auto table = MakeMatrix(Case::kTableFlat, Case::kTableRows, Case::kTableCols);
@@ -350,7 +350,7 @@ TEST(RNonparametricTests, ComputeRanksWithTies) {
 // anova.hpp
 // ============================================================================
 
-/// @brief One-way ANOVA with a p-value far below machine epsilon (v0.6.0, R18).
+/// @brief One-way ANOVA with a p-value far below machine epsilon (v0.7.0, R18).
 TEST(RAnova, OneWayAnovaTinyP) {
     using Case = ref::OneWayAnovaTinyP;
     const auto groups = MakeGroups(Case::kGroupsFlat, Case::kGroupsSizes, Case::kGroupsCount);
@@ -483,7 +483,7 @@ TEST(RAnova, OneWayAncova) {
 }
 
 // ============================================================================
-// v0.6.0 statistical corrections
+// v0.6.0 and v0.7.0 statistical corrections
 // ============================================================================
 
 /// @brief Tiny two-sided Fisher p-values against fisher.test (R10).
@@ -572,7 +572,7 @@ void ExpectShapiroWilk()
 
 /// @brief Shapiro-Wilk for n = 3, 4 and 5 against shapiro.test (R09).
 ///
-/// Before v0.6.0 the p-value differed for all three and W for n = 4 and 5.
+/// Before v0.7.0 the p-value differed for all three and W for n = 4 and 5.
 TEST(RNonparametricTests, ShapiroWilkSmallN) {
     ExpectShapiroWilk<ref::ShapiroWilkSmallN3>();
     ExpectShapiroWilk<ref::ShapiroWilkSmallN4>();

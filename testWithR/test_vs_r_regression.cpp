@@ -67,7 +67,7 @@ TEST(RLinearRegression, SimpleLinearRegression) {
     EXPECT_R_FIELD(statcpp::bic_linear(m, Case::kN), Case, kBicLinear);
 }
 
-/// @brief Coefficient and model p-values far below machine epsilon (v0.6.0, R18).
+/// @brief Coefficient and model p-values far below machine epsilon (v0.7.0, R18).
 TEST(RLinearRegression, SimpleLinearRegressionTinyP) {
     using Case = ref::SimpleLinearRegressionTinyP;
     const auto x = AsVector(Case::kX);
@@ -286,9 +286,9 @@ void ExpectGlmLikelihood(statcpp::distribution_family family, statcpp::link_func
     EXPECT_R_FIELD(statcpp::pseudo_r_squared_nagelkerke(m, y, y.size()), Case, kNagelkerke);
 }
 
-/// @brief Gaussian and Gamma GLM log-likelihoods against logLik, AIC and BIC (v0.6.0, R12).
+/// @brief Gaussian and Gamma GLM log-likelihoods against logLik, AIC and BIC (v0.7.0, R12).
 ///
-/// Before v0.6.0 the Gaussian null log-likelihood was -RSS/2, and the Gamma
+/// Before v0.7.0 the Gaussian null log-likelihood was -RSS/2, and the Gamma
 /// log-likelihood, AIC and BIC used a different dispersion and parameter count.
 TEST(RGlm, GlmLikelihoodGaussianGamma) {
     ExpectGlmLikelihood<ref::GaussianGlmLikelihood>(statcpp::distribution_family::gaussian,

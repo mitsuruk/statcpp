@@ -196,7 +196,7 @@ x < 0.5 で反射公式 log(π / sin(πx)) を使い、この区間では sin(π
 正の x と、Γ(x) > 0 となる (-2, -1) などの区間は影響を受けません。
 負の引数で使う場合は `std::lgamma` / `std::tgamma` を使用してください。
 
-**収束(v0.6.0 以降)**: `betaincinv`、`gammainc_lower`、`gammainc_upper`、`gammainc_lower_inv` は、
+**収束(v0.7.0 以降)**: `betaincinv`、`gammainc_lower`、`gammainc_upper`、`gammainc_lower_inv` は、
 未収束の値を返さず `std::runtime_error` を送出します。不完全ガンマ関数でこれが起きるのは、形状が
 約 1e12 を超え、x が形状に近い場合だけで、級数が 1e7 項を超える項数を要します。これを使う分布関数
 (`gamma_cdf`、`chisq_cdf`、`poisson_cdf` とその分位点関数)も同じ例外を送出します。逆関数は小さい方の
@@ -249,7 +249,7 @@ x < 0.5 で反射公式 log(π / sin(πx)) を使い、この区間では sin(π
 | ワイブル分布 | `weibull_pdf` | `weibull_cdf` | `weibull_quantile` | `weibull_rand` |
 | Studentized range | — | `studentized_range_cdf` | `studentized_range_quantile` | — |
 
-**生存関数(v0.6.0 以降):** `t_sf`、`f_sf`、`chisq_sf`、`gamma_sf` は、1 - CDF を作らずに上側確率
+**生存関数(v0.7.0 以降):** `t_sf`、`f_sf`、`chisq_sf`、`gamma_sf` は、1 - CDF を作らずに上側確率
 P(X > x) を直接返します。p 値などの上側確率にはこちらを使ってください。CDF が 1 に丸められると
 1 - CDF は桁落ちして 0 になります(`1 - chisq_cdf(200, 2)` は 0、`chisq_sf(200, 2)` は 3.7e-44)。
 statcpp の検定は、上側確率の p 値をすべてこれらで計算します。正規分布には `special_functions.hpp` の
@@ -627,7 +627,7 @@ statcpp の検定は、上側確率の p 値をすべてこれらで計算しま
 
 **構造体:**
 
-- `pca_result` — フィールド: `components`, `explained_variance`, `explained_variance_ratio`, `mean`(v0.6.0 以降)
+- `pca_result` — フィールド: `components`, `explained_variance`, `explained_variance_ratio`, `mean`(v0.7.0 以降)
 
 **関数:**
 
@@ -641,7 +641,7 @@ statcpp の検定は、上側確率の p 値をすべてこれらで計算しま
 | `pca` | 主成分分析 |
 | `pca_transform` | PCA 結果によるデータ変換 |
 
-**固有値分解(v0.6.0 以降):** `pca` と `power_iteration` は、対称行列を巡回 Jacobi 法で完全に固有値分解します。
+**固有値分解(v0.7.0 以降):** `pca` と `power_iteration` は、対称行列を巡回 Jacobi 法で完全に固有値分解します。
 `power_iteration` は名前とシグネチャを変えずに、絶対値が最大の固有値(負にもなり得る)を返します。
 `max_iter` は Jacobi 法の掃引回数の上限、`tol` は行列のノルムに対する非対角ノルムの閾値です。正方でない
 行列や対称でない行列には `std::invalid_argument` を送出します。各固有ベクトルと主成分は、絶対値が最大の

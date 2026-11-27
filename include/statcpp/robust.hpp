@@ -453,7 +453,7 @@ inline std::vector<double> cooks_distance(
  *         (the deleted variance would be negative)
  *
  * @note The number of parameters p is the trace of the hat matrix, the sum of the hat values.
- * @note Before v0.6.0 the full-sample mse was used in place of s_(i)^2, which understates
+ * @note Before v0.7.0 the full-sample mse was used in place of s_(i)^2, which understates
  *       DFFITS for exactly the influential observations it is meant to detect.
  * @note |DFFITS_i| > 2*sqrt(p/n) indicates the observation is influential.
  */

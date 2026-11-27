@@ -348,7 +348,7 @@ emit("KruskalWallis", "R: kruskal.test(groups)",
 
 # statcpp and R both implement Royston's (1992) approximation, so W and the
 # p-value agree to about 1e-9; the residual comes from the normal quantiles of
-# the expected order statistics. Before v0.6.0 the bounds here were 1e-6 and 5e-2
+# the expected order statistics. Before v0.7.0 the bounds here were 1e-6 and 5e-2
 # on the assumption that the polynomials differed.
 r <- shapiro.test(x1)
 emit("ShapiroWilk", "R: shapiro.test(x)",
@@ -603,7 +603,7 @@ local({
          caveat = "The table {{10, 20, 0}, {20, 10, 0}} without its empty column. statcpp now rejects the empty column; it used to keep df = 2.")
 })
 
-# v0.6.0 (R09): Shapiro-Wilk for n = 3, 4 and 5. Before v0.6.0 statcpp used
+# v0.7.0 (R09): Shapiro-Wilk for n = 3, 4 and 5. Before v0.7.0 statcpp used
 # a_i = m_i / sqrt(sum m^2) for n <= 5 and the n <= 11 normalizing transform for
 # n = 3, so W was wrong for n = 4, 5 and the p-value for n = 3, 4, 5.
 local({
@@ -618,7 +618,7 @@ local({
     }
 })
 
-# v0.6.0 (R18): tests whose p-value is far below machine epsilon. Before v0.6.0
+# v0.7.0 (R18): tests whose p-value is far below machine epsilon. Before v0.7.0
 # statcpp formed upper-tail p-values as 1 - CDF, which cancels to 0 or to a
 # multiple of 1.1e-16 at these inputs.
 local({
@@ -904,12 +904,12 @@ local({
               pgamma(x, a))
     emit_grid("GammaincUpper", "R: pgamma(x, a, lower.tail = FALSE), the regularized Q(a, x)",
               list(a = a), x, pgamma(x, a, lower.tail = FALSE), prtol = 1e-12,
-              caveat = "Before v0.6.0 Q was formed as 1 - P and agreed only to 3.1e-07 relative in the far upper tail; it is now taken directly from the continued fraction. Measured worst case is 6.6e-15 relative.")
+              caveat = "Before v0.7.0 Q was formed as 1 - P and agreed only to 3.1e-07 relative in the far upper tail; it is now taken directly from the continued fraction. Measured worst case is 6.6e-15 relative.")
     emit_grid("GammaincLowerInv", "R: qgamma(p, a)", list(a = a), ps, qgamma(ps, a), xname = "p")
 })
 
-# v0.6.0 (R17): beta and F quantiles in the tails, with small shapes and
-# probabilities down to 1e-200. Before v0.6.0 statcpp stopped the inversion on
+# v0.7.0 (R17): beta and F quantiles in the tails, with small shapes and
+# probabilities down to 1e-200. Before v0.7.0 statcpp stopped the inversion on
 # an absolute tolerance, so these lost all relative precision (or never reached
 # the tail). R's qbeta() and qf() themselves fail for some extreme arguments
 # (for example qf(0.025, 0.2, 0.2) misses its probability by 4e-7), so every
@@ -943,7 +943,7 @@ local({
          caveat = "The upper quantiles reach 2.7e38; they need 1 - Z of the underlying beta quantile Z to full relative precision, which cannot be recovered from Z.")
 })
 
-# v0.6.0 (R16): the incomplete gamma function with large shapes. Before v0.6.0
+# v0.7.0 (R16): the incomplete gamma function with large shapes. Before v0.7.0
 # the series and the continued fraction stopped after 200 terms, so
 # gamma_cdf(1e4, 1e4) returned 0.479 instead of 0.501. The grid covers shapes
 # 1e2 to 1e10 at the centre and at -6 to +3 standard deviations. The test also
@@ -958,7 +958,7 @@ local({
          caveat = "Just below x = shape the series needs about 9 sqrt(shape) terms; the summation of up to 1e6 terms limits the agreement. Measured worst case is 3.1e-12 relative (shape 1e10 at the centre).")
 })
 
-# v0.6.0 (R16): gamma quantiles with extreme probabilities. Before v0.6.0 the
+# v0.7.0 (R16): gamma quantiles with extreme probabilities. Before v0.7.0 the
 # inversion stopped on an absolute tolerance of 1e-10, so qgamma(1e-12, 2) was
 # off by a factor of 7.7. As for the beta quantiles, R's own quantile is first
 # checked against pgamma() on the tail that carries the probability. The check
@@ -979,9 +979,9 @@ local({
          caveat = "Both sides invert the tail probability with full relative precision. Measured worst case is 1.1e-14 relative (shape 0.05).")
 })
 
-# v0.6.0 (R18): upper tail probabilities far below machine epsilon, through the
+# v0.7.0 (R18): upper tail probabilities far below machine epsilon, through the
 # new survival functions, and Poisson lower tails through the upper incomplete
-# gamma function. Before v0.6.0 they were 1 - CDF (and Q(a, x) was 1 - P(a, x)),
+# gamma function. Before v0.7.0 they were 1 - CDF (and Q(a, x) was 1 - P(a, x)),
 # so all of them except the t values came out as 0.
 local({
     tx  <- c(5, 40, 1e3, 1e8, 3)
@@ -1460,8 +1460,8 @@ local({
                        score = 1 - abs(det(cor(X)))))
 })
 
-# v0.6.0 (R12): log-likelihood, AIC and BIC of Gaussian and Gamma GLMs and of
-# their intercept-only models. Before v0.6.0 the Gaussian null log-likelihood
+# v0.7.0 (R12): log-likelihood, AIC and BIC of Gaussian and Gamma GLMs and of
+# their intercept-only models. Before v0.7.0 the Gaussian null log-likelihood
 # omitted the variance (-RSS/2), and the Gamma log-likelihood used the Pearson-type
 # dispersion deviance / (n - p) and left the dispersion out of the AIC parameter
 # count, so McFadden's and Nagelkerke's pseudo R-squared were wrong (negative for
@@ -1496,8 +1496,8 @@ local({
     }
 })
 
-# v0.6.0 (R18): a regression whose slope p-value is far below machine epsilon.
-# Before v0.6.0 the coefficient and model p-values were 1 - CDF.
+# v0.7.0 (R18): a regression whose slope p-value is far below machine epsilon.
+# Before v0.7.0 the coefficient and model p-values were 1 - CDF.
 local({
     x <- as.numeric(1:10)
     y <- 2 * x + 1 + c(0.01, -0.02, 0.015, -0.005, 0.0, 0.02, -0.01, 0.005, -0.015, 0.01)
@@ -1824,9 +1824,9 @@ local({
          prtol = 1e-9,
          caveat = "mad_r_check confirms that statcpp's mad_scaled equals R's mad(). hl_r_check confirms that hodges_lehmann equals the pseudomedian wilcox.test reports.")
 
-    # v0.6.0 (R20): the inputs come from a real least-squares fit with one
+    # v0.7.0 (R20): the inputs come from a real least-squares fit with one
     # influential point, and the references are R's own cooks.distance() and
-    # dffits(). Before v0.6.0 this case used made-up residuals and hat values and
+    # dffits(). Before v0.7.0 this case used made-up residuals and hat values and
     # compared DFFITS with the approximation e sqrt(h) / (sqrt(mse) (1 - h)), which
     # replaces the deleted-observation variance s_(i)^2 by the full-sample mse.
     xi  <- c(1, 2, 3, 4, 5, 6, 7, 8, 9, 20)
@@ -1874,7 +1874,7 @@ local({
              explained_variance_ratio = (ev / sum(ev))[1:2],
              power_iteration_value = eg$values[1]),
          prtol = 1e-12,
-         caveat = "PCA eigenvector signs are arbitrary, so each component is normalised to have a positive largest-magnitude loading before comparison. Before v0.6.0 statcpp used power iteration with deflation and agreed only to 1.8e-07 relative; with the Jacobi eigendecomposition the agreement is 2.3e-15. standardize uses the sample standard deviation, matching scale().")
+         caveat = "PCA eigenvector signs are arbitrary, so each component is normalised to have a positive largest-magnitude loading before comparison. Before v0.7.0 statcpp used power iteration with deflation and agreed only to 1.8e-07 relative; with the Jacobi eigendecomposition the agreement is 2.3e-15. standardize uses the sample standard deviation, matching scale().")
 
     # pca_transform: scores on the sign-normalised components.
     centred <- sweep(M, 2, colMeans(M), "-")
@@ -1882,10 +1882,10 @@ local({
          data   = list(x = M, n_components = 2L),
          expect = list(scores = as.vector(t(centred %*% comps))),
          prtol = 1e-12,
-         caveat = "Before v0.6.0 the scores inherited the loading error of power iteration with deflation (1.8e-06 relative); measured agreement is now 4.7e-15.")
+         caveat = "Before v0.7.0 the scores inherited the loading error of power iteration with deflation (1.8e-06 relative); measured agreement is now 4.7e-15.")
 
-    # v0.6.0 (R07): scores of new observations, centred with the training mean as
-    # predict.prcomp does. Before v0.6.0 pca_transform centred the new data with
+    # v0.7.0 (R07): scores of new observations, centred with the training mean as
+    # predict.prcomp does. Before v0.7.0 pca_transform centred the new data with
     # their own mean, so a single new observation was mapped to 0.
     x_new <- matrix(c(4.0, 4.0, 4.0,  7.5, 1.0, 8.5,  2.0, 5.5, 2.5), ncol = 3, byrow = TRUE)
     signs <- sign(colSums(comps * pr$rotation[, 1:2, drop = FALSE]))
@@ -1898,8 +1898,8 @@ local({
          caveat = "The first new row is also projected on its own: centred with the training mean it keeps its score, while centring with its own mean would give 0.")
 })
 
-# v0.6.0 (R06): eigenvalues that power iteration from the fixed starting vector
-# (1, ..., 1) / sqrt(p) with deflation could not reach. Before v0.6.0 two
+# v0.7.0 (R06): eigenvalues that power iteration from the fixed starting vector
+# (1, ..., 1) / sqrt(p) with deflation could not reach. Before v0.7.0 two
 # perfectly anti-correlated variables gave explained variances (0, 0) instead of
 # (2, 0), a covariance with a repeated eigenvalue lost the second one, and
 # {{2, -1}, {-1, 2}} gave 1 instead of 3. pca() and power_iteration() now use a

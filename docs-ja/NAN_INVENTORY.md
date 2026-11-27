@@ -150,7 +150,7 @@
 | `weibull_quantile` | C7 | qweibull(p,shape,scale) | NA | NaN | NaN | NaN | OK |
 | `weibull_rand` | C7 | rweibull(1,shape,scale) | n/a | n/a | NaN | NaN | OK |
 
-この調査の後, v0.6.0 で `t_sf`、`f_sf`、`chisq_sf`、`gamma_sf` を追加した(R では `lower.tail = FALSE` の
+この調査の後, v0.7.0 で `t_sf`、`f_sf`、`chisq_sf`、`gamma_sf` を追加した(R では `lower.tail = FALSE` の
 `pt`、`pf`、`pchisq`、`pgamma`)。クラス C7 で、CDF と同じく NaN の引数には NaN を返す。上の集計には含めない。
 
 ## correlation_covariance.hpp
@@ -395,7 +395,7 @@
 | `diagnose_missing_mechanism` | C5 | none | - | mcar on MP (via test_mcar_simple) | - | as documented | OK |
 | `extract_complete_cases` | C5 | M[complete.cases(M),] | 5 rows | identical to R (n=5, dropped 5, prop .5) | - | as R | OK |
 | `find_tipping_point` | C5 | none | - | NaN treated as missing; tp=-0.3375 found | threshold/delta_min/delta_max NaN -> tp NaN, found=false | NaN result | OK |
-| `impute_conditional_mean` | C5 | lm on complete cases, first predictor | 7.136912, 15.454381 imputed | identical to R (preds {0,2}); an entirely missing target stays NaN (since v0.6.0, was 0) | target_col/predictor_cols are size_t | as R | OK |
+| `impute_conditional_mean` | C5 | lm on complete cases, first predictor | 7.136912, 15.454381 imputed | identical to R (preds {0,2}); an entirely missing target stays NaN (since v0.7.0, was 0) | target_col/predictor_cols are size_t | as R | OK |
 | `multiple_imputation_bootstrap` | C5 | none (random) | - | finite pooled stats; all-NaN column silently imputed with 0 (pooled_mean 0) | m,seed integral | all-NaN column -> NaN (like pmm) | FIX |
 | `multiple_imputation_pmm` | C5 | mice (method pmm) - not comparable (random) | - | finite pooled stats; all-NaN column -> pooled_mean NaN | m,seed integral | as documented | OK |
 | `sensitivity_analysis_pattern_mixture` | C5 | none | - | NaN treated as missing (designed); orig mean 3.9375 | delta NaN -> that estimate NaN (ELEM) | ELEM | OK |

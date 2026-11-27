@@ -414,7 +414,7 @@ inline std::pair<std::vector<double>, std::vector<std::vector<double>>> symmetri
  *
  * Returns the eigenvalue of largest magnitude (the positive one if two have the
  * same magnitude) and its unit eigenvector, whose largest-magnitude component
- * is positive. The name is kept for compatibility: since v0.6.0 the result
+ * is positive. The name is kept for compatibility: since v0.7.0 the result
  * comes from a full Jacobi eigendecomposition, because power iteration from a
  * fixed starting vector misses the dominant eigenvalue when the vector is
  * orthogonal to it ({{2, -1}, {-1, 2}} gave 1 instead of 3).
@@ -463,7 +463,7 @@ inline std::pair<double, std::vector<double>> power_iteration(
  *       and the components are the eigenvectors of the largest eigenvalues. The
  *       sign of each component is chosen so that its largest-magnitude loading is
  *       positive (R's prcomp leaves it arbitrary). An eigenvalue that rounds below
- *       0 is reported as 0. Before v0.6.0 power iteration with deflation was used,
+ *       0 is reported as 0. Before v0.7.0 power iteration with deflation was used,
  *       which missed the largest eigenvalue when the fixed starting vector was
  *       orthogonal to it (two perfectly anti-correlated variables gave (0, 0)
  *       instead of (2, 0)).
@@ -538,7 +538,7 @@ inline pca_result pca(const std::vector<std::vector<double>>& data,
  *
  * @note The data are centered with the training mean stored in pca.mean, so new
  *       observations are projected onto the same axes as the training data (as R's
- *       predict.prcomp does). Before v0.6.0 the data were centered with their own mean,
+ *       predict.prcomp does). Before v0.7.0 the data were centered with their own mean,
  *       which maps a single new observation to 0.
  */
 inline std::vector<std::vector<double>> pca_transform(

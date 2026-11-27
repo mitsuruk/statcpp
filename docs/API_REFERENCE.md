@@ -199,7 +199,7 @@ gives NaN from both, while `std::lgamma` gives 1.2655 and `std::tgamma`
 gives -3.5449. Positive x and the intervals where Gamma(x) > 0, such as (-2, -1),
 are not affected. Use `std::lgamma` / `std::tgamma` for negative arguments.
 
-**Convergence (since v0.6.0)**: `betaincinv`, `gammainc_lower`, `gammainc_upper` and
+**Convergence (since v0.7.0)**: `betaincinv`, `gammainc_lower`, `gammainc_upper` and
 `gammainc_lower_inv` throw `std::runtime_error` instead of returning an unconverged value.
 For the incomplete gamma function this happens only for shapes above about 1e12 with x near
 the shape, where the series needs more than 1e7 terms; the distribution functions built on
@@ -255,7 +255,7 @@ CDF and quantile only).
 | Weibull | `weibull_pdf` | `weibull_cdf` | `weibull_quantile` | `weibull_rand` |
 | Studentized range | — | `studentized_range_cdf` | `studentized_range_quantile` | — |
 
-**Survival functions (since v0.6.0):** `t_sf`, `f_sf`, `chisq_sf` and `gamma_sf` return the
+**Survival functions (since v0.7.0):** `t_sf`, `f_sf`, `chisq_sf` and `gamma_sf` return the
 upper tail P(X > x) directly, without forming 1 - CDF. Use them for p-values and other upper
 tails: 1 - CDF cancels to 0 once the CDF rounds to 1 (`1 - chisq_cdf(200, 2)` is 0, while
 `chisq_sf(200, 2)` is 3.7e-44). The tests in statcpp use them for every upper-tail p-value;
@@ -638,7 +638,7 @@ Multivariate analysis functions.
 
 **Structs:**
 
-- `pca_result` — fields: `components`, `explained_variance`, `explained_variance_ratio`, `mean` (since v0.6.0)
+- `pca_result` — fields: `components`, `explained_variance`, `explained_variance_ratio`, `mean` (since v0.7.0)
 
 **Functions:**
 
@@ -652,7 +652,7 @@ Multivariate analysis functions.
 | `pca` | Principal component analysis |
 | `pca_transform` | Transform data using PCA result |
 
-**Eigendecomposition (since v0.6.0):** `pca` and `power_iteration` use a full cyclic Jacobi
+**Eigendecomposition (since v0.7.0):** `pca` and `power_iteration` use a full cyclic Jacobi
 eigendecomposition of the symmetric matrix. `power_iteration` keeps its name and signature but
 returns the eigenvalue of largest magnitude (which may be negative); `max_iter` limits the
 Jacobi sweeps and `tol` is the off-diagonal norm relative to the norm of the matrix. It throws

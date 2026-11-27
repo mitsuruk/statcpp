@@ -402,7 +402,7 @@ struct multiple_imputation_result {
  *          結果は予測変数の並べ方に依存する。先頭の予測変数も欠損している行の対象値は、
  *          完全ケースにおける対象列の平均で埋める。
  *
- * @note 対象列に観測値が1つもない場合、欠損値は NaN のまま残す。v0.6.0 より前は、
+ * @note 対象列に観測値が1つもない場合、欠損値は NaN のまま残す。v0.7.0 より前は、
  *       データに根拠のない 0 で埋めていた。
  */
 inline std::vector<double> impute_conditional_mean(

@@ -163,7 +163,7 @@ struct Influence {
  * @brief R: cov, cor, scale, prcomp and eigen; component signs normalised on both sides
  *
  * PCA eigenvector signs are arbitrary, so each component is normalised to have a positive
- * largest-magnitude loading before comparison. Before v0.6.0 statcpp used power iteration with
+ * largest-magnitude loading before comparison. Before v0.7.0 statcpp used power iteration with
  * deflation and agreed only to 1.8e-07 relative; with the Jacobi eigendecomposition the
  * agreement is 2.3e-15. standardize uses the sample standard deviation, matching scale().
  */
@@ -188,7 +188,7 @@ struct Multivariate {
 /**
  * @brief R: centred data projected onto the sign-normalised components
  *
- * Before v0.6.0 the scores inherited the loading error of power iteration with deflation
+ * Before v0.7.0 the scores inherited the loading error of power iteration with deflation
  * (1.8e-06 relative); measured agreement is now 4.7e-15.
  */
 struct PcaTransform {

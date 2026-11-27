@@ -12,14 +12,14 @@ function each one is compared with.
 checked against R 4.4.2.**
 
 All 210 tests in `statcpp_r_tests` pass: 164 for the 321 functions comparable
-before v0.6.0, 23 for inputs containing missing values and 23 for the v0.6.0
-statistical corrections, which also cover the four survival functions added in
-v0.6.0.
+before v0.7.0, 23 for inputs containing missing values and 23 for the statistical
+corrections (8 in v0.6.0 and 15 in v0.7.0, which also cover the four survival
+functions added in v0.7.0).
 
 v0.6.0 added cases for the inputs where statcpp disagreed with R: tiny two-sided
 Fisher p-values, the continuity correction of the rank tests for each alternative,
-a clipped difference-of-proportions interval, a silhouette width of 0/0, the
-lasso without standardization, beta and F quantiles in the tails, the gamma CDF for shapes
+a clipped difference-of-proportions interval, a silhouette width of 0/0 and the
+lasso without standardization. v0.7.0 added beta and F quantiles in the tails, the gamma CDF for shapes
 up to 1e10 and gamma quantiles in the tails, the Shapiro-Wilk test
 for n = 3, 4, 5, the log-likelihood of Gaussian and Gamma GLMs, principal component scores
 of new data, upper tails and tiny p-values, and PCA eigenvalues that power iteration missed;
@@ -35,7 +35,7 @@ classified as conditional or fold-dependent (313 to 321).
 
 Fixing the upper-tail cancellation in p-values formed from z statistics added the
 survival function `norm_sf` as a public function (385 to 386 public functions,
-312 to 313 comparable). v0.6.0 added `t_sf`, `f_sf`, `chisq_sf` and `gamma_sf` for the
+312 to 313 comparable). v0.7.0 added `t_sf`, `f_sf`, `chisq_sf` and `gamma_sf` for the
 same reason (386 to 390 public functions, 321 to 325 comparable).
 
 `cross_validate_linear` turned out to reach the global random engine through
@@ -143,18 +143,18 @@ total corrected from 313 to 312, then restored once `shuffle` was added.
 - [x] `chisq_cdf`
 - [x] `chisq_pdf`
 - [x] `chisq_quantile`
-- [x] `chisq_sf` (v0.6.0)
+- [x] `chisq_sf` (v0.7.0)
 - [x] `exponential_cdf`
 - [x] `exponential_pdf`
 - [x] `exponential_quantile`
 - [x] `f_cdf`
 - [x] `f_pdf`
 - [x] `f_quantile`
-- [x] `f_sf` (v0.6.0)
+- [x] `f_sf` (v0.7.0)
 - [x] `gamma_cdf`
 - [x] `gamma_pdf`
 - [x] `gamma_quantile`
-- [x] `gamma_sf` (v0.6.0)
+- [x] `gamma_sf` (v0.7.0)
 - [x] `lognormal_cdf`
 - [x] `lognormal_pdf`
 - [x] `lognormal_quantile`
@@ -166,7 +166,7 @@ total corrected from 313 to 312, then restored once `shuffle` was added.
 - [x] `t_cdf`
 - [x] `t_pdf`
 - [x] `t_quantile`
-- [x] `t_sf` (v0.6.0)
+- [x] `t_sf` (v0.7.0)
 - [x] `uniform_cdf`
 - [x] `uniform_pdf`
 - [x] `uniform_quantile`

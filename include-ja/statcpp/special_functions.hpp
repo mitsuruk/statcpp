@@ -929,7 +929,7 @@ inline double gammainc_lower(double a, double x)
  * @throws std::domain_error パラメータが無効な場合 (if parameters are invalid)
  * @throws std::runtime_error 級数が収束しない場合(形状が約 1e12 を超え, x が a に近い場合)
  * @note 1 - P(a, x) ではなく直接計算するため, 小さい Q も相対精度を保つ
- *       (Q(1, 50) = 1.9e-22. v0.6.0 より前は 0)
+ *       (Q(1, 50) = 1.9e-22. v0.7.0 より前は 0)
  */
 inline double gammainc_upper(double a, double x)
 {

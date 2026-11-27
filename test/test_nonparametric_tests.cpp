@@ -760,7 +760,7 @@ TEST(NonparametricNanTest, VarianceHomogeneityDropsNaN) {
 }
 
 // ============================================================================
-// Statistical corrections (v0.6.0)
+// Statistical corrections (v0.6.0 and v0.7.0)
 // ============================================================================
 
 /**
@@ -774,12 +774,12 @@ TEST(WilcoxonSignedRankV060Test, NoCorrectionAtCentre) {
 }
 
 /**
- * @brief Tests the exact n = 3 distribution of W at its endpoints (v0.6.0, R09)
+ * @brief Tests the exact n = 3 distribution of W at its endpoints (v0.7.0, R09)
  * @test W ranges over [3/4, 1] for n = 3: two equal values give W = 3/4 with p = 0, and
- *       equally spaced values give W = 1 with p = 1. Before v0.6.0 the n <= 11
+ *       equally spaced values give W = 1 with p = 1. Before v0.7.0 the n <= 11
  *       normalizing transform was applied to n = 3 as well.
  */
-TEST(ShapiroWilkV060Test, ExactEndpointsForThree) {
+TEST(ShapiroWilkV070Test, ExactEndpointsForThree) {
     const std::vector<double> tied = {0.0, 0.0, 1.0};
     const auto r_tied = statcpp::shapiro_wilk_test(tied.begin(), tied.end());
     EXPECT_NEAR(r_tied.statistic, 0.75, 1e-15);
@@ -792,10 +792,10 @@ TEST(ShapiroWilkV060Test, ExactEndpointsForThree) {
 }
 
 /**
- * @brief Tests that W for n = 4 and 5 does not depend on location and scale (v0.6.0, R09)
+ * @brief Tests that W for n = 4 and 5 does not depend on location and scale (v0.7.0, R09)
  * @test The coefficients changed for n = 4 and 5; W must stay invariant under x -> 3 x + 10.
  */
-TEST(ShapiroWilkV060Test, AffineInvarianceSmallN) {
+TEST(ShapiroWilkV070Test, AffineInvarianceSmallN) {
     const std::vector<std::vector<double>> samples = {{1.0, 2.0, 3.0, 5.0}, {1.0, 2.0, 3.0, 4.0, 12.0}};
     for (const auto& x : samples) {
         std::vector<double> y;

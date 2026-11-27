@@ -142,12 +142,12 @@ TEST(BetaincinvTest, InverseProperty) {
 }
 
 /**
- * @brief Tests betaincinv to full relative precision over a range of shapes (v0.6.0, R17)
+ * @brief Tests betaincinv to full relative precision over a range of shapes (v0.7.0, R17)
  * @test Round trip I_x(a, b) = p for small and large shapes and tail probabilities. Before
- *       v0.6.0 the inversion stopped on an absolute tolerance of 1e-10, so a probability
+ *       v0.7.0 the inversion stopped on an absolute tolerance of 1e-10, so a probability
  *       of 1e-20 was returned as anything below about 1e-10.
  */
-TEST(BetaincinvV060Test, RelativeRoundTrip) {
+TEST(BetaincinvV070Test, RelativeRoundTrip) {
     const double shapes[] = {0.1, 0.5, 2.0, 30.0};
     const double probs[] = {1e-20, 1e-6, 0.01, 0.3};
     for (double a : shapes) {
@@ -163,10 +163,10 @@ TEST(BetaincinvV060Test, RelativeRoundTrip) {
 }
 
 /**
- * @brief Tests the reflection I_x(a, b) = 1 - I_{1-x}(b, a) of the inverse (v0.6.0, R17)
+ * @brief Tests the reflection I_x(a, b) = 1 - I_{1-x}(b, a) of the inverse (v0.7.0, R17)
  * @test betaincinv(a, b, p) + betaincinv(b, a, 1 - p) = 1, in the upper tail included.
  */
-TEST(BetaincinvV060Test, Reflection) {
+TEST(BetaincinvV070Test, Reflection) {
     const double cases[][3] = {{2.0, 0.1, 0.99}, {0.5, 3.0, 0.2}, {5.0, 5.0, 0.999}};
     for (const auto& c : cases) {
         const double sum = statcpp::betaincinv(c[0], c[1], c[2]) + statcpp::betaincinv(c[1], c[0], 1.0 - c[2]);
@@ -175,18 +175,18 @@ TEST(BetaincinvV060Test, Reflection) {
 }
 
 /**
- * @brief Tests that a quantile below the smallest positive double is returned as 0 (v0.6.0, R17)
+ * @brief Tests that a quantile below the smallest positive double is returned as 0 (v0.7.0, R17)
  * @test With a = 0.001 the quantile of 1e-10 is about (1e-10)^1000, which underflows.
  */
-TEST(BetaincinvV060Test, UnderflowReturnsZero) {
+TEST(BetaincinvV070Test, UnderflowReturnsZero) {
     EXPECT_EQ(statcpp::betaincinv(0.001, 1.0, 1e-10), 0.0);
 }
 
 /**
- * @brief Tests that a NaN argument gives NaN (v0.6.0, R17)
+ * @brief Tests that a NaN argument gives NaN (v0.7.0, R17)
  * @test R's qbeta() returns NaN; the bracketed iteration must not be entered.
  */
-TEST(BetaincinvV060Test, NaNArgument) {
+TEST(BetaincinvV070Test, NaNArgument) {
     const double nan = std::numeric_limits<double>::quiet_NaN();
     EXPECT_TRUE(std::isnan(statcpp::betaincinv(nan, 2.0, 0.5)));
     EXPECT_TRUE(std::isnan(statcpp::betaincinv(2.0, nan, 0.5)));
@@ -302,20 +302,20 @@ TEST(GammaincLowerTest, ComplementRelation) {
 }
 
 /**
- * @brief Tests the upper incomplete gamma function far in the tail (v0.6.0, R18)
- * @test Q(1, x) = e^(-x) and Q(2, x) = e^(-x) (1 + x). Before v0.6.0 Q was 1 - P(a, x),
+ * @brief Tests the upper incomplete gamma function far in the tail (v0.7.0, R18)
+ * @test Q(1, x) = e^(-x) and Q(2, x) = e^(-x) (1 + x). Before v0.7.0 Q was 1 - P(a, x),
  *       which is 0 for both at x = 50.
  */
-TEST(GammaincUpperV060Test, FarTail) {
+TEST(GammaincUpperV070Test, FarTail) {
     EXPECT_NEAR(statcpp::gammainc_upper(1.0, 50.0) / std::exp(-50.0), 1.0, 1e-13);
     EXPECT_NEAR(statcpp::gammainc_upper(2.0, 50.0) / (std::exp(-50.0) * 51.0), 1.0, 1e-13);
 }
 
 /**
- * @brief Tests the upper incomplete gamma function at x = 0 and with invalid arguments (v0.6.0, R18)
+ * @brief Tests the upper incomplete gamma function at x = 0 and with invalid arguments (v0.7.0, R18)
  * @test Q(a, 0) = 1; a <= 0 and x < 0 throw std::domain_error, as gammainc_lower does.
  */
-TEST(GammaincUpperV060Test, BoundaryAndInvalid) {
+TEST(GammaincUpperV070Test, BoundaryAndInvalid) {
     EXPECT_DOUBLE_EQ(statcpp::gammainc_upper(2.0, 0.0), 1.0);
     EXPECT_THROW(statcpp::gammainc_upper(0.0, 1.0), std::domain_error);
     EXPECT_THROW(statcpp::gammainc_upper(1.0, -1.0), std::domain_error);
@@ -332,11 +332,11 @@ TEST(GammaincLowerInvTest, InverseProperty) {
 }
 
 /**
- * @brief Tests P(a, a) for large shapes against its asymptotic expansion (v0.6.0, R16)
- * @test P(a, a) = 1/2 + 1/(3 sqrt(2 pi a)) + O(a^(-3/2)). Before v0.6.0 the series stopped
+ * @brief Tests P(a, a) for large shapes against its asymptotic expansion (v0.7.0, R16)
+ * @test P(a, a) = 1/2 + 1/(3 sqrt(2 pi a)) + O(a^(-3/2)). Before v0.7.0 the series stopped
  *       after 200 terms and returned 0.479 for a = 1e4 and 0.080 for a = 1e6.
  */
-TEST(GammaincV060Test, LargeShapeAtCentre) {
+TEST(GammaincV070Test, LargeShapeAtCentre) {
     const double shapes[] = {1e4, 1e6, 1e8};
     for (double a : shapes) {
         const double expected = 0.5 + 1.0 / (3.0 * std::sqrt(2.0 * statcpp::pi * a));
@@ -346,22 +346,22 @@ TEST(GammaincV060Test, LargeShapeAtCentre) {
 }
 
 /**
- * @brief Tests that an expansion that cannot converge throws (v0.6.0, R16)
+ * @brief Tests that an expansion that cannot converge throws (v0.7.0, R16)
  * @test For a = 1e13 the series needs more than 2e7 terms near the centre, above the cap of
- *       1e7. Before v0.6.0 the partial sum was returned as if it were the probability.
+ *       1e7. Before v0.7.0 the partial sum was returned as if it were the probability.
  */
-TEST(GammaincV060Test, NonConvergenceThrows) {
+TEST(GammaincV070Test, NonConvergenceThrows) {
     EXPECT_THROW(statcpp::gammainc_lower(1e13, 1e13), std::runtime_error);
     // One standard deviation below the centre, still on the series side
     EXPECT_THROW(statcpp::gammainc_lower(1e13, 1e13 - std::sqrt(1e13)), std::runtime_error);
 }
 
 /**
- * @brief Tests the inverse against the closed form for a = 1 (v0.6.0, R16)
- * @test P(1, x) = 1 - e^(-x), so x = -log(1 - p). Before v0.6.0 the inversion stopped on an
+ * @brief Tests the inverse against the closed form for a = 1 (v0.7.0, R16)
+ * @test P(1, x) = 1 - e^(-x), so x = -log(1 - p). Before v0.7.0 the inversion stopped on an
  *       absolute tolerance of 1e-10 and returned anything below about 1e-10 for p = 1e-12.
  */
-TEST(GammaincLowerInvV060Test, ExponentialClosedForm) {
+TEST(GammaincLowerInvV070Test, ExponentialClosedForm) {
     const double probs[] = {1e-300, 1e-12, 0.5, 1.0 - 1e-12};
     for (double p : probs) {
         const double expected = -std::log1p(-p);
@@ -370,10 +370,10 @@ TEST(GammaincLowerInvV060Test, ExponentialClosedForm) {
 }
 
 /**
- * @brief Tests the inverse to full relative precision in both tails (v0.6.0, R16)
+ * @brief Tests the inverse to full relative precision in both tails (v0.7.0, R16)
  * @test Round trip of the tail that carries the probability, for small and large shapes.
  */
-TEST(GammaincLowerInvV060Test, RelativeRoundTrip) {
+TEST(GammaincLowerInvV070Test, RelativeRoundTrip) {
     const double shapes[] = {0.5, 2.0, 30.0, 100.0};
     // 1e-150: for a = 0.5 the quantile of 1e-300 is about 1e-600, below the double range
     const double lower_probs[] = {1e-150, 1e-12, 1e-3, 0.3};
@@ -395,18 +395,18 @@ TEST(GammaincLowerInvV060Test, RelativeRoundTrip) {
 }
 
 /**
- * @brief Tests that a quantile below the smallest positive double is returned as 0 (v0.6.0, R16)
+ * @brief Tests that a quantile below the smallest positive double is returned as 0 (v0.7.0, R16)
  * @test With a = 0.001 the quantile of 1e-10 is about (1e-10)^1000, which underflows.
  */
-TEST(GammaincLowerInvV060Test, UnderflowReturnsZero) {
+TEST(GammaincLowerInvV070Test, UnderflowReturnsZero) {
     EXPECT_EQ(statcpp::gammainc_lower_inv(0.001, 1e-10), 0.0);
 }
 
 /**
- * @brief Tests that a NaN argument gives NaN (v0.6.0, R16)
+ * @brief Tests that a NaN argument gives NaN (v0.7.0, R16)
  * @test R's qgamma() returns NaN; the bracketed iteration must not be entered.
  */
-TEST(GammaincLowerInvV060Test, NaNArgument) {
+TEST(GammaincLowerInvV070Test, NaNArgument) {
     const double nan = std::numeric_limits<double>::quiet_NaN();
     EXPECT_TRUE(std::isnan(statcpp::gammainc_lower_inv(nan, 0.5)));
     EXPECT_TRUE(std::isnan(statcpp::gammainc_lower_inv(2.0, nan)));

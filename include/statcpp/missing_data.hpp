@@ -396,7 +396,7 @@ struct multiple_imputation_result {
  *          predictor is also missing is filled with the complete-case mean of the target.
  *
  * @note If the target column has no observed value, its missing values stay NaN; before
- *       v0.6.0 they were filled with 0, a value with no basis in the data.
+ *       v0.7.0 they were filled with 0, a value with no basis in the data.
  */
 inline std::vector<double> impute_conditional_mean(
     const std::vector<std::vector<double>>& data,

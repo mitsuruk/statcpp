@@ -695,16 +695,16 @@ TEST(BetaRandTinyShapeTest, ReproducibleWithSeed) {
 }
 
 // ============================================================================
-// Survival functions (v0.6.0, R18)
+// Survival functions (v0.7.0, R18)
 // ============================================================================
 
 /**
- * @brief Tests the survival functions against closed forms far in the tails (v0.6.0, R18)
+ * @brief Tests the survival functions against closed forms far in the tails (v0.7.0, R18)
  * @test chisq(2) is exponential with rate 1/2, t(1) is Cauchy, F(2, 2) has CDF x / (1 + x)
- *       and gamma(1) is exponential. Before v0.6.0 these upper tails were only available as
+ *       and gamma(1) is exponential. Before v0.7.0 these upper tails were only available as
  *       1 - CDF, which is 0 at every point used here.
  */
-TEST(SurvivalFunctionV060Test, ClosedFormTails) {
+TEST(SurvivalFunctionV070Test, ClosedFormTails) {
     EXPECT_NEAR(statcpp::chisq_sf(200.0, 2.0) / std::exp(-100.0), 1.0, 1e-13);
     EXPECT_NEAR(statcpp::gamma_sf(50.0, 1.0) / std::exp(-50.0), 1.0, 1e-13);
     EXPECT_NEAR(statcpp::gamma_sf(25.0, 1.0, 2.0) / std::exp(-50.0), 1.0, 1e-13);
@@ -714,10 +714,10 @@ TEST(SurvivalFunctionV060Test, ClosedFormTails) {
 }
 
 /**
- * @brief Tests that each survival function complements its CDF (v0.6.0, R18)
+ * @brief Tests that each survival function complements its CDF (v0.7.0, R18)
  * @test cdf + sf = 1 in the body of each distribution, and t_sf(-x) = t_cdf(x).
  */
-TEST(SurvivalFunctionV060Test, ComplementsCdf) {
+TEST(SurvivalFunctionV070Test, ComplementsCdf) {
     const double xs[] = {0.1, 0.8, 2.0, 5.0};
     for (double x : xs) {
         EXPECT_NEAR(statcpp::t_cdf(x, 4.0) + statcpp::t_sf(x, 4.0), 1.0, 1e-14) << "x=" << x;
@@ -729,10 +729,10 @@ TEST(SurvivalFunctionV060Test, ComplementsCdf) {
 }
 
 /**
- * @brief Tests the survival functions at and below the lower end of the support (v0.6.0, R18)
+ * @brief Tests the survival functions at and below the lower end of the support (v0.7.0, R18)
  * @test The whole mass lies above 0 for F, chi-square and gamma, and t is symmetric about 0.
  */
-TEST(SurvivalFunctionV060Test, BoundaryValues) {
+TEST(SurvivalFunctionV070Test, BoundaryValues) {
     EXPECT_DOUBLE_EQ(statcpp::t_sf(0.0, 5.0), 0.5);
     EXPECT_DOUBLE_EQ(statcpp::f_sf(0.0, 2.0, 3.0), 1.0);
     EXPECT_DOUBLE_EQ(statcpp::chisq_sf(0.0, 3.0), 1.0);
@@ -740,10 +740,10 @@ TEST(SurvivalFunctionV060Test, BoundaryValues) {
 }
 
 /**
- * @brief Tests that the survival functions reject invalid parameters (v0.6.0, R18)
+ * @brief Tests that the survival functions reject invalid parameters (v0.7.0, R18)
  * @test The same checks as the corresponding CDFs.
  */
-TEST(SurvivalFunctionV060Test, InvalidParameters) {
+TEST(SurvivalFunctionV070Test, InvalidParameters) {
     EXPECT_THROW(statcpp::t_sf(1.0, 0.0), std::invalid_argument);
     EXPECT_THROW(statcpp::f_sf(1.0, 0.0, 1.0), std::invalid_argument);
     EXPECT_THROW(statcpp::f_sf(1.0, 1.0, 0.0), std::invalid_argument);
@@ -753,10 +753,10 @@ TEST(SurvivalFunctionV060Test, InvalidParameters) {
 }
 
 /**
- * @brief Tests that a NaN argument gives NaN (v0.6.0, R18)
+ * @brief Tests that a NaN argument gives NaN (v0.7.0, R18)
  * @test The survival functions follow their CDFs (docs/NAN_POLICY.md).
  */
-TEST(SurvivalFunctionV060Test, NaNArgument) {
+TEST(SurvivalFunctionV070Test, NaNArgument) {
     const double nan = std::numeric_limits<double>::quiet_NaN();
     EXPECT_TRUE(std::isnan(statcpp::t_sf(nan, 3.0)));
     EXPECT_TRUE(std::isnan(statcpp::f_sf(nan, 2.0, 3.0)));

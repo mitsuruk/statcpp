@@ -916,7 +916,7 @@ inline double gammainc_lower(double a, double x)
  * @throws std::domain_error If parameters are invalid
  * @throws std::runtime_error If the series does not converge (shapes above about 1e12, x near a)
  * @note Computed directly, not as 1 - P(a, x), so a small Q keeps its relative precision
- *       (Q(1, 50) = 1.9e-22; before v0.6.0 it was 0)
+ *       (Q(1, 50) = 1.9e-22; before v0.7.0 it was 0)
  */
 inline double gammainc_upper(double a, double x)
 {
