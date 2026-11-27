@@ -1,6 +1,6 @@
 # APIリファレンス
 
-statcpp ライブラリの全モジュールと公開関数の概要を説明します（31 個のヘッダーファイルに 386 個の公開関数、オーバーロードを含めると 538 個）。
+statcpp ライブラリの全モジュールと公開関数の概要を説明します（31 個のヘッダーファイルに 390 個の公開関数、オーバーロードを含めると 542 個）。
 
 詳細な関数仕様、数式、使用例については、Doxygen で生成された HTML ドキュメントを参照してください。
 
@@ -248,6 +248,12 @@ x < 0.5 で反射公式 log(π / sin(πx)) を使い、この区間では sin(π
 | 対数正規分布 | `lognormal_pdf` | `lognormal_cdf` | `lognormal_quantile` | `lognormal_rand` |
 | ワイブル分布 | `weibull_pdf` | `weibull_cdf` | `weibull_quantile` | `weibull_rand` |
 | Studentized range | — | `studentized_range_cdf` | `studentized_range_quantile` | — |
+
+**生存関数(v0.6.0 以降):** `t_sf`、`f_sf`、`chisq_sf`、`gamma_sf` は、1 - CDF を作らずに上側確率
+P(X > x) を直接返します。p 値などの上側確率にはこちらを使ってください。CDF が 1 に丸められると
+1 - CDF は桁落ちして 0 になります(`1 - chisq_cdf(200, 2)` は 0、`chisq_sf(200, 2)` は 3.7e-44)。
+statcpp の検定は、上側確率の p 値をすべてこれらで計算します。正規分布には `special_functions.hpp` の
+`norm_sf` があります。
 
 ### 10. 離散分布 (`discrete_distributions.hpp`)
 

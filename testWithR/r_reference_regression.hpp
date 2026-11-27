@@ -314,4 +314,22 @@ struct GammaGlmLikelihood {
     static constexpr double kNagelkerke = 0x1.79eafde758a61p-1;
 };
 
+/**
+ * @brief R: summary(lm(y ~ x)) for an almost exact line
+ *
+ * statcpp forms the residual sum of squares as SST - SSR, which loses about five digits here
+ * (SST / SSE = 1.6e5), so slope_t agrees to 1.5e-11 relative. The p-values are 1.5e-22 and
+ * agree to 1.2e-10 relative.
+ */
+struct SimpleLinearRegressionTinyP {
+    static constexpr double kRtol = 1e-09;
+    static constexpr double kAtol = 0.0;
+    static constexpr double kPRtol = 1e-09;
+    static constexpr double kX[] = {0x1p+0, 0x1p+1, 0x1.8p+1, 0x1p+2, 0x1.4p+2, 0x1.8p+2, 0x1.cp+2, 0x1p+3, 0x1.2p+3, 0x1.4p+3};
+    static constexpr double kY[] = {0x1.8147ae147ae14p+1, 0x1.3eb851eb851ecp+2, 0x1.c0f5c28f5c28fp+2, 0x1.1fd70a3d70a3dp+3, 0x1.6p+3, 0x1.a0a3d70a3d70ap+3, 0x1.dfae147ae147bp+3, 0x1.10147ae147ae1p+4, 0x1.2fc28f5c28f5cp+4, 0x1.5028f5c28f5c3p+4};
+    static constexpr double kSlopeT = 0x1.4228f6d0639a6p+10;
+    static constexpr double kSlopeP = 0x1.641cc6955f78ap-73;
+    static constexpr double kFPValue = 0x1.641cc6955f78ap-73;
+};
+
 }  // namespace statcpp_test::r_ref

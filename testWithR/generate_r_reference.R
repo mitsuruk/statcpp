@@ -618,6 +618,34 @@ local({
     }
 })
 
+# v0.6.0 (R18): tests whose p-value is far below machine epsilon. Before v0.6.0
+# statcpp formed upper-tail p-values as 1 - CDF, which cancels to 0 or to a
+# multiple of 1.1e-16 at these inputs.
+local({
+    tx <- c(10.1, 10.3, 9.8, 10.0, 10.2, 9.9, 10.4, 10.1)
+    ty <- c(5.0, 5.2, 4.9, 5.1, 5.3, 4.8, 5.0, 5.2)
+    r <- t.test(tx, ty, var.equal = TRUE)
+    emit("TTestTwoSampleTinyP", "R: t.test(x, y, var.equal = TRUE) with two well-separated samples",
+         data   = list(x = tx, y = ty),
+         expect = list(statistic = unname(r$statistic), df = unname(r$parameter),
+                       p_value = r$p.value))
+
+    groups <- list(c(1.0, 1.1, 0.9, 1.05), c(5.0, 5.1, 4.9, 5.05), c(9.0, 9.1, 8.9, 9.05))
+    yv <- unlist(groups)
+    g <- factor(rep(seq_along(groups), lengths(groups)))
+    s <- summary(aov(yv ~ g))[[1]]
+    emit("OneWayAnovaTinyP", "R: summary(aov(y ~ g)) with three well-separated groups",
+         data   = list(groups = groups),
+         expect = list(f_statistic = s[["F value"]][1], p_value = s[["Pr(>F)"]][1]))
+
+    m <- matrix(c(500, 10, 10, 500), nrow = 2, byrow = TRUE)
+    r <- chisq.test(m, correct = FALSE)
+    emit("ChisqTestIndependenceTinyP", "R: chisq.test(table, correct = FALSE) with a strong association",
+         data   = list(table = m),
+         expect = list(statistic = unname(r$statistic), df = unname(r$parameter),
+                       p_value = r$p.value))
+})
+
 write_header("r_reference_hypothesis.hpp",
              "R reference values for hypothesis tests (parametric, nonparametric, ANOVA).")
 
@@ -875,8 +903,8 @@ local({
     emit_grid("GammaincLower", "R: pgamma(x, a), the regularized P(a, x)", list(a = a), x,
               pgamma(x, a))
     emit_grid("GammaincUpper", "R: pgamma(x, a, lower.tail = FALSE), the regularized Q(a, x)",
-              list(a = a), x, pgamma(x, a, lower.tail = FALSE), prtol = 1e-6,
-              caveat = "The far upper tail is computed by a continued fraction; measured worst-case agreement is 3.1e-07 relative.")
+              list(a = a), x, pgamma(x, a, lower.tail = FALSE), prtol = 1e-12,
+              caveat = "Before v0.6.0 Q was formed as 1 - P and agreed only to 3.1e-07 relative in the far upper tail; it is now taken directly from the continued fraction. Measured worst case is 6.6e-15 relative.")
     emit_grid("GammaincLowerInv", "R: qgamma(p, a)", list(a = a), ps, qgamma(ps, a), xname = "p")
 })
 
@@ -949,6 +977,35 @@ local({
     emit("GammaQuantileTails", "R: qgamma(p, shape) in the tails and for large shapes",
          data = list(p = qp, shape = qa), expect = list(y = qx), prtol = 1e-12,
          caveat = "Both sides invert the tail probability with full relative precision. Measured worst case is 1.1e-14 relative (shape 0.05).")
+})
+
+# v0.6.0 (R18): upper tail probabilities far below machine epsilon, through the
+# new survival functions, and Poisson lower tails through the upper incomplete
+# gamma function. Before v0.6.0 they were 1 - CDF (and Q(a, x) was 1 - P(a, x)),
+# so all of them except the t values came out as 0.
+local({
+    tx  <- c(5, 40, 1e3, 1e8, 3)
+    tdf <- c(3, 10, 2, 1, 30)
+    fx  <- c(1e4, 50, 1e6, 3)
+    fd1 <- c(3, 5, 1, 10)
+    fd2 <- c(20, 100, 4, 50)
+    cx  <- c(200, 1000, 50, 2000)
+    cdf <- c(2, 10, 1, 500)
+    gx  <- c(50, 200, 1.1e4, 700)
+    gs  <- c(1, 100, 1e4, 0.5)
+    pk  <- c(0L, 5L, 20L, 100L)
+    pl  <- c(50, 100, 200, 300)
+    emit("UpperTailProbabilities",
+         "R: pt, pf, pchisq and pgamma with lower.tail = FALSE, and ppois in the lower tail",
+         data = list(t_x = tx, t_df = tdf, f_x = fx, f_df1 = fd1, f_df2 = fd2,
+                     chisq_x = cx, chisq_df = cdf, gamma_x = gx, gamma_shape = gs,
+                     pois_k = pk, pois_lambda = pl),
+         expect = list(t_y = pt(tx, tdf, lower.tail = FALSE),
+                       f_y = pf(fx, fd1, fd2, lower.tail = FALSE),
+                       chisq_y = pchisq(cx, cdf, lower.tail = FALSE),
+                       gamma_y = pgamma(gx, gs, lower.tail = FALSE),
+                       pois_y = ppois(pk, pl)),
+         prtol = 1e-12)
 })
 
 write_header("r_reference_distributions.hpp",
@@ -1437,6 +1494,21 @@ local({
              rtol = 1e-8,
              caveat = "logLik() counts the dispersion as a parameter (df = rank + 1) and, for Gamma, evaluates the gamma density with shape n / deviance. Measured agreement is 1e-10 relative, set by the IRLS stopping rule.")
     }
+})
+
+# v0.6.0 (R18): a regression whose slope p-value is far below machine epsilon.
+# Before v0.6.0 the coefficient and model p-values were 1 - CDF.
+local({
+    x <- as.numeric(1:10)
+    y <- 2 * x + 1 + c(0.01, -0.02, 0.015, -0.005, 0.0, 0.02, -0.01, 0.005, -0.015, 0.01)
+    s <- summary(lm(y ~ x))
+    emit("SimpleLinearRegressionTinyP", "R: summary(lm(y ~ x)) for an almost exact line",
+         data   = list(x = x, y = y),
+         expect = list(slope_t = unname(s$coefficients[2, 3]), slope_p = unname(s$coefficients[2, 4]),
+                       f_p_value = unname(pf(s$fstatistic[1], s$fstatistic[2], s$fstatistic[3],
+                                             lower.tail = FALSE))),
+         rtol = 1e-9, prtol = 1e-9,
+         caveat = "statcpp forms the residual sum of squares as SST - SSR, which loses about five digits here (SST / SSE = 1.6e5), so slope_t agrees to 1.5e-11 relative. The p-values are 1.5e-22 and agree to 1.2e-10 relative.")
 })
 
 write_header("r_reference_regression.hpp",

@@ -410,6 +410,32 @@ inline double gamma_cdf(double x, double shape, double rate = 1.0)
 }
 
 /**
+ * @brief ガンマ分布の生存関数(上側確率)
+ *
+ * S(x) = P(X > x) = Q(α, βx) （正則化上側不完全ガンマ関数）
+ * 直接計算するため, 1 - gamma_cdf(x) が桁落ちで 0 になる裾でも相対精度を保つ.
+ *
+ * @param x 確率変数の値
+ * @param shape 形状パラメータ α
+ * @param rate 率パラメータ β（デフォルト: 1.0）
+ * @return 上側確率 P(X > x)
+ * @throws std::invalid_argument shape <= 0 または rate <= 0 の場合
+ * @throws std::runtime_error 不完全ガンマ関数の級数が収束しない場合(形状が約 1e12 を超える場合)
+ */
+inline double gamma_sf(double x, double shape, double rate = 1.0)
+{
+    if (shape <= 0.0) {
+        throw std::invalid_argument("statcpp::gamma_sf: shape must be positive");
+    }
+    if (rate <= 0.0) {
+        throw std::invalid_argument("statcpp::gamma_sf: rate must be positive");
+    }
+    if (x <= 0.0) return 1.0;
+
+    return gammainc_upper(shape, rate * x);
+}
+
+/**
  * @brief ガンマ分布の分位点関数
  *
  * @param p 確率 (0 <= p <= 1)
@@ -717,6 +743,27 @@ inline double chisq_cdf(double x, double df)
 }
 
 /**
+ * @brief カイ二乗分布の生存関数(上側確率)
+ *
+ * S(x) = P(X > x). 形状 df / 2, 率 1 / 2 のガンマ分布の上側確率として直接計算する.
+ * p 値にはこちらを使う. 1 - chisq_cdf(x, df) は遠い裾で桁落ちして 0 になる
+ * (df = 2, x = 200 で 3.7e-44).
+ *
+ * @param x 確率変数の値
+ * @param df 自由度
+ * @return 上側確率 P(X > x)
+ * @throws std::invalid_argument df <= 0 の場合
+ * @throws std::runtime_error 不完全ガンマ関数の級数が収束しない場合(形状が約 1e12 を超える場合)
+ */
+inline double chisq_sf(double x, double df)
+{
+    if (df <= 0.0) {
+        throw std::invalid_argument("statcpp::chisq_sf: df must be positive");
+    }
+    return gamma_sf(x, df / 2.0, 0.5);
+}
+
+/**
  * @brief χ²分布の分位点関数
  *
  * @param p 確率 (0 <= p <= 1)
@@ -825,6 +872,26 @@ inline double t_cdf(double x, double df)
     } else {
         return 0.5 * p;
     }
+}
+
+/**
+ * @brief t 分布の生存関数(上側確率)
+ *
+ * 対称性より S(x) = P(T > x) = F(-x). x >= 0 では 0.5 * I_{ν/(ν+x²)}(ν/2, 1/2) で,
+ * 1 - F(x) の引き算をせずに評価する. p 値にはこちらを使う. 1 - t_cdf(40, 10) は相対誤差 7e-6 で,
+ * さらに裾では 1 - t_cdf(x, df) が桁落ちして 0 になる.
+ *
+ * @param x 確率変数の値
+ * @param df 自由度 ν
+ * @return 上側確率 P(T > x)
+ * @throws std::invalid_argument df <= 0 の場合
+ */
+inline double t_sf(double x, double df)
+{
+    if (df <= 0.0) {
+        throw std::invalid_argument("statcpp::t_sf: df must be positive");
+    }
+    return t_cdf(-x, df);
 }
 
 /**
@@ -990,6 +1057,32 @@ inline double f_cdf(double x, double df1, double df2)
 
     double z = df1 * x / (df1 * x + df2);
     return betainc(df1 / 2.0, df2 / 2.0, z);
+}
+
+/**
+ * @brief F 分布の生存関数(上側確率)
+ *
+ * S(x) = P(F > x) = I_{d2/(d1*x + d2)}(d2/2, d1/2). 補側の不完全ベータ関数を直接評価する.
+ * p 値にはこちらを使う. 1 - f_cdf(1e4, 3, 20) は桁落ちして 0 になるが, 上側確率は 6.4e-32.
+ *
+ * @param x 確率変数の値
+ * @param df1 第1自由度
+ * @param df2 第2自由度
+ * @return 上側確率 P(F > x)
+ * @throws std::invalid_argument df1 <= 0 または df2 <= 0 の場合
+ */
+inline double f_sf(double x, double df1, double df2)
+{
+    if (df1 <= 0.0) {
+        throw std::invalid_argument("statcpp::f_sf: df1 must be positive");
+    }
+    if (df2 <= 0.0) {
+        throw std::invalid_argument("statcpp::f_sf: df2 must be positive");
+    }
+    if (x <= 0.0) return 1.0;
+
+    double w = df2 / (df1 * x + df2);
+    return betainc(df2 / 2.0, df1 / 2.0, w);
 }
 
 /**

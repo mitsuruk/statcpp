@@ -59,6 +59,19 @@ case was checked against R 4.4.2.
   logarithm of the smaller tail, and agrees with R to about 1e-14 relative. A quantile below
   the smallest positive double is returned as 0, a NaN argument gives NaN, and an iteration
   that does not converge throws `std::runtime_error`.
+- **Upper-tail p-values** (`t_test()`, `t_test_two_sample()`, `t_test_welch()`, `f_test()`,
+  `chisq_test_gof()`, `chisq_test_gof_uniform()`, `chisq_test_independence()`,
+  `levene_test()`, `bartlett_test()`, `kruskal_wallis_test()`, `logrank_test()`,
+  `one_way_anova()`, `two_way_anova()`, `one_way_ancova()`, the t-based post-hoc comparisons,
+  `simple_linear_regression()` and `multiple_linear_regression()`): p-values were formed as
+  1 - CDF, which cancels to 0 once the CDF rounds to 1, and loses relative precision before
+  that (`1 - t_cdf(40, 10)` is off by 7e-6). They now use the new survival functions; for
+  example a chi-square test of independence on {{500, 10}, {10, 500}} gives 9.0e-207 instead
+  of 0. The Tukey HSD p-value still uses 1 - `studentized_range_cdf()`, as R's
+  `ptukey(lower.tail = FALSE)` does.
+- **`gammainc_upper()` / `poisson_cdf()`**: Q(a, x) was 1 - P(a, x), so small values were lost:
+  `poisson_cdf(0, 50)` gave 0 instead of 1.9e-22. Q is now taken directly from the
+  continued fraction.
 - **`shapiro_wilk_test()`**: For n <= 5 the coefficients were the normalized expected order
   statistics instead of Royston's (1992) approximation, and n = 3 used the n <= 11
   normalizing transform for its p-value. W was wrong for n = 4 and 5 and the p-value for
@@ -113,6 +126,13 @@ These inputs used to return a value that looked valid; they now throw `std::inva
   one value per variable, which is the case for a `pca_result` built by hand without it;
   use the result of `pca()`.
 
+### Added
+
+- **`t_sf()`, `f_sf()`, `chisq_sf()`, `gamma_sf()`**: Survival functions P(X > x) of the t, F,
+  chi-square and gamma distributions, evaluated without the subtraction 1 - CDF, as `norm_sf()`
+  is for the normal distribution. They agree with R's `p*(lower.tail = FALSE)` to 7e-13
+  relative or better, for probabilities down to 1e-208 in the testWithR case.
+
 ### Documentation
 
 - **Missing data** (`missing_data.hpp`): The simplified methods now state their limits in a
@@ -132,10 +152,11 @@ These inputs used to return a value that looked valid; they now throw `std::inva
   made-up residuals and hat values for Cook's distance and DFFITS, which no least-squares
   fit can produce (`dffits()` now rejects them); it now uses the diagnostics of a simple
   regression with one high-leverage point.
-- **testWithR**: Fifteen comparisons with R 4.4.2 cover the corrected inputs (`fisher.test`,
+- **testWithR**: Twenty comparisons with R 4.4.2 cover the corrected inputs (`fisher.test`,
   `wilcox.test` for each alternative, `chisq.test`, `prop.test`, `cluster::silhouette`,
   `glmnet(standardize = FALSE)`, `qbeta` and `qf` in the tails, `pgamma` for shapes up to
-  1e10, `qgamma` in the tails, `shapiro.test` for
+  1e10, `qgamma` in the tails, upper tails of `pt`, `pf`, `pchisq`, `pgamma` and `ppois`,
+  tiny p-values of `t.test`, `aov`, `chisq.test` and `lm`, `shapiro.test` for
   n = 3, 4, 5, `logLik`, `AIC` and `BIC` of Gaussian and Gamma GLMs, and
   `predict(prcomp, newdata)`), and the influence case now compares with R's
   `cooks.distance()` and `dffits()` on a real `lm` fit; see

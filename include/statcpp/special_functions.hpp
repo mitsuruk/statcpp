@@ -915,10 +915,20 @@ inline double gammainc_lower(double a, double x)
  * @return Q(a, x)
  * @throws std::domain_error If parameters are invalid
  * @throws std::runtime_error If the series does not converge (shapes above about 1e12, x near a)
+ * @note Computed directly, not as 1 - P(a, x), so a small Q keeps its relative precision
+ *       (Q(1, 50) = 1.9e-22; before v0.6.0 it was 0)
  */
 inline double gammainc_upper(double a, double x)
 {
-    return 1.0 - gammainc_lower(a, x);
+    if (a <= 0.0) {
+        throw std::domain_error("statcpp::gammainc_upper: a must be positive");
+    }
+    if (x < 0.0) {
+        throw std::domain_error("statcpp::gammainc_upper: x must be non-negative");
+    }
+    if (x == 0.0) return 1.0;
+
+    return detail::gammainc_tails(a, x).second;
 }
 
 /**

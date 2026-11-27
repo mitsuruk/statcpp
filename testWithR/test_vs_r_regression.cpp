@@ -67,6 +67,17 @@ TEST(RLinearRegression, SimpleLinearRegression) {
     EXPECT_R_FIELD(statcpp::bic_linear(m, Case::kN), Case, kBicLinear);
 }
 
+/// @brief Coefficient and model p-values far below machine epsilon (v0.6.0, R18).
+TEST(RLinearRegression, SimpleLinearRegressionTinyP) {
+    using Case = ref::SimpleLinearRegressionTinyP;
+    const auto x = AsVector(Case::kX);
+    const auto y = AsVector(Case::kY);
+    const auto m = statcpp::simple_linear_regression(x.begin(), x.end(), y.begin(), y.end());
+    EXPECT_R_FIELD(m.slope_t, Case, kSlopeT);
+    EXPECT_R_PVALUE(m.slope_p, Case, kSlopeP);
+    EXPECT_R_PVALUE(m.f_p_value, Case, kFPValue);
+}
+
 /// @brief Standalone r_squared and adjusted_r_squared against summary(lm).
 TEST(RLinearRegression, RSquaredHelpers) {
     using Case = ref::SimpleLinearRegression;

@@ -154,6 +154,10 @@ Classes are those of [NAN_POLICY.md](NAN_POLICY.md) section 4 (C1 to C7).
 | `weibull_quantile` | C7 | qweibull(p,shape,scale) | NA | NaN | NaN | NaN | OK |
 | `weibull_rand` | C7 | rweibull(1,shape,scale) | n/a | n/a | NaN | NaN | OK |
 
+Added in v0.6.0, after this audit: `t_sf`, `f_sf`, `chisq_sf` and `gamma_sf` (R: `pt`, `pf`,
+`pchisq`, `pgamma` with `lower.tail = FALSE`). They are class C7 and, like the CDFs, return
+NaN for a NaN argument. They are not counted in the totals above.
+
 ## correlation_covariance.hpp
 
 7 functions (OK 4, FIX 2, FIX-UB 0, FIX-HANG 1).

@@ -133,6 +133,36 @@ TEST(RContinuousDistributions, GammaQuantileTails) {
     EXPECT_R_PVALUE_RANGE(actual, Case, kY);
 }
 
+/// @brief Survival functions and Poisson lower tails far below machine epsilon (v0.6.0, R18).
+TEST(RContinuousDistributions, UpperTailProbabilities) {
+    using Case = ref::UpperTailProbabilities;
+    std::vector<double> t;
+    for (std::size_t i = 0; i < std::size(Case::kTX); ++i) {
+        t.push_back(statcpp::t_sf(Case::kTX[i], Case::kTDf[i]));
+    }
+    std::vector<double> f;
+    for (std::size_t i = 0; i < std::size(Case::kFX); ++i) {
+        f.push_back(statcpp::f_sf(Case::kFX[i], Case::kFDf1[i], Case::kFDf2[i]));
+    }
+    std::vector<double> chisq;
+    for (std::size_t i = 0; i < std::size(Case::kChisqX); ++i) {
+        chisq.push_back(statcpp::chisq_sf(Case::kChisqX[i], Case::kChisqDf[i]));
+    }
+    std::vector<double> gamma;
+    for (std::size_t i = 0; i < std::size(Case::kGammaX); ++i) {
+        gamma.push_back(statcpp::gamma_sf(Case::kGammaX[i], Case::kGammaShape[i]));
+    }
+    std::vector<double> pois;
+    for (std::size_t i = 0; i < std::size(Case::kPoisK); ++i) {
+        pois.push_back(statcpp::poisson_cdf(Case::kPoisK[i], Case::kPoisLambda[i]));
+    }
+    EXPECT_R_PVALUE_RANGE(t, Case, kTY);
+    EXPECT_R_PVALUE_RANGE(f, Case, kFY);
+    EXPECT_R_PVALUE_RANGE(chisq, Case, kChisqY);
+    EXPECT_R_PVALUE_RANGE(gamma, Case, kGammaY);
+    EXPECT_R_PVALUE_RANGE(pois, Case, kPoisY);
+}
+
 R_SWEEP_TEST(RContinuousDistributions, ExponentialPdf, kX, EXPECT_R_RANGE,
              statcpp::exponential_pdf(v, Case::kLambda))
 R_SWEEP_TEST(RContinuousDistributions, ExponentialCdf, kX, EXPECT_R_RANGE,

@@ -1,6 +1,6 @@
 # R Verification Checklist
 
-Progress tracker for the **321 public functions** of statcpp that are compared
+Progress tracker for the **325 public functions** of statcpp that are compared
 numerically against R 4.4.2.
 
 See `R_VERIFICATION_INVENTORY.md` for how the set was chosen and which R
@@ -8,12 +8,13 @@ function each one is compared with.
 
 ## Summary
 
-**All five phases are complete: every one of the 321 comparable functions has been
+**All five phases are complete: every one of the 325 comparable functions has been
 checked against R 4.4.2.**
 
-All 202 tests in `statcpp_r_tests` pass: 164 for the 321 comparable functions,
-23 for inputs containing missing values and 15 for the v0.6.0 statistical
-corrections.
+All 207 tests in `statcpp_r_tests` pass: 164 for the 321 functions comparable
+before v0.6.0, 23 for inputs containing missing values and 20 for the v0.6.0
+statistical corrections, which also cover the four survival functions added in
+v0.6.0.
 
 v0.6.0 added cases for the inputs where statcpp disagreed with R: tiny two-sided
 Fisher p-values, the continuity correction of the rank tests for each alternative,
@@ -33,7 +34,8 @@ classified as conditional or fold-dependent (313 to 321).
 
 Fixing the upper-tail cancellation in p-values formed from z statistics added the
 survival function `norm_sf` as a public function (385 to 386 public functions,
-312 to 313 comparable).
+312 to 313 comparable). v0.6.0 added `t_sf`, `f_sf`, `chisq_sf` and `gamma_sf` for the
+same reason (386 to 390 public functions, 321 to 325 comparable).
 
 `cross_validate_linear` turned out to reach the global random engine through
 `create_cv_folds(shuffle = true)`, so it was first removed from scope and the
@@ -44,8 +46,8 @@ total corrected from 313 to 312, then restored once `shuffle` was added.
 - Verification runs on macOS only
 - R runs as a separate `Rscript` process and is never linked, which keeps the GPL
   out of the MIT-licensed library and test binary
-- Scope: 390 public entries (385 unique names) minus 70 not comparable, plus
-  `norm_sf`, giving **321**
+- Scope: 395 public entries (390 unique names) minus 70 not comparable, giving
+  **325**
 - The 24 functions in `statcpp::detail` are internal and out of scope
 
 ## Progress
@@ -55,7 +57,7 @@ total corrected from 313 to 312, then restored once `shuffle` was added.
 |`parametric_tests.hpp`|14|14|
 |`nonparametric_tests.hpp`|10|10|
 |`anova.hpp`|13|13|
-|`continuous_distributions.hpp`|32|32|
+|`continuous_distributions.hpp`|36|36|
 |`discrete_distributions.hpp`|24|24|
 |`special_functions.hpp`|14|14|
 |`basic_statistics.hpp`|13|13|
@@ -80,7 +82,7 @@ total corrected from 313 to 312, then restored once `shuffle` was added.
 |`data_wrangling.hpp`|27|27|
 |`missing_data.hpp`|6|6|
 |`numerical_utils.hpp`|3|3|
-|**Total**|**321**|**321**|
+|**Total**|**325**|**325**|
 
 ---
 
@@ -132,7 +134,7 @@ total corrected from 313 to 312, then restored once `shuffle` was added.
 - [x] `tukey_hsd`
 - [x] `two_way_anova`
 
-### continuous_distributions.hpp (32)
+### continuous_distributions.hpp (36)
 
 - [x] `beta_cdf`
 - [x] `beta_pdf`
@@ -140,15 +142,18 @@ total corrected from 313 to 312, then restored once `shuffle` was added.
 - [x] `chisq_cdf`
 - [x] `chisq_pdf`
 - [x] `chisq_quantile`
+- [x] `chisq_sf` (v0.6.0)
 - [x] `exponential_cdf`
 - [x] `exponential_pdf`
 - [x] `exponential_quantile`
 - [x] `f_cdf`
 - [x] `f_pdf`
 - [x] `f_quantile`
+- [x] `f_sf` (v0.6.0)
 - [x] `gamma_cdf`
 - [x] `gamma_pdf`
 - [x] `gamma_quantile`
+- [x] `gamma_sf` (v0.6.0)
 - [x] `lognormal_cdf`
 - [x] `lognormal_pdf`
 - [x] `lognormal_quantile`
@@ -160,6 +165,7 @@ total corrected from 313 to 312, then restored once `shuffle` was added.
 - [x] `t_cdf`
 - [x] `t_pdf`
 - [x] `t_quantile`
+- [x] `t_sf` (v0.6.0)
 - [x] `uniform_cdf`
 - [x] `uniform_pdf`
 - [x] `uniform_quantile`

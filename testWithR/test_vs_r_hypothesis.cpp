@@ -157,6 +157,27 @@ TEST(RParametricTests, ChisqTestIndependence) {
     EXPECT_R_PVALUE(r.p_value, Case, kPValue);
 }
 
+/// @brief Pooled t-test with a p-value far below machine epsilon (v0.6.0, R18).
+TEST(RParametricTests, TTestTwoSampleTinyP) {
+    using Case = ref::TTestTwoSampleTinyP;
+    const auto x = AsVector(Case::kX);
+    const auto y = AsVector(Case::kY);
+    const auto r = statcpp::t_test_two_sample(x.begin(), x.end(), y.begin(), y.end());
+    EXPECT_R_FIELD(r.statistic, Case, kStatistic);
+    EXPECT_R_FIELD(r.df, Case, kDf);
+    EXPECT_R_PVALUE(r.p_value, Case, kPValue);
+}
+
+/// @brief Chi-square test of independence with a p-value of 9e-207 (v0.6.0, R18).
+TEST(RParametricTests, ChisqTestIndependenceTinyP) {
+    using Case = ref::ChisqTestIndependenceTinyP;
+    const auto table = MakeMatrix(Case::kTableFlat, Case::kTableRows, Case::kTableCols);
+    const auto r = statcpp::chisq_test_independence(table);
+    EXPECT_R_FIELD(r.statistic, Case, kStatistic);
+    EXPECT_R_FIELD(r.df, Case, kDf);
+    EXPECT_R_PVALUE(r.p_value, Case, kPValue);
+}
+
 /// @brief One-sample proportion z-test; the squared statistic matches prop.test.
 TEST(RParametricTests, ZTestProportion) {
     using Case = ref::ZTestProportion;
@@ -328,6 +349,15 @@ TEST(RNonparametricTests, ComputeRanksWithTies) {
 // ============================================================================
 // anova.hpp
 // ============================================================================
+
+/// @brief One-way ANOVA with a p-value far below machine epsilon (v0.6.0, R18).
+TEST(RAnova, OneWayAnovaTinyP) {
+    using Case = ref::OneWayAnovaTinyP;
+    const auto groups = MakeGroups(Case::kGroupsFlat, Case::kGroupsSizes, Case::kGroupsCount);
+    const auto r = statcpp::one_way_anova(groups);
+    EXPECT_R_FIELD(r.between.f_statistic, Case, kFStatistic);
+    EXPECT_R_PVALUE(r.between.p_value, Case, kPValue);
+}
 
 /// @brief One-way ANOVA and its effect sizes against summary(aov(y ~ g)).
 TEST(RAnova, OneWayAnova) {

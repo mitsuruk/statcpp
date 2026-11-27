@@ -153,6 +153,16 @@ TEST(PoissonCdfTest, BasicValues) {
 }
 
 /**
+ * @brief Tests Poisson lower tails far below machine epsilon (v0.6.0, R18)
+ * @test P(X <= 0) = e^(-lambda) and P(X <= 1) = e^(-lambda) (1 + lambda). Before v0.6.0 the
+ *       CDF was 1 - P(k + 1, lambda) and returned 0 for both.
+ */
+TEST(PoissonCdfV060Test, LowerTailFarBelowEpsilon) {
+    EXPECT_NEAR(statcpp::poisson_cdf(0, 50.0) / std::exp(-50.0), 1.0, 1e-13);
+    EXPECT_NEAR(statcpp::poisson_cdf(1, 100.0) / (std::exp(-100.0) * 101.0), 1.0, 1e-13);
+}
+
+/**
  * @brief Test inverse relationship between Poisson CDF and quantile.
  * @test Verifies that cdf(quantile(p)) >= p and cdf(quantile(p)-1) < p.
  */

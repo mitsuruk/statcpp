@@ -699,4 +699,47 @@ struct ShapiroWilkSmallN5 {
     static constexpr double kPValue = 0x1.0211026e6d758p-4;
 };
 
+/**
+ * @brief R: t.test(x, y, var.equal = TRUE) with two well-separated samples
+ */
+struct TTestTwoSampleTinyP {
+    static constexpr double kRtol = 1e-12;
+    static constexpr double kAtol = 0.0;
+    static constexpr double kPRtol = 1e-08;
+    static constexpr double kX[] = {0x1.4333333333333p+3, 0x1.499999999999ap+3, 0x1.399999999999ap+3, 0x1.4p+3, 0x1.4666666666666p+3, 0x1.3cccccccccccdp+3, 0x1.4cccccccccccdp+3, 0x1.4333333333333p+3};
+    static constexpr double kY[] = {0x1.4p+2, 0x1.4cccccccccccdp+2, 0x1.399999999999ap+2, 0x1.4666666666666p+2, 0x1.5333333333333p+2, 0x1.3333333333333p+2, 0x1.4p+2, 0x1.4cccccccccccdp+2};
+    static constexpr double kStatistic = 0x1.b3db8e80dd27p+5;
+    static constexpr double kDf = 0x1.cp+3;
+    static constexpr double kPValue = 0x1.850ad9d64d6b6p-57;
+};
+
+/**
+ * @brief R: summary(aov(y ~ g)) with three well-separated groups
+ */
+struct OneWayAnovaTinyP {
+    static constexpr double kRtol = 1e-12;
+    static constexpr double kAtol = 0.0;
+    static constexpr double kPRtol = 1e-08;
+    static constexpr double kGroupsFlat[] = {0x1p+0, 0x1.199999999999ap+0, 0x1.ccccccccccccdp-1, 0x1.0cccccccccccdp+0, 0x1.4p+2, 0x1.4666666666666p+2, 0x1.399999999999ap+2, 0x1.4333333333333p+2, 0x1.2p+3, 0x1.2333333333333p+3, 0x1.1cccccccccccdp+3, 0x1.219999999999ap+3};
+    static constexpr std::size_t kGroupsSizes[] = {4, 4, 4};
+    static constexpr std::size_t kGroupsCount = 3;
+    static constexpr double kFStatistic = 0x1.124924924926ep+13;
+    static constexpr double kPValue = 0x1.c1e382582f70ep-50;
+};
+
+/**
+ * @brief R: chisq.test(table, correct = FALSE) with a strong association
+ */
+struct ChisqTestIndependenceTinyP {
+    static constexpr double kRtol = 1e-12;
+    static constexpr double kAtol = 0.0;
+    static constexpr double kPRtol = 1e-08;
+    static constexpr double kTableFlat[] = {0x1.f4p+8, 0x1.4p+3, 0x1.4p+3, 0x1.f4p+8};
+    static constexpr std::size_t kTableRows = 2;
+    static constexpr std::size_t kTableCols = 2;
+    static constexpr double kStatistic = 0x1.d6c8c8c8c8c8dp+9;
+    static constexpr std::size_t kDf = 1;
+    static constexpr double kPValue = 0x1.72f255e3e27e7p-685;
+};
+
 }  // namespace statcpp_test::r_ref

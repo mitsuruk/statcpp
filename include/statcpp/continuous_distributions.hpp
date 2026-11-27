@@ -412,6 +412,32 @@ inline double gamma_cdf(double x, double shape, double rate = 1.0)
 }
 
 /**
+ * @brief Gamma distribution survival function (upper tail probability)
+ *
+ * S(x) = P(X > x) = Q(alpha, beta x), the regularized upper incomplete gamma function.
+ * Computed directly, so it keeps its relative precision where 1 - gamma_cdf(x) cancels to 0.
+ *
+ * @param x Random variable value
+ * @param shape Shape parameter alpha
+ * @param rate Rate parameter beta (default: 1.0)
+ * @return Upper tail probability P(X > x)
+ * @throws std::invalid_argument If shape <= 0 or rate <= 0
+ * @throws std::runtime_error If the incomplete gamma series does not converge (shapes above about 1e12)
+ */
+inline double gamma_sf(double x, double shape, double rate = 1.0)
+{
+    if (shape <= 0.0) {
+        throw std::invalid_argument("statcpp::gamma_sf: shape must be positive");
+    }
+    if (rate <= 0.0) {
+        throw std::invalid_argument("statcpp::gamma_sf: rate must be positive");
+    }
+    if (x <= 0.0) return 1.0;
+
+    return gammainc_upper(shape, rate * x);
+}
+
+/**
  * @brief Gamma distribution quantile function
  *
  * @param p Probability (0 <= p <= 1)
@@ -722,6 +748,27 @@ inline double chisq_cdf(double x, double df)
 }
 
 /**
+ * @brief Chi-square distribution survival function (upper tail probability)
+ *
+ * S(x) = P(X > x), computed directly as the upper tail of the gamma distribution with
+ * shape df / 2 and rate 1 / 2. Use it for p-values: 1 - chisq_cdf(x, df) cancels to 0
+ * in the far tail (x = 200 with df = 2 gives 3.7e-44).
+ *
+ * @param x Random variable value
+ * @param df Degrees of freedom
+ * @return Upper tail probability P(X > x)
+ * @throws std::invalid_argument If df <= 0
+ * @throws std::runtime_error If the incomplete gamma series does not converge (shapes above about 1e12)
+ */
+inline double chisq_sf(double x, double df)
+{
+    if (df <= 0.0) {
+        throw std::invalid_argument("statcpp::chisq_sf: df must be positive");
+    }
+    return gamma_sf(x, df / 2.0, 0.5);
+}
+
+/**
  * @brief Chi-square distribution quantile function
  *
  * @param p Probability (0 <= p <= 1)
@@ -830,6 +877,26 @@ inline double t_cdf(double x, double df)
     } else {
         return 0.5 * p;
     }
+}
+
+/**
+ * @brief t-distribution survival function (upper tail probability)
+ *
+ * S(x) = P(T > x) = F(-x) by symmetry; for x >= 0 this is 0.5 * I_{nu/(nu+x^2)}(nu/2, 1/2),
+ * evaluated without the subtraction 1 - F(x). Use it for p-values: 1 - t_cdf(40, 10) has
+ * a relative error of 7e-6, and 1 - t_cdf(x, df) cancels to 0 further out.
+ *
+ * @param x Random variable value
+ * @param df Degrees of freedom nu
+ * @return Upper tail probability P(T > x)
+ * @throws std::invalid_argument If df <= 0
+ */
+inline double t_sf(double x, double df)
+{
+    if (df <= 0.0) {
+        throw std::invalid_argument("statcpp::t_sf: df must be positive");
+    }
+    return t_cdf(-x, df);
 }
 
 /**
@@ -997,6 +1064,33 @@ inline double f_cdf(double x, double df1, double df2)
 
     double z = df1 * x / (df1 * x + df2);
     return betainc(df1 / 2.0, df2 / 2.0, z);
+}
+
+/**
+ * @brief F-distribution survival function (upper tail probability)
+ *
+ * S(x) = P(F > x) = I_{d2/(d1*x + d2)}(d2/2, d1/2), the complementary incomplete beta
+ * function evaluated directly. Use it for p-values: 1 - f_cdf(1e4, 3, 20) cancels to 0,
+ * while the upper tail is 6.4e-32.
+ *
+ * @param x Random variable value
+ * @param df1 First degrees of freedom
+ * @param df2 Second degrees of freedom
+ * @return Upper tail probability P(F > x)
+ * @throws std::invalid_argument If df1 <= 0 or df2 <= 0
+ */
+inline double f_sf(double x, double df1, double df2)
+{
+    if (df1 <= 0.0) {
+        throw std::invalid_argument("statcpp::f_sf: df1 must be positive");
+    }
+    if (df2 <= 0.0) {
+        throw std::invalid_argument("statcpp::f_sf: df2 must be positive");
+    }
+    if (x <= 0.0) return 1.0;
+
+    double w = df2 / (df1 * x + df2);
+    return betainc(df2 / 2.0, df1 / 2.0, w);
 }
 
 /**

@@ -276,11 +276,11 @@ test_result t_test(Iterator first, Iterator last, double mu0,
             p_value = t_cdf(t, df);
             break;
         case alternative_hypothesis::greater:
-            p_value = 1.0 - t_cdf(t, df);
+            p_value = t_sf(t, df);
             break;
         case alternative_hypothesis::two_sided:
         default:
-            p_value = 2.0 * (1.0 - t_cdf(std::abs(t), df));
+            p_value = 2.0 * t_sf(std::abs(t), df);
             break;
     }
 
@@ -345,11 +345,11 @@ test_result t_test_two_sample(Iterator1 first1, Iterator1 last1,
             p_value = t_cdf(t, df);
             break;
         case alternative_hypothesis::greater:
-            p_value = 1.0 - t_cdf(t, df);
+            p_value = t_sf(t, df);
             break;
         case alternative_hypothesis::two_sided:
         default:
-            p_value = 2.0 * (1.0 - t_cdf(std::abs(t), df));
+            p_value = 2.0 * t_sf(std::abs(t), df);
             break;
     }
 
@@ -424,11 +424,11 @@ test_result t_test_welch(Iterator1 first1, Iterator1 last1,
             p_value = t_cdf(t, df);
             break;
         case alternative_hypothesis::greater:
-            p_value = 1.0 - t_cdf(t, df);
+            p_value = t_sf(t, df);
             break;
         case alternative_hypothesis::two_sided:
         default:
-            p_value = 2.0 * (1.0 - t_cdf(std::abs(t), df));
+            p_value = 2.0 * t_sf(std::abs(t), df);
             break;
     }
 
@@ -545,7 +545,7 @@ test_result chisq_test_gof(Iterator1 observed_first, Iterator1 observed_last,
     }
 
     double df = static_cast<double>(n_obs - 1);
-    double p_value = 1.0 - chisq_cdf(chi2, df);
+    double p_value = chisq_sf(chi2, df);
 
     return {chi2, p_value, df, alternative_hypothesis::greater};
 }
@@ -590,7 +590,7 @@ test_result chisq_test_gof_uniform(Iterator observed_first, Iterator observed_la
     }
 
     double df = static_cast<double>(n - 1);
-    double p_value = 1.0 - chisq_cdf(chi2, df);
+    double p_value = chisq_sf(chi2, df);
 
     return {chi2, p_value, df, alternative_hypothesis::greater};
 }
@@ -680,7 +680,7 @@ inline test_result chisq_test_independence(const std::vector<std::vector<double>
     }
 
     double df = static_cast<double>((rows - 1) * (cols - 1));
-    double p_value = 1.0 - chisq_cdf(chi2, df);
+    double p_value = chisq_sf(chi2, df);
 
     return {chi2, p_value, df, alternative_hypothesis::greater};
 }
@@ -741,13 +741,13 @@ test_result f_test(Iterator1 first1, Iterator1 last1,
             p_value = f_cdf(f, df1, df2);
             break;
         case alternative_hypothesis::greater:
-            p_value = 1.0 - f_cdf(f, df1, df2);
+            p_value = f_sf(f, df1, df2);
             break;
         case alternative_hypothesis::two_sided:
         default:
             {
                 double p1 = f_cdf(f, df1, df2);
-                double p2 = 1.0 - p1;
+                double p2 = f_sf(f, df1, df2);
                 p_value = 2.0 * std::min(p1, p2);
             }
             break;

@@ -17,25 +17,25 @@ C++17 Header-only Statistics Library
 
 | Use case | Repository | Description |
 | --- | --- | --- |
-| C++ library | **statcpp** (this repo) | C++17 header-only statistics library (386 functions) |
+| C++ library | **statcpp** (this repo) | C++17 header-only statistics library (390 functions) |
 | UNIX CLI | [statcppCLI](https://github.com/mitsuruk/statcppCLI) | Command-line interface for UNIX pipelines |
 | SQL (SQLite3) | [sqlite3-stats](https://github.com/mitsuruk/sqlite3-stats) | SQLite3 loadable extension (249 functions) |
 
 ## Overview
 
-statcpp is a header-only statistics library written in C++17. It provides 386 public functions (538 including overloads)
+statcpp is a header-only statistics library written in C++17. It provides 390 public functions (542 including overloads)
 across 31 header files, covering a wide range of statistical functionality from basic statistics to advanced hypothesis
 testing and regression analysis. The library includes 1028 unit tests and 200 verification tests that compare every one
-of the 321 R-comparable functions against R 4.4.2, including 23 cases on inputs with missing values.
+of the 325 R-comparable functions against R 4.4.2, including 23 cases on inputs with missing values.
 
 ### Key Features
 
-- **386 public functions**: Comprehensive coverage across 31 modules
+- **390 public functions**: Comprehensive coverage across 31 modules
 - **Header-only**: No build required, just include and use
 - **C++17 compliant**: Leverages modern C++ features
 - **STL-style**: Intuitive random access iterator-based API
 - **Projection support**: Directly process struct members and other data
-- **Comprehensive testing**: 1028 unit tests with Google Test, plus 200 verification tests covering all 321 R-comparable
+- **Comprehensive testing**: 1028 unit tests with Google Test, plus 200 verification tests covering all 325 R-comparable
   functions against R 4.4.2
 - **R-compatible missing values**: every function handles NaN as its R counterpart does with default arguments
   ([docs/NAN_POLICY.md](docs/NAN_POLICY.md))

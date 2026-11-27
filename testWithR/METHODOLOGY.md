@@ -2,7 +2,7 @@
 
 ## Scope
 
-Every one of the 321 R-comparable public functions is compared against R 4.4.2.
+Every one of the 325 R-comparable public functions is compared against R 4.4.2.
 The remaining public functions are not comparable for the reasons recorded in
 `R_VERIFICATION_INVENTORY.md`: they are non-deterministic, they are container
 utilities rather than statistics, or R has no counterpart.
@@ -125,19 +125,24 @@ The v0.6.0 corrections added cases at the inputs where statcpp disagreed with R:
 |`BetaQuantileTails`, `FQuantileTails`|`qbeta`, `qf`|inversion stopped on an absolute tolerance; upper tail stopped short|
 |`GammaCdfLargeShape`|`pgamma` for shapes 1e2 to 1e10|series and continued fraction stopped after 200 terms|
 |`GammaQuantileTails`|`qgamma`|inversion stopped on an absolute tolerance|
+|`UpperTailProbabilities`|`pt`, `pf`, `pchisq`, `pgamma` with `lower.tail = FALSE`; `ppois`|upper tails formed as 1 - CDF|
+|`TTestTwoSampleTinyP`, `OneWayAnovaTinyP`, `ChisqTestIndependenceTinyP`, `SimpleLinearRegressionTinyP`|`t.test`, `aov`, `chisq.test`, `lm`|p-values formed as 1 - CDF|
 |`ShapiroWilkSmallN3`, `N4`, `N5`|`shapiro.test`|coefficients for n <= 5 and the n = 3 p-value|
 |`GaussianGlmLikelihood`, `GammaGlmLikelihood`|`logLik`, `AIC`, `BIC` of `glm` and `glm(y ~ 1)`|null log-likelihood; Gamma dispersion and parameter count|
 |`Influence` (replaced)|`cooks.distance(lm)`, `dffits(lm)`|full-sample mse instead of the deleted-observation variance|
 |`PcaTransformNewData`|`predict(prcomp(x), newdata)`|new data centred with their own mean|
 
 `WilcoxonSignedRankAlternatives` and `ChisqTestIndependenceReduced` cover inputs whose
-results did not change. Run against the v0.5.1 headers, the thirteen other tests fail, and so does
-the replaced `Influence` case. That case used made-up residuals and hat values and compared
+results did not change. Run against the v0.5.1 headers, seventeen other tests fail, and so does
+the replaced `Influence` case; `UpperTailProbabilities` calls the survival functions added in
+v0.6.0 and does not compile against them. That case used made-up residuals and hat values and compared
 DFFITS with the same full-sample-mse approximation statcpp computed, so it could not detect
 the error; it now uses a real `lm` fit and R's own `cooks.distance()` and `dffits()`.
 The existing `ShapiroWilk` and `NaShapiroWilk` cases were tightened from 1e-6 (W) and
 5e-2 (p-value) to 1e-8: statcpp and R use the same Royston (1992) approximation, and the
 looser bounds rested on the mistaken assumption that the polynomials differed.
+The existing `GammaincUpper` case was tightened from 1e-6 to 1e-12: its far upper tail
+agreed only to 3.1e-7 because Q was formed as 1 - P.
 
 R's own `qbeta` and `qf` are wrong for some extreme arguments (for example
 `qf(0.025, 0.2, 0.2)` misses its probability by 4e-7, and `qbeta(1e-300, 1e4, 30)`

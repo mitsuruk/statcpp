@@ -11,19 +11,21 @@ and are out of scope.
 
 |Measure|Value|
 |---|---|
-|Public function declarations (overloads included)|538|
-|Public function unique names|386|
-|Public function entries by module|391|
+|Public function declarations (overloads included)|542|
+|Public function unique names|390|
+|Public function entries by module|395|
 |`statcpp::detail` (out of scope)|24|
 
-The module-entry count is 391 rather than 386 because five names, such as
+The module-entry count is 395 rather than 390 because five names, such as
 `euclidean_distance`, appear in two headers. This inventory classifies by module.
+The four survival functions added in v0.6.0 (`t_sf`, `f_sf`, `chisq_sf`, `gamma_sf`)
+raised the counts from 386 names and 321 comparable functions.
 
 |Category|Functions|Share|
 |---|---|---|
-|Comparable|321|82.1%|
-|Not comparable|70|17.9%|
-|Total|391|100%|
+|Comparable|325|82.3%|
+|Not comparable|70|17.7%|
+|Total|395|100%|
 
 ## Licensing
 
@@ -99,16 +101,18 @@ macOS only. R 4.4.2 on aarch64-apple-darwin20.
 |`partial_eta_squared_interaction`|as above|
 |`cohens_f`|`effectsize::cohens_f`|
 
-### 1.4 continuous_distributions.hpp (32/42)
+### 1.4 continuous_distributions.hpp (36/46)
 
 Ten distributions times pdf/cdf/quantile gives 30, plus `studentized_range_cdf`
-to `ptukey` and `studentized_range_quantile` to `qtukey`.
+to `ptukey`, `studentized_range_quantile` to `qtukey` and the four survival functions
+(since v0.6.0).
 
 |statcpp suffix|R prefix|Distributions|
 |---|---|---|
 |`_pdf`|`d`|normal, t, chisq, f, gamma, beta, exponential, uniform, lognormal, weibull|
 |`_cdf`|`p`|as above|
 |`_quantile`|`q`|as above|
+|`_sf`|`p` with `lower.tail = FALSE`|t, chisq, f, gamma|
 
 ### 1.5 discrete_distributions.hpp (24/31)
 

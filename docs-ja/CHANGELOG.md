@@ -49,6 +49,16 @@ statcpp ライブラリの変更履歴を記録します.
   なっていた. 小さい方の裾確率の対数に対する同じ区間付き Newton 法を使うようにし, R と相対誤差 1e-14
   程度で一致する. 正の最小の double より小さい分位点は 0 を返し, 引数が NaN なら NaN を返す. 反復が
   収束しなければ `std::runtime_error` を送出する.
+- **上側確率の p 値**(`t_test()`, `t_test_two_sample()`, `t_test_welch()`, `f_test()`, `chisq_test_gof()`,
+  `chisq_test_gof_uniform()`, `chisq_test_independence()`, `levene_test()`, `bartlett_test()`,
+  `kruskal_wallis_test()`, `logrank_test()`, `one_way_anova()`, `two_way_anova()`, `one_way_ancova()`,
+  t 分布による事後比較, `simple_linear_regression()`, `multiple_linear_regression()`): p 値を 1 - CDF で
+  求めていたため, CDF が 1 に丸められると 0 になり, その手前でも相対精度を失っていた(`1 - t_cdf(40, 10)` は
+  相対誤差 7e-6). 新しい生存関数を使うようにした. 例えば {{500, 10}, {10, 500}} のカイ二乗独立性検定は
+  0 ではなく 9.0e-207 を返す. Tukey HSD の p 値は, R の `ptukey(lower.tail = FALSE)` と同じく
+  1 - `studentized_range_cdf()` のままにした.
+- **`gammainc_upper()` / `poisson_cdf()`**: Q(a, x) を 1 - P(a, x) で求めていたため, 小さい値が失われていた.
+  `poisson_cdf(0, 50)` で 1.9e-22 ではなく 0 を返していた. Q を連分数から直接得るようにした.
 - **`shapiro_wilk_test()`**: n <= 5 の係数に, Royston (1992) の近似ではなく正規化した順序統計量の期待値を
   使い, n = 3 の p 値に n <= 11 用の正規化変換を使っていた. n = 4, 5 で W が, n = 3, 4, 5 で p 値が
   誤っていた. `{1, 2, 4}` で p = 0.637 ではなく 0.755, `{1, 2, 3, 4, 12}` で W = 0.787, p = 0.063 では
@@ -92,6 +102,12 @@ statcpp ライブラリの変更履歴を記録します.
   そのままコンパイルできる). **`pca_transform()`** は, `mean` が変数ごとに1つの値を持たない場合に
   例外を送出する. `mean` を設定せずに手で作った `pca_result` がこれにあたる. `pca()` の結果を使うこと.
 
+### Added (追加)
+
+- **`t_sf()`, `f_sf()`, `chisq_sf()`, `gamma_sf()`**: t 分布, F 分布, カイ二乗分布, ガンマ分布の生存関数
+  P(X > x). 正規分布の `norm_sf()` と同じく, 1 - CDF の引き算をせずに評価する. testWithR のケースでは
+  1e-208 までの確率について, R の `p*(lower.tail = FALSE)` と相対誤差 7e-13 以下で一致する.
+
 ### Documentation (ドキュメント)
 
 - **欠損データ**(`missing_data.hpp`): 簡易な手法の限界を `@warning` と API_REFERENCE に明記した.
@@ -108,9 +124,10 @@ statcpp ライブラリの変更履歴を記録します.
   「最適係数」ではなく各λの交差検証誤差と表示するようにした. `example_robust` は Cook's distance と
   DFFITS に, どの最小二乗の当てはめからも得られない架空の残差とハット値を使っていた(`dffits()` は
   これを拒否するようになった). てこ比の大きい点を1つ含む単回帰の診断結果を使うようにした.
-- **testWithR**: 修正した入力について, R 4.4.2 との比較を15件追加した(`fisher.test`, 対立仮説ごとの
+- **testWithR**: 修正した入力について, R 4.4.2 との比較を20件追加した(`fisher.test`, 対立仮説ごとの
   `wilcox.test`, `chisq.test`, `prop.test`, `cluster::silhouette`, `glmnet(standardize = FALSE)`,
-  裾の `qbeta` と `qf`, 形状 1e10 までの `pgamma`, 裾の `qgamma`, n = 3, 4, 5 の `shapiro.test`, 正規分布族とガンマ分布族の GLM の `logLik`,
+  裾の `qbeta` と `qf`, 形状 1e10 までの `pgamma`, 裾の `qgamma`, `pt`, `pf`, `pchisq`, `pgamma`,
+  `ppois` の裾, `t.test`, `aov`, `chisq.test`, `lm` の微小な p 値, n = 3, 4, 5 の `shapiro.test`, 正規分布族とガンマ分布族の GLM の `logLik`,
   `AIC`, `BIC`, `predict(prcomp, newdata)`). 影響度のケースは, 実際の `lm` の当てはめについて R の
   `cooks.distance()` と `dffits()` と比べるようにした.
   `testWithR/METHODOLOGY.md` を参照.

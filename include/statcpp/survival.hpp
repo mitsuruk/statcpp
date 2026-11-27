@@ -273,7 +273,7 @@ inline logrank_result logrank_test(
     }
 
     // p-value (chi-square distribution, df=1)
-    double p_value = 1.0 - statcpp::chisq_cdf(stat, 1.0);
+    double p_value = statcpp::chisq_sf(stat, 1.0);
 
     return {stat, p_value, 1, E1, E2, O1, O2};
 }

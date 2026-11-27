@@ -150,6 +150,9 @@
 | `weibull_quantile` | C7 | qweibull(p,shape,scale) | NA | NaN | NaN | NaN | OK |
 | `weibull_rand` | C7 | rweibull(1,shape,scale) | n/a | n/a | NaN | NaN | OK |
 
+この調査の後, v0.6.0 で `t_sf`、`f_sf`、`chisq_sf`、`gamma_sf` を追加した(R では `lower.tail = FALSE` の
+`pt`、`pf`、`pchisq`、`pgamma`)。クラス C7 で、CDF と同じく NaN の引数には NaN を返す。上の集計には含めない。
+
 ## correlation_covariance.hpp
 
 7 関数(OK 4、FIX 2、FIX-UB 0、FIX-HANG 1)。

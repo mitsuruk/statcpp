@@ -194,8 +194,8 @@ simple_regression_result simple_linear_regression(IteratorX x_first, IteratorX x
     // t統計量とp値
     double slope_t = slope / slope_se;
     double intercept_t = intercept / intercept_se;
-    double slope_p = 2.0 * (1.0 - t_cdf(std::abs(slope_t), df_res));
-    double intercept_p = 2.0 * (1.0 - t_cdf(std::abs(intercept_t), df_res));
+    double slope_p = 2.0 * t_sf(std::abs(slope_t), df_res);
+    double intercept_p = 2.0 * t_sf(std::abs(intercept_t), df_res);
 
     // 決定係数
     double r_squared = ss_regression / ss_total;
@@ -203,7 +203,7 @@ simple_regression_result simple_linear_regression(IteratorX x_first, IteratorX x
 
     // F統計量
     double f_statistic = (ss_regression / df_reg) / mse;
-    double f_p_value = 1.0 - f_cdf(f_statistic, df_reg, df_res);
+    double f_p_value = f_sf(f_statistic, df_reg, df_res);
 
     return {
         intercept, slope,
@@ -628,7 +628,7 @@ inline multiple_regression_result multiple_linear_regression(
     for (std::size_t j = 0; j < p_full; ++j) {
         coefficient_se[j] = std::sqrt(mse * XtX_inv[j][j]);
         t_statistics[j] = coefficients[j] / coefficient_se[j];
-        p_values[j] = 2.0 * (1.0 - t_cdf(std::abs(t_statistics[j]), df_res));
+        p_values[j] = 2.0 * t_sf(std::abs(t_statistics[j]), df_res);
     }
 
     // 決定係数
@@ -637,7 +637,7 @@ inline multiple_regression_result multiple_linear_regression(
 
     // F統計量
     double f_statistic = (ss_regression / df_reg) / mse;
-    double f_p_value = 1.0 - f_cdf(f_statistic, df_reg, df_res);
+    double f_p_value = f_sf(f_statistic, df_reg, df_res);
 
     return {
         coefficients, coefficient_se, t_statistics, p_values,

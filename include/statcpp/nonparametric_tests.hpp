@@ -515,7 +515,7 @@ inline test_result levene_test(const std::vector<std::vector<double>>& groups)
     }
 
     double f = (ss_between / df1) / (ss_within / df2);
-    double p_value = 1.0 - f_cdf(f, df1, df2);
+    double p_value = f_sf(f, df1, df2);
 
     return {f, p_value, df1, alternative_hypothesis::greater};
 }
@@ -601,7 +601,7 @@ inline test_result bartlett_test(const std::vector<std::vector<double>>& groups)
     chi2 /= c;
 
     double df = static_cast<double>(k - 1);
-    double p_value = 1.0 - chisq_cdf(chi2, df);
+    double p_value = chisq_sf(chi2, df);
 
     return {chi2, p_value, df, alternative_hypothesis::greater};
 }
@@ -1011,7 +1011,7 @@ inline test_result kruskal_wallis_test(const std::vector<std::vector<double>>& g
 
     // Approximate p-value using chi-square distribution
     double df = static_cast<double>(k - 1);
-    double p_value = 1.0 - chisq_cdf(h, df);
+    double p_value = chisq_sf(h, df);
 
     return {h, p_value, df, alternative_hypothesis::greater};
 }

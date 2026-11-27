@@ -199,7 +199,7 @@ inline one_way_anova_result one_way_anova(const std::vector<std::vector<double>>
         p_value = (ms_between == 0.0) ? 1.0 : 0.0;
     } else {
         f_statistic = ms_between / ms_within;
-        p_value = 1.0 - f_cdf(f_statistic, df_between, df_within);
+        p_value = f_sf(f_statistic, df_between, df_within);
     }
 
     anova_row between{"Between Groups", ss_between, df_between, ms_between, f_statistic, p_value};
@@ -363,9 +363,9 @@ inline two_way_anova_result two_way_anova(
         f_a = ms_a / ms_error;
         f_b = ms_b / ms_error;
         f_ab = ms_ab / ms_error;
-        p_a = 1.0 - f_cdf(f_a, df_a, df_error);
-        p_b = 1.0 - f_cdf(f_b, df_b, df_error);
-        p_ab = 1.0 - f_cdf(f_ab, df_ab, df_error);
+        p_a = f_sf(f_a, df_a, df_error);
+        p_b = f_sf(f_b, df_b, df_error);
+        p_ab = f_sf(f_ab, df_ab, df_error);
     }
 
     anova_row factor_a{"Factor A", ss_a, df_a, ms_a, f_a, p_a};
@@ -546,7 +546,7 @@ inline posthoc_result bonferroni_posthoc(const one_way_anova_result& anova_resul
             } else {
                 t_stat = mean_diff / se;
 
-                p_value = 2.0 * (1.0 - t_cdf(std::abs(t_stat), df_error));
+                p_value = 2.0 * t_sf(std::abs(t_stat), df_error);
                 p_value = std::min(1.0, p_value * n_comparisons);
 
                 double margin = t_crit * se;
@@ -625,7 +625,7 @@ inline posthoc_result dunnett_posthoc(const one_way_anova_result& anova_result,
         } else {
             t_stat = mean_diff / se;
 
-            p_value = 2.0 * (1.0 - t_cdf(std::abs(t_stat), df_error));
+            p_value = 2.0 * t_sf(std::abs(t_stat), df_error);
             p_value = std::min(1.0, p_value * n_comparisons);
 
             double margin = t_crit * se;
@@ -704,7 +704,7 @@ inline posthoc_result scheffe_posthoc(const one_way_anova_result& anova_result,
 
                 // Scheffe's F statistic
                 double f_stat = (t_stat * t_stat) / df_between;
-                p_value = 1.0 - f_cdf(f_stat, df_between, df_error);
+                p_value = f_sf(f_stat, df_between, df_error);
 
                 double margin = scheffe_crit * se;
                 lower = mean_diff - margin;
@@ -885,8 +885,8 @@ inline ancova_result one_way_ancova(
     } else {
         f_covariate = ms_covariate / ms_error;
         f_treatment = ms_treatment / ms_error;
-        p_covariate = 1.0 - f_cdf(f_covariate, df_covariate, df_error);
-        p_treatment = 1.0 - f_cdf(f_treatment, df_treatment, df_error);
+        p_covariate = f_sf(f_covariate, df_covariate, df_error);
+        p_treatment = f_sf(f_treatment, df_treatment, df_error);
     }
 
     // Adjusted means

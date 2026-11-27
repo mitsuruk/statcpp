@@ -302,6 +302,26 @@ TEST(GammaincLowerTest, ComplementRelation) {
 }
 
 /**
+ * @brief Tests the upper incomplete gamma function far in the tail (v0.6.0, R18)
+ * @test Q(1, x) = e^(-x) and Q(2, x) = e^(-x) (1 + x). Before v0.6.0 Q was 1 - P(a, x),
+ *       which is 0 for both at x = 50.
+ */
+TEST(GammaincUpperV060Test, FarTail) {
+    EXPECT_NEAR(statcpp::gammainc_upper(1.0, 50.0) / std::exp(-50.0), 1.0, 1e-13);
+    EXPECT_NEAR(statcpp::gammainc_upper(2.0, 50.0) / (std::exp(-50.0) * 51.0), 1.0, 1e-13);
+}
+
+/**
+ * @brief Tests the upper incomplete gamma function at x = 0 and with invalid arguments (v0.6.0, R18)
+ * @test Q(a, 0) = 1; a <= 0 and x < 0 throw std::domain_error, as gammainc_lower does.
+ */
+TEST(GammaincUpperV060Test, BoundaryAndInvalid) {
+    EXPECT_DOUBLE_EQ(statcpp::gammainc_upper(2.0, 0.0), 1.0);
+    EXPECT_THROW(statcpp::gammainc_upper(0.0, 1.0), std::domain_error);
+    EXPECT_THROW(statcpp::gammainc_upper(1.0, -1.0), std::domain_error);
+}
+
+/**
  * @brief Tests inverse lower incomplete gamma function
  * @test Verifies that gammainc_lower_inv is the inverse of gammainc_lower
  */
