@@ -316,7 +316,7 @@ counterpart. That was **wrong**: `dist()` covers all of them.
 |`correlation_matrix` / `covariance_matrix`|`cor` / `cov`|
 |`standardize`|`scale`|
 |`min_max_scale`|closed form|
-|`pca` / `pca_transform`|`prcomp` **eigenvector signs are arbitrary**|
+|`pca` / `pca_transform`|`prcomp` **eigenvector signs are arbitrary**; `pca_transform` also on new data against `predict(prcomp, newdata)` (since v0.6.0; before, only on the training data)|
 |`power_iteration`|`eigen()$values[1]` (leading eigenvalue only)|
 
 ### 1.22 categorical.hpp (5/5)

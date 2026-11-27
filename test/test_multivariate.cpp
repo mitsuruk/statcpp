@@ -221,3 +221,44 @@ TEST(MultivariateNanTest, PcaThrows) {
     auto model = statcpp::pca(clean, 1);
     EXPECT_THROW(statcpp::pca_transform(kNanData, model), std::invalid_argument);
 }
+
+// ============================================================================
+// Projection of new data with the training mean (v0.6.0)
+// ============================================================================
+
+/**
+ * @brief Tests that pca stores the training mean and pca_transform uses it (v0.6.0, R07)
+ * @test A single observation equal to the training mean has score 0, and one away from it
+ *       does not. Before v0.6.0 pca_transform centered the data with their own mean, so
+ *       any single observation was mapped to 0.
+ */
+TEST(PcaV060Test, NewDataUsesTrainingMean) {
+    const std::vector<std::vector<double>> data = {{1.0, 2.0}, {2.0, 3.5}, {3.0, 3.9}, {4.0, 6.1}, {5.0, 6.5}};
+    const auto model = statcpp::pca(data, 2);
+    ASSERT_EQ(model.mean.size(), 2u);
+    EXPECT_NEAR(model.mean[0], 3.0, 1e-15);
+    EXPECT_NEAR(model.mean[1], 4.4, 1e-15);
+
+    const auto at_mean = statcpp::pca_transform({{3.0, 4.4}}, model);
+    EXPECT_NEAR(at_mean[0][0], 0.0, 1e-12);
+    EXPECT_NEAR(at_mean[0][1], 0.0, 1e-12);
+
+    const auto away = statcpp::pca_transform({{6.0, 8.0}}, model);
+    EXPECT_GT(std::abs(away[0][0]), 1.0);
+}
+
+/**
+ * @brief Tests that pca_transform rejects a result without the training mean (v0.6.0, R07)
+ * @test A pca_result built by hand from its first three members has an empty mean.
+ */
+TEST(PcaV060Test, MissingMeanThrows) {
+    statcpp::pca_result model;
+    model.components = {{1.0}, {0.0}};
+    model.explained_variance = {1.0};
+    model.explained_variance_ratio = {1.0};
+    EXPECT_THROW(statcpp::pca_transform({{1.0, 2.0}}, model), std::invalid_argument);
+    model.mean = {0.0};
+    EXPECT_THROW(statcpp::pca_transform({{1.0, 2.0}}, model), std::invalid_argument);
+    model.mean = {0.0, 0.0};
+    EXPECT_NO_THROW(statcpp::pca_transform({{1.0, 2.0}}, model));
+}

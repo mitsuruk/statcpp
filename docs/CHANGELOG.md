@@ -67,6 +67,12 @@ case was checked against R 4.4.2.
   understates DFFITS most for the influential observations it is meant to flag: a point of
   leverage 0.79 gave -2.07 instead of R's `dffits()` value -27.6. The signature is unchanged;
   p is taken from the sum of the hat values, and `mse` must be SSE / (n - p).
+- **`pca_transform()`**: The data were centered with their own mean instead of the training
+  mean, so new observations were projected onto shifted axes and a single new observation
+  always gave 0 (`{4, 4}` in the testWithR case gave 0 instead of R's
+  `predict(prcomp)` score). `pca()` now stores the training mean in the new member
+  `pca_result::mean`, and `pca_transform()` centers with it. Scores of the training data
+  itself are unchanged.
 
 ### Changed
 
@@ -86,6 +92,10 @@ These inputs used to return a value that looked valid; they now throw `std::inva
 - **`dffits()`**: n <= p + 1, which leaves no degrees of freedom for s_(i), and inputs that
   cannot come from one least-squares fit (residuals larger than `mse` allows, for which
   s_(i)^2 would be negative).
+- **`pca_result`** gains the member `mean` (after the existing members, so code that sets
+  the first three keeps compiling). **`pca_transform()`** throws when `mean` does not hold
+  one value per variable, which is the case for a `pca_result` built by hand without it;
+  use the result of `pca()`.
 
 ### Documentation
 
@@ -98,10 +108,12 @@ These inputs used to return a value that looked valid; they now throw `std::inva
   made-up residuals and hat values for Cook's distance and DFFITS, which no least-squares
   fit can produce (`dffits()` now rejects them); it now uses the diagnostics of a simple
   regression with one high-leverage point.
-- **testWithR**: Twelve comparisons with R 4.4.2 cover the corrected inputs (`fisher.test`,
+- **testWithR**: Thirteen comparisons with R 4.4.2 cover the corrected inputs (`fisher.test`,
   `wilcox.test` for each alternative, `chisq.test`, `prop.test`, `cluster::silhouette`,
   `glmnet(standardize = FALSE)`, `qbeta` and `qf` in the tails, `shapiro.test` for
-  n = 3, 4, 5, and `logLik`, `AIC` and `BIC` of Gaussian and Gamma GLMs); see
+  n = 3, 4, 5, `logLik`, `AIC` and `BIC` of Gaussian and Gamma GLMs, and
+  `predict(prcomp, newdata)`), and the influence case now compares with R's
+  `cooks.distance()` and `dffits()` on a real `lm` fit; see
   `testWithR/METHODOLOGY.md`.
 
 ## [0.5.1] - 2026-10-29

@@ -597,7 +597,7 @@ Multivariate analysis functions.
 
 **Structs:**
 
-- `pca_result` — fields: `components`, `explained_variance`, `explained_variance_ratio`
+- `pca_result` — fields: `components`, `explained_variance`, `explained_variance_ratio`, `mean` (since v0.6.0)
 
 **Functions:**
 

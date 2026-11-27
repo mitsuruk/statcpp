@@ -203,6 +203,26 @@ struct PcaTransform {
 };
 
 /**
+ * @brief R: predict(prcomp(x), newdata) on the sign-normalised components
+ *
+ * The first new row is also projected on its own: centred with the training mean it keeps its
+ * score, while centring with its own mean would give 0.
+ */
+struct PcaTransformNewData {
+    static constexpr double kRtol = 1e-12;
+    static constexpr double kAtol = 0.0;
+    static constexpr double kPRtol = 1e-05;
+    static constexpr double kXFlat[] = {0x1.0cccccccccccdp+2, 0x1.0cccccccccccdp+1, 0x1.6p+2, 0x1.e666666666666p+1, 0x1.b333333333333p+1, 0x1.0666666666666p+2, 0x1.4666666666666p+2, 0x1.ccccccccccccdp+0, 0x1.8cccccccccccdp+2, 0x1.7333333333333p+1, 0x1.2666666666666p+2, 0x1.a666666666666p+1, 0x1.9333333333333p+2, 0x1.4p+1, 0x1.c666666666666p+2, 0x1.8cccccccccccdp+1, 0x1.f333333333333p+1, 0x1.e666666666666p+1, 0x1.7333333333333p+2, 0x1.199999999999ap+1, 0x1.ap+2, 0x1.2p+2, 0x1.8cccccccccccdp+1, 0x1.4p+2, 0x1.4cccccccccccdp+1, 0x1.399999999999ap+2, 0x1.7333333333333p+1, 0x1.b99999999999ap+2, 0x1.8p+0, 0x1.f333333333333p+2, 0x1.ccccccccccccdp+1, 0x1.0cccccccccccdp+2, 0x1p+2, 0x1.599999999999ap+2, 0x1.6666666666666p+1, 0x1.8p+2};
+    static constexpr std::size_t kXRows = 12;
+    static constexpr std::size_t kXCols = 3;
+    static constexpr std::size_t kNComponents = 2;
+    static constexpr double kXNewFlat[] = {0x1p+2, 0x1p+2, 0x1p+2, 0x1.ep+2, 0x1p+0, 0x1.1p+3, 0x1p+1, 0x1.6p+2, 0x1.4p+1};
+    static constexpr std::size_t kXNewRows = 3;
+    static constexpr std::size_t kXNewCols = 3;
+    static constexpr double kScores[] = {-0x1.834c60456837p+0, 0x1.7e4548d036d6p-2, 0x1.3ae8ec479e65bp+2, 0x1.609a2468aa795p-3, -0x1.17cb5c6e05452p+2, 0x1.b10a8d1bf885ap-2};
+};
+
+/**
  * @brief R: closed forms for the 2x2 measures, with table() for the contingency counts
  *
  * The interval bounds use the hard-coded z = 1.96 that statcpp applies. z_exact records the

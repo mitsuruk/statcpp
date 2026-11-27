@@ -269,6 +269,7 @@ struct pca_result {
     std::vector<std::vector<double>> components;  ///< 主成分（固有ベクトル）p x n_components
     std::vector<double> explained_variance;       ///< 説明分散（固有値）
     std::vector<double> explained_variance_ratio; ///< 寄与率
+    std::vector<double> mean;                     ///< 訓練データの各変数の平均(pca_transform の入力の中心化に使う)
 };
 
 /**
@@ -369,7 +370,19 @@ inline pca_result pca(const std::vector<std::vector<double>>& data,
     // 共分散行列を計算
     auto cov = covariance_matrix(data);
 
+    // 各変数の平均。pca_transform は新しいデータをこれで中心化する
+    std::vector<double> means(p, 0.0);
+    for (const auto& row : data) {
+        for (std::size_t j = 0; j < p; ++j) {
+            means[j] += row[j];
+        }
+    }
+    for (std::size_t j = 0; j < p; ++j) {
+        means[j] /= static_cast<double>(data.size());
+    }
+
     pca_result result;
+    result.mean = means;
     result.components.resize(p, std::vector<double>(n_components));
     result.explained_variance.resize(n_components);
     result.explained_variance_ratio.resize(n_components);
@@ -413,12 +426,13 @@ inline pca_result pca(const std::vector<std::vector<double>>& data,
  * @param pca PCA の結果
  * @return 主成分空間に射影されたデータ（n x n_components）
  * @throws std::invalid_argument データが空の場合、PCAの成分が空の場合、またはデータとPCAの次元が一致しない場合
+ * @throws std::invalid_argument pca.mean が変数ごとの平均を保持していない場合
  * @throws std::invalid_argument データが NaN を含む場合(docs-ja/NAN_POLICY.md)
  *
- * @note この関数はデータ自身の平均で中心化します。
- *       新しいデータ（テストデータ）に PCA を適用する場合は、
- *       訓練データの平均で中心化してから固有ベクトルを乗じてください。
- *       この関数は訓練データ自身の変換にのみ適しています。
+ * @note データは pca.mean に保存された訓練データの平均で中心化します。そのため、
+ *       新しい観測も訓練データと同じ軸に射影されます(R の predict.prcomp と同じ)。
+ *       v0.6.0 より前はデータ自身の平均で中心化していたため、新しい観測1つは 0 に
+ *       写っていました。
  */
 inline std::vector<std::vector<double>> pca_transform(
     const std::vector<std::vector<double>>& data,
@@ -443,13 +457,10 @@ inline std::vector<std::vector<double>> pca_transform(
         throw std::invalid_argument("statcpp::pca_transform: dimension mismatch between data and pca.components");
     }
 
-    // 平均を計算
-    std::vector<double> means(p, 0.0);
-    for (std::size_t j = 0; j < p; ++j) {
-        for (std::size_t i = 0; i < n; ++i) {
-            means[j] += data[i][j];
-        }
-        means[j] /= static_cast<double>(n);
+    // R の predict.prcomp と同じく、pca() が保存した訓練データの平均で中心化する
+    if (pca.mean.size() != p) {
+        throw std::invalid_argument(
+            "statcpp::pca_transform: pca.mean must hold the training mean of each variable (use the result of pca())");
     }
 
     // 射影
@@ -457,7 +468,7 @@ inline std::vector<std::vector<double>> pca_transform(
     for (std::size_t i = 0; i < n; ++i) {
         for (std::size_t k = 0; k < n_components; ++k) {
             for (std::size_t j = 0; j < p; ++j) {
-                result[i][k] += (data[i][j] - means[j]) * pca.components[j][k];
+                result[i][k] += (data[i][j] - pca.mean[j]) * pca.components[j][k];
             }
         }
     }

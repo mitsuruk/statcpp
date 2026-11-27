@@ -11,15 +11,16 @@ function each one is compared with.
 **All five phases are complete: every one of the 321 comparable functions has been
 checked against R 4.4.2.**
 
-All 199 tests in `statcpp_r_tests` pass: 164 for the 321 comparable functions,
-23 for inputs containing missing values and 12 for the v0.6.0 statistical
+All 200 tests in `statcpp_r_tests` pass: 164 for the 321 comparable functions,
+23 for inputs containing missing values and 13 for the v0.6.0 statistical
 corrections.
 
 v0.6.0 added cases for the inputs where statcpp disagreed with R: tiny two-sided
 Fisher p-values, the continuity correction of the rank tests for each alternative,
 a clipped difference-of-proportions interval, a silhouette width of 0/0, the
 lasso without standardization, beta and F quantiles in the tails, the Shapiro-Wilk test
-for n = 3, 4, 5 and the log-likelihood of Gaussian and Gamma GLMs; see `METHODOLOGY.md`.
+for n = 3, 4, 5, the log-likelihood of Gaussian and Gamma GLMs and principal component scores
+of new data; the influence case was replaced by one on a real `lm` fit; see `METHODOLOGY.md`.
 
 v0.5.0 added the missing-value cases (`test_vs_r_nan.cpp`, generated into
 `r_reference_nan.hpp`). They check that statcpp follows the default NA handling of

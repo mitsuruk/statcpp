@@ -596,7 +596,7 @@ x < 0.5 で反射公式 log(π / sin(πx)) を使い、この区間では sin(π
 
 **構造体:**
 
-- `pca_result` — フィールド: `components`, `explained_variance`, `explained_variance_ratio`
+- `pca_result` — フィールド: `components`, `explained_variance`, `explained_variance_ratio`, `mean`(v0.6.0 以降)
 
 **関数:**
 

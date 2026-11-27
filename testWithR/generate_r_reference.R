@@ -1775,6 +1775,19 @@ local({
          expect = list(scores = as.vector(t(centred %*% comps))),
          prtol = 1e-5,
          caveat = "Scores inherit the loading error from power iteration with deflation and amplify it: measured agreement is 1.8e-06 relative.")
+
+    # v0.6.0 (R07): scores of new observations, centred with the training mean as
+    # predict.prcomp does. Before v0.6.0 pca_transform centred the new data with
+    # their own mean, so a single new observation was mapped to 0.
+    x_new <- matrix(c(4.0, 4.0, 4.0,  7.5, 1.0, 8.5,  2.0, 5.5, 2.5), ncol = 3, byrow = TRUE)
+    signs <- sign(colSums(comps * pr$rotation[, 1:2, drop = FALSE]))
+    pred  <- sweep(predict(pr, newdata = x_new)[, 1:2, drop = FALSE], 2, signs, "*")
+    stopifnot(isTRUE(all.equal(unname(pred), unname(sweep(x_new, 2, pr$center, "-") %*% comps))))
+    emit("PcaTransformNewData", "R: predict(prcomp(x), newdata) on the sign-normalised components",
+         data   = list(x = M, n_components = 2L, x_new = x_new),
+         expect = list(scores = as.vector(t(unname(pred)))),
+         prtol = 1e-5,
+         caveat = "The first new row is also projected on its own: centred with the training mean it keeps its score, while centring with its own mean would give 0.")
 })
 
 # ---------------------------------------------------------------------------

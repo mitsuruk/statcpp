@@ -126,9 +126,10 @@ The v0.6.0 corrections added cases at the inputs where statcpp disagreed with R:
 |`ShapiroWilkSmallN3`, `N4`, `N5`|`shapiro.test`|coefficients for n <= 5 and the n = 3 p-value|
 |`GaussianGlmLikelihood`, `GammaGlmLikelihood`|`logLik`, `AIC`, `BIC` of `glm` and `glm(y ~ 1)`|null log-likelihood; Gamma dispersion and parameter count|
 |`Influence` (replaced)|`cooks.distance(lm)`, `dffits(lm)`|full-sample mse instead of the deleted-observation variance|
+|`PcaTransformNewData`|`predict(prcomp(x), newdata)`|new data centred with their own mean|
 
 `WilcoxonSignedRankAlternatives` and `ChisqTestIndependenceReduced` cover inputs whose
-results did not change. Run against the v0.5.1 headers, the ten other tests fail, and so does
+results did not change. Run against the v0.5.1 headers, the eleven other tests fail, and so does
 the replaced `Influence` case. That case used made-up residuals and hat values and compared
 DFFITS with the same full-sample-mse approximation statcpp computed, so it could not detect
 the error; it now uses a real `lm` fit and R's own `cooks.distance()` and `dffits()`.

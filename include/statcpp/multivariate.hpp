@@ -270,6 +270,7 @@ struct pca_result {
     std::vector<std::vector<double>> components;  ///< Principal components (eigenvectors) p x n_components
     std::vector<double> explained_variance;       ///< Explained variance (eigenvalues)
     std::vector<double> explained_variance_ratio; ///< Variance explained ratio
+    std::vector<double> mean;                     ///< Training mean of each variable (centers pca_transform input)
 };
 
 /**
@@ -372,7 +373,19 @@ inline pca_result pca(const std::vector<std::vector<double>>& data,
     // Calculate covariance matrix
     auto cov = covariance_matrix(data);
 
+    // Mean of each variable; pca_transform centers new data with it
+    std::vector<double> means(p, 0.0);
+    for (const auto& row : data) {
+        for (std::size_t j = 0; j < p; ++j) {
+            means[j] += row[j];
+        }
+    }
+    for (std::size_t j = 0; j < p; ++j) {
+        means[j] /= static_cast<double>(data.size());
+    }
+
     pca_result result;
+    result.mean = means;
     result.components.resize(p, std::vector<double>(n_components));
     result.explained_variance.resize(n_components);
     result.explained_variance_ratio.resize(n_components);
@@ -416,7 +429,13 @@ inline pca_result pca(const std::vector<std::vector<double>>& data,
  * @param pca PCA result
  * @return Data projected onto principal component space (n x n_components)
  * @throws std::invalid_argument If data is empty, PCA components are empty, or dimensions don't match
+ * @throws std::invalid_argument If pca.mean does not hold one mean per variable
  * @throws std::invalid_argument If the data contain NaN (docs/NAN_POLICY.md)
+ *
+ * @note The data are centered with the training mean stored in pca.mean, so new
+ *       observations are projected onto the same axes as the training data (as R's
+ *       predict.prcomp does). Before v0.6.0 the data were centered with their own mean,
+ *       which maps a single new observation to 0.
  */
 inline std::vector<std::vector<double>> pca_transform(
     const std::vector<std::vector<double>>& data,
@@ -441,13 +460,10 @@ inline std::vector<std::vector<double>> pca_transform(
         throw std::invalid_argument("statcpp::pca_transform: dimension mismatch between data and pca.components");
     }
 
-    // Calculate means
-    std::vector<double> means(p, 0.0);
-    for (std::size_t j = 0; j < p; ++j) {
-        for (std::size_t i = 0; i < n; ++i) {
-            means[j] += data[i][j];
-        }
-        means[j] /= static_cast<double>(n);
+    // Center with the training means stored by pca(), as R's predict.prcomp does
+    if (pca.mean.size() != p) {
+        throw std::invalid_argument(
+            "statcpp::pca_transform: pca.mean must hold the training mean of each variable (use the result of pca())");
     }
 
     // Project
@@ -455,7 +471,7 @@ inline std::vector<std::vector<double>> pca_transform(
     for (std::size_t i = 0; i < n; ++i) {
         for (std::size_t k = 0; k < n_components; ++k) {
             for (std::size_t j = 0; j < p; ++j) {
-                result[i][k] += (data[i][j] - means[j]) * pca.components[j][k];
+                result[i][k] += (data[i][j] - pca.mean[j]) * pca.components[j][k];
             }
         }
     }

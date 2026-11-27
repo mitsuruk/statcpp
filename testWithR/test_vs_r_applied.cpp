@@ -231,6 +231,30 @@ TEST(RMultivariate, PcaTransform) {
     EXPECT_R_PVALUE_RANGE(Flatten(scores), Case, kScores);
 }
 
+/// @brief Scores of new observations against predict.prcomp (v0.6.0, R07).
+///
+/// The first new row is projected on its own as well; before v0.6.0 it was mapped to 0.
+TEST(RMultivariate, PcaTransformNewData) {
+    using Case = ref::PcaTransformNewData;
+    const auto X = MakeMatrix(Case::kXFlat, Case::kXRows, Case::kXCols);
+    const auto x_new = MakeMatrix(Case::kXNewFlat, Case::kXNewRows, Case::kXNewCols);
+    auto p = statcpp::pca(X, Case::kNComponents);
+    for (std::size_t c = 0; c < Case::kNComponents; ++c) {
+        std::vector<double> col;
+        for (std::size_t r = 0; r < Case::kXCols; ++r) col.push_back(p.components[r][c]);
+        FixSign(col);
+        for (std::size_t r = 0; r < Case::kXCols; ++r) p.components[r][c] = col[r];
+    }
+    EXPECT_R_PVALUE_RANGE(Flatten(statcpp::pca_transform(x_new, p)), Case, kScores);
+
+    const auto single = statcpp::pca_transform({x_new[0]}, p);
+    ASSERT_EQ(single.size(), 1u);
+    for (std::size_t k = 0; k < Case::kNComponents; ++k) {
+        EXPECT_TRUE(statcpp_test::RClose(single[0][k], Case::kScores[k], Case::kPRtol, Case::kAtol))
+            << "component " << k;
+    }
+}
+
 // ============================================================================
 // categorical.hpp
 // ============================================================================
