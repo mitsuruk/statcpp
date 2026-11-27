@@ -649,6 +649,244 @@ inline double norm_quantile(double p)
 // Lower Incomplete Gamma Function (for chi-square, gamma distributions)
 // ============================================================================
 
+namespace detail {
+
+/// 対数前因子に Stirling 級数を使う形状の下限(打ち切り誤差は 1e-17 未満)
+inline constexpr double kGammaincStirlingMinShape = 20.0;
+/// t - log(1 + t) をべき級数で足し上げる |t| の上限
+inline constexpr double kLog1pmxSeriesLimit = 0.1;
+/// どの形状にも許す反復回数
+inline constexpr double kGammaincBaseIterations = 200.0;
+/// sqrt(a) あたりの追加反復回数: x = a のすぐ下では級数が約 9 sqrt(a) 項を要する
+inline constexpr double kGammaincIterationsPerSqrtShape = 20.0;
+/// 反復回数の絶対上限. 形状が約 1e12 を超えると級数が到達し得る
+inline constexpr double kGammaincMaxIterations = 1e7;
+/// 連分数の収束判定(数 ulp. 丸め誤差で判定が成立しなくなるのを防ぐ)
+inline constexpr double kGammaincCfTol = 4.0 * std::numeric_limits<double>::epsilon();
+
+/**
+ * @brief Stirling 補正項 lgamma(a) - ((a - 0.5) log(a) - a + log(sqrt(2 pi)))
+ *
+ * 漸近級数の5項を使う. a >= kGammaincStirlingMinShape では,
+ * 最初に省いた項は 1e-17 未満になる.
+ *
+ * @param a 引数(a >= kGammaincStirlingMinShape)
+ * @return 補正項
+ */
+inline double stirling_correction(double a)
+{
+    const double r = 1.0 / a;
+    const double r2 = r * r;
+    return r * (1.0 / 12.0 - r2 * (1.0 / 360.0 - r2 * (1.0 / 1260.0 - r2 * (1.0 / 1680.0 - r2 / 1188.0))));
+}
+
+/**
+ * @brief log(x^a e^(-x) / Gamma(a)). 不完全ガンマ関数の両展開に共通の前因子
+ *
+ * そのまま書くと3つの項はそれぞれ約 a log(a) で, 打ち消し合って約 log(a) / 2 になるため,
+ * 約 a * eps の絶対誤差が残る(a = 1e6 で 1e-10). kGammaincStirlingMinShape 以上では,
+ * t = (x - a) / a として
+ * -a (t - log(1 + t)) + log(a) / 2 - log(sqrt(2 pi)) - stirling_correction(a)
+ * の形で計算し, この打ち消しを避ける. |t| が小さいとき t - log(1 + t) は級数で足す.
+ *
+ * @param a 形状パラメータ(正の有限値)
+ * @param x 評価点(正の有限値)
+ * @return 対数前因子(-infinity になり得る)
+ */
+inline double gammainc_log_prefactor(double a, double x)
+{
+    if (a < kGammaincStirlingMinShape) {
+        return a * std::log(x) - x - lgamma(a);
+    }
+
+    const double t = (x - a) / a;
+    double t_minus_log1p = 0.0;
+    if (std::abs(t) < kLog1pmxSeriesLimit) {
+        // t - log(1 + t) = t^2/2 - t^3/3 + t^4/4 - ...
+        const double eps = std::numeric_limits<double>::epsilon();
+        double power = -t;
+        for (int k = 2; k < 64; ++k) {
+            power *= -t;
+            const double term = power / static_cast<double>(k);
+            t_minus_log1p += term;
+            if (std::abs(term) <= eps * std::abs(t_minus_log1p)) {
+                break;
+            }
+        }
+    } else {
+        // x / a が 0 に近くても log(x / a) は相対精度を保つ
+        t_minus_log1p = t - std::log(x / a);
+    }
+    return -a * t_minus_log1p + 0.5 * std::log(a) - log_sqrt_2_pi - stirling_correction(a);
+}
+
+/**
+ * @brief 下側・上側の正則化不完全ガンマ関数 {P(a, x), Q(a, x)}
+ *
+ * Numerical Recipes と同じく, x < a + 1 では級数, それ以外では連分数を使う.
+ * 選んだ展開が直接計算する側の確率は完全な相対精度を保ち, 他方はその補数になる.
+ * x = a のすぐ下では級数が O(sqrt(a)) 項を要するため, 反復回数の上限を sqrt(a) に比例して増やす.
+ * 連分数はどの形状でも数項で収束する.
+ *
+ * @param a 形状パラメータ(正であること)
+ * @param x 評価点(正であること)
+ * @return {P(a, x), Q(a, x)}. a か x が NaN または無限大なら両方 NaN
+ * @throws std::runtime_error 級数が収束しない場合(形状が約 1e12 を超え, x が a に近い場合)
+ */
+inline std::pair<double, double> gammainc_tails(double a, double x)
+{
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    if (!std::isfinite(a) || !std::isfinite(x)) {
+        return {nan, nan};
+    }
+
+    const double eps = std::numeric_limits<double>::epsilon();
+    const double budget = std::min(kGammaincBaseIterations + kGammaincIterationsPerSqrtShape * std::sqrt(a),
+                                   kGammaincMaxIterations);
+    const long long max_iter = static_cast<long long>(budget);
+    const double log_prefactor = gammainc_log_prefactor(a, x);
+
+    if (x < a + 1.0) {
+        // 級数: P(a, x) = x^a e^(-x) / Gamma(a) * sum_n x^n / (a (a + 1) ... (a + n))
+        double term = 1.0 / a;
+        double sum = term;
+        bool converged = false;
+        for (long long n = 1; n <= max_iter; ++n) {
+            term *= x / (a + static_cast<double>(n));
+            sum += term;
+            if (term < eps * sum) {
+                converged = true;
+                break;
+            }
+        }
+        if (!converged) {
+            throw std::runtime_error("statcpp::gammainc: series did not converge");
+        }
+        const double lower = sum * std::exp(log_prefactor);
+        return {lower, 1.0 - lower};
+    }
+
+    // Q(a, x) の連分数(修正 Lentz 法)
+    const double tiny = std::numeric_limits<double>::min();
+    double b = x + 1.0 - a;
+    double c = 1.0 / tiny;
+    double d = 1.0 / b;
+    double h = d;
+    bool converged = false;
+    for (long long i = 1; i <= max_iter; ++i) {
+        const double di = static_cast<double>(i);
+        const double an = -di * (di - a);
+        b += 2.0;
+        d = an * d + b;
+        if (std::abs(d) < tiny) d = tiny;
+        c = b + an / c;
+        if (std::abs(c) < tiny) c = tiny;
+        d = 1.0 / d;
+        const double del = d * c;
+        h *= del;
+        if (std::abs(del - 1.0) < kGammaincCfTol) {
+            converged = true;
+            break;
+        }
+    }
+    if (!converged) {
+        throw std::runtime_error("statcpp::gammainc: continued fraction did not converge");
+    }
+    const double upper = std::exp(log_prefactor) * h;
+    return {1.0 - upper, upper};
+}
+
+/**
+ * @brief ガンマ分布の裾の方程式 P(a, x) = q または Q(a, x) = q を解く
+ *
+ * q は2つの裾確率のうち小さい方なので, どれほど小さくても有効数字を保つ.
+ * t = log(x) に対して log(裾確率) の Newton 法を行う. この変数では裾はどちらの方向にも直線に近い.
+ * 評価のたびに t の区間を狭め, 区間外に出るステップは二分法に置き換える.
+ * 片端がまだ開いている間は区間を広げるので, 反復は発散しない.
+ *
+ * @param a 形状パラメータ(正の有限値)
+ * @param q 目標の裾確率((0, 0.5] の範囲)
+ * @param upper_tail true なら Q(a, x) = q を, false なら P(a, x) = q を解く
+ * @return x. 下側の根が正の最小の double を下回る場合は 0
+ * @throws std::runtime_error 反復が収束しない場合
+ */
+inline double gammaincinv_tail(double a, double q, bool upper_tail)
+{
+    constexpr double kTol = 4.0 * std::numeric_limits<double>::epsilon();
+    constexpr int kMaxIter = 300;
+    constexpr double kWilsonHilfertyMinShape = 1.0;
+
+    // +1: 裾確率は x とともに増える(下側). -1: 減る(上側)
+    const double sign = upper_tail ? -1.0 : 1.0;
+    const double log_q = std::log(q);
+    auto tail_at = [a, upper_tail](double x) {
+        if (x <= 0.0) {
+            return upper_tail ? 1.0 : 0.0;
+        }
+        if (!std::isfinite(x)) {
+            return upper_tail ? 0.0 : 1.0;
+        }
+        const std::pair<double, double> tails = gammainc_tails(a, x);
+        return upper_tail ? tails.second : tails.first;
+    };
+
+    // 根が正の最小の double を下回る: 0 を返す(アンダーフロー扱い)
+    if (!upper_tail && tail_at(std::numeric_limits<double>::denorm_min()) >= q) {
+        return 0.0;
+    }
+
+    // 初期値: a > 1 は Wilson-Hilferty 近似, それ以外は各裾の主要項
+    // (x -> 0 で P(a, x) ~ x^a / Gamma(a + 1), a <= 1 かつ x が大きいとき Q(a, x) ~ e^(-x))
+    double t = 0.0;
+    if (a > kWilsonHilfertyMinShape) {
+        const double z = upper_tail ? -norm_quantile(q) : norm_quantile(q);
+        const double v = 1.0 - 1.0 / (9.0 * a) + z * std::sqrt(1.0 / (9.0 * a));
+        t = v > 0.0 ? std::log(a) + 3.0 * std::log(v) : (log_q + lgamma(a + 1.0)) / a;
+    } else {
+        t = upper_tail ? std::log(-log_q) : (log_q + lgamma(a + 1.0)) / a;
+    }
+
+    double t_lo = -std::numeric_limits<double>::infinity();
+    double t_hi = std::numeric_limits<double>::infinity();
+    for (int iter = 0; iter < kMaxIter; ++iter) {
+        const double x = std::exp(t);
+        const double tail = tail_at(x);
+        const double log_tail = std::log(tail);
+        const double h = log_tail - log_q;
+        if (std::abs(h) <= kTol) {
+            return x;
+        }
+        if (sign * h < 0.0) {
+            t_lo = t;
+        } else {
+            t_hi = t;
+        }
+
+        // d log(裾確率) / dt = sign * x * pdf(x) / 裾確率. x * pdf(x) = x^a e^(-x) / Gamma(a)
+        const double slope = sign * std::exp(gammainc_log_prefactor(a, x) - log_tail);
+        double t_new = t - h / slope;
+        // 否定形の判定で NaN のステップも捕まえる
+        if (!(t_new > t_lo && t_new < t_hi)) {
+            if (std::isfinite(t_lo) && std::isfinite(t_hi)) {
+                t_new = 0.5 * (t_lo + t_hi);
+            } else if (std::isfinite(t_hi)) {
+                t_new = t_hi - 2.0 * (std::abs(t_hi) + 1.0);
+            } else {
+                t_new = t_lo + 2.0 * (std::abs(t_lo) + 1.0);
+            }
+        }
+        // t の変化は x の相対変化に等しい
+        const double scale = kTol * std::max(1.0, std::abs(t));
+        if (std::abs(t_new - t) <= scale || t_hi - t_lo <= scale) {
+            return std::exp(t_new);
+        }
+        t = t_new;
+    }
+    throw std::runtime_error("statcpp::gammainc_lower_inv: did not converge");
+}
+
+}  // namespace detail
+
 /**
  * @brief 下側正則化不完全ガンマ関数 (Lower regularized incomplete gamma function)
  *
@@ -659,9 +897,12 @@ inline double norm_quantile(double p)
  * @param x 積分上限 (upper limit of integration, must be non-negative)
  * @return P(a, x)
  * @throws std::domain_error パラメータが無効な場合 (if parameters are invalid)
+ * @throws std::runtime_error 級数が収束しない場合(形状が約 1e12 を超え, x が a に近い場合)
  *
  * @note x < a + 1 の場合は級数展開、x ≥ a + 1 の場合は連分数展開を使用
  * Uses series expansion for x < a + 1, continued fraction for x ≥ a + 1
+ * @note 反復回数の上限は sqrt(a) に比例し, 前因子は桁落ちなしで計算するため,
+ *       大きい形状(x = a での a = 1e6 など)でも精度を保つ
  */
 inline double gammainc_lower(double a, double x)
 {
@@ -673,49 +914,7 @@ inline double gammainc_lower(double a, double x)
     }
     if (x == 0.0) return 0.0;
 
-    const double eps = std::numeric_limits<double>::epsilon();
-    const int max_iter = 200;
-
-    // Use series expansion for x < a + 1
-    if (x < a + 1.0) {
-        double term = 1.0 / a;
-        double sum = term;
-        for (int n = 1; n <= max_iter; ++n) {
-            term *= x / (a + n);
-            sum += term;
-            if (std::abs(term) < eps * std::abs(sum)) {
-                break;
-            }
-        }
-        return sum * std::exp(-x + a * std::log(x) - lgamma(a));
-    }
-
-    // Use continued fraction for x >= a + 1 (Lentz's algorithm)
-    const double tiny = std::numeric_limits<double>::min();
-
-    double b = x + 1.0 - a;
-    double c = 1.0 / tiny;
-    double d = 1.0 / b;
-    double h = d;
-
-    for (int i = 1; i <= max_iter; ++i) {
-        double an = -i * (i - a);
-        b += 2.0;
-        d = an * d + b;
-        if (std::abs(d) < tiny) d = tiny;
-        c = b + an / c;
-        if (std::abs(c) < tiny) c = tiny;
-        d = 1.0 / d;
-        double del = d * c;
-        h *= del;
-        if (std::abs(del - 1.0) < eps) {
-            break;
-        }
-    }
-
-    // Q(a,x) = 1 - P(a,x), where we computed Q via continued fraction
-    double q = std::exp(-x + a * std::log(x) - lgamma(a)) * h;
-    return 1.0 - q;
+    return detail::gammainc_tails(a, x).first;
 }
 
 /**
@@ -728,6 +927,7 @@ inline double gammainc_lower(double a, double x)
  * @param x 積分下限 (lower limit of integration, must be non-negative)
  * @return Q(a, x)
  * @throws std::domain_error パラメータが無効な場合 (if parameters are invalid)
+ * @throws std::runtime_error 級数が収束しない場合(形状が約 1e12 を超え, x が a に近い場合)
  */
 inline double gammainc_upper(double a, double x)
 {
@@ -742,15 +942,20 @@ inline double gammainc_upper(double a, double x)
  *
  * @param a 形状パラメータ (shape parameter, must be positive)
  * @param p 確率値 (probability value, must be in [0, 1])
- * @return x such that P(a, x) = p
+ * @return P(a, x) = p を満たす x. 引数が NaN なら NaN
  * @throws std::domain_error パラメータが無効な場合 (if parameters are invalid)
+ * @throws std::runtime_error 反復が収束しない場合
  *
- * @note Newton-Raphson 法を使用 (Uses Newton-Raphson iteration)
- * @note a > 1 の場合は Wilson-Hilferty 近似で初期値を設定
- * Uses Wilson-Hilferty approximation for initial guess when a > 1
+ * @note P(a, x) = p と Q(a, x) = 1 - p のうち確率が小さい方を, log(x) に対する
+ *       裾確率の対数の区間付き Newton 法で解く. 結果は両側の裾で要求した確率に
+ *       完全な相対精度で一致する. 正の最小の double を下回る分位点は 0 を返す.
  */
 inline double gammainc_lower_inv(double a, double p)
 {
+    // NaN の引数には NaN を返す(R の qgamma() と同じ. docs/NAN_POLICY.md)
+    if (std::isnan(a) || std::isnan(p)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (a <= 0.0) {
         throw std::domain_error("statcpp::gammainc_lower_inv: a must be positive");
     }
@@ -760,89 +965,12 @@ inline double gammainc_lower_inv(double a, double p)
     if (p == 0.0) return 0.0;
     if (p == 1.0) return std::numeric_limits<double>::infinity();
 
-    const double eps = 1e-10;
-    const int max_iter = 100;
-
-    // Initial guess
-    double x;
-    if (a > 1.0) {
-        // Use Wilson-Hilferty approximation
-        double t = norm_quantile(p);
-        double v = t * std::sqrt(1.0 / (9.0 * a)) + 1.0 - 1.0 / (9.0 * a);
-        x = a * v * v * v;
-        if (x <= 0.0) x = 0.5;
-    } else {
-        x = std::pow(p * tgamma(a + 1.0), 1.0 / a);
+    constexpr double kHalf = 0.5;
+    // 2つの裾確率のうち小さい方を使う. p > 0.5 では 1 - p は厳密
+    if (p > kHalf) {
+        return detail::gammaincinv_tail(a, 1.0 - p, true);
     }
-
-    // 二分法の探索範囲を初期化
-    double lo = 0.0;
-    double hi = a + 50.0 * std::sqrt(a);
-    if (hi < 10.0) hi = 10.0;
-
-    // hi が実際に上界であることを保証する
-    while (gammainc_lower(a, hi) < p) {
-        hi *= 2.0;
-    }
-
-    bool converged = false;
-
-    // Newton-Raphson (二分法の範囲追跡付き)
-    for (int i = 0; i < max_iter; ++i) {
-        double f = gammainc_lower(a, x) - p;
-        if (std::abs(f) < eps) {
-            converged = true;
-            break;
-        }
-
-        // 二分法の範囲を更新
-        if (f < 0.0) {
-            lo = x;
-        } else {
-            hi = x;
-        }
-
-        // Derivative: d/dx P(a,x) = x^(a-1) * e^(-x) / Gamma(a)
-        double df = std::exp((a - 1.0) * std::log(x) - x - lgamma(a));
-        if (df == 0.0) {
-            // 導関数がゼロ: 二分法フォールバックへ
-            break;
-        }
-
-        double x_new = x - f / df;
-
-        // Newton ステップが範囲外なら二分法を使う
-        if (x_new <= lo || x_new >= hi) {
-            x_new = (lo + hi) / 2.0;
-        }
-
-        if (std::abs(x_new - x) < eps * x) {
-            converged = true;
-            x = x_new;
-            break;
-        }
-
-        x = x_new;
-    }
-
-    // Newton-Raphson が収束しなかった場合の二分法フォールバック
-    if (!converged) {
-        for (int bisect_iter = 0; bisect_iter < 100; ++bisect_iter) {
-            double mid = (lo + hi) / 2.0;
-            double f_mid = gammainc_lower(a, mid) - p;
-            if (std::abs(f_mid) < 1e-12 || (hi - lo) < 1e-12 * mid) {
-                return mid;
-            }
-            if (f_mid < 0) {
-                lo = mid;
-            } else {
-                hi = mid;
-            }
-        }
-        return (lo + hi) / 2.0;
-    }
-
-    return x;
+    return detail::gammaincinv_tail(a, p, false);
 }
 
 } // namespace statcpp

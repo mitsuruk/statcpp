@@ -109,6 +109,30 @@ TEST(RContinuousDistributions, FQuantileTails) {
     EXPECT_R_PVALUE_RANGE(actual, Case, kY);
 }
 
+/// @brief Gamma and chi-square CDFs for shapes 1e2 to 1e10, against pgamma() (v0.6.0, R16).
+TEST(RContinuousDistributions, GammaCdfLargeShape) {
+    using Case = ref::GammaCdfLargeShape;
+    std::vector<double> gamma;
+    std::vector<double> chisq;
+    for (std::size_t i = 0; i < std::size(Case::kX); ++i) {
+        gamma.push_back(statcpp::gamma_cdf(Case::kX[i], Case::kShape[i]));
+        // chisq_cdf(2x, 2a) = P(a, x) exactly: both arguments are scaled by powers of two
+        chisq.push_back(statcpp::chisq_cdf(2.0 * Case::kX[i], 2.0 * Case::kShape[i]));
+    }
+    EXPECT_R_PVALUE_RANGE(gamma, Case, kY);
+    EXPECT_R_PVALUE_RANGE(chisq, Case, kY);
+}
+
+/// @brief Gamma quantiles for probabilities down to 1e-300 and shapes up to 1e8, against qgamma() (v0.6.0, R16).
+TEST(RContinuousDistributions, GammaQuantileTails) {
+    using Case = ref::GammaQuantileTails;
+    std::vector<double> actual;
+    for (std::size_t i = 0; i < std::size(Case::kP); ++i) {
+        actual.push_back(statcpp::gamma_quantile(Case::kP[i], Case::kShape[i]));
+    }
+    EXPECT_R_PVALUE_RANGE(actual, Case, kY);
+}
+
 R_SWEEP_TEST(RContinuousDistributions, ExponentialPdf, kX, EXPECT_R_RANGE,
              statcpp::exponential_pdf(v, Case::kLambda))
 R_SWEEP_TEST(RContinuousDistributions, ExponentialCdf, kX, EXPECT_R_RANGE,

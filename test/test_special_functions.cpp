@@ -311,6 +311,87 @@ TEST(GammaincLowerInvTest, InverseProperty) {
     EXPECT_NEAR(statcpp::gammainc_lower(a, x), p, 1e-8);
 }
 
+/**
+ * @brief Tests P(a, a) for large shapes against its asymptotic expansion (v0.6.0, R16)
+ * @test P(a, a) = 1/2 + 1/(3 sqrt(2 pi a)) + O(a^(-3/2)). Before v0.6.0 the series stopped
+ *       after 200 terms and returned 0.479 for a = 1e4 and 0.080 for a = 1e6.
+ */
+TEST(GammaincV060Test, LargeShapeAtCentre) {
+    const double shapes[] = {1e4, 1e6, 1e8};
+    for (double a : shapes) {
+        const double expected = 0.5 + 1.0 / (3.0 * std::sqrt(2.0 * statcpp::pi * a));
+        // The omitted term is about 0.1 * a^(-3/2)
+        EXPECT_NEAR(statcpp::gammainc_lower(a, a), expected, 1.0 / (a * std::sqrt(a))) << "a=" << a;
+    }
+}
+
+/**
+ * @brief Tests that an expansion that cannot converge throws (v0.6.0, R16)
+ * @test For a = 1e13 the series needs more than 2e7 terms near the centre, above the cap of
+ *       1e7. Before v0.6.0 the partial sum was returned as if it were the probability.
+ */
+TEST(GammaincV060Test, NonConvergenceThrows) {
+    EXPECT_THROW(statcpp::gammainc_lower(1e13, 1e13), std::runtime_error);
+    // One standard deviation below the centre, still on the series side
+    EXPECT_THROW(statcpp::gammainc_lower(1e13, 1e13 - std::sqrt(1e13)), std::runtime_error);
+}
+
+/**
+ * @brief Tests the inverse against the closed form for a = 1 (v0.6.0, R16)
+ * @test P(1, x) = 1 - e^(-x), so x = -log(1 - p). Before v0.6.0 the inversion stopped on an
+ *       absolute tolerance of 1e-10 and returned anything below about 1e-10 for p = 1e-12.
+ */
+TEST(GammaincLowerInvV060Test, ExponentialClosedForm) {
+    const double probs[] = {1e-300, 1e-12, 0.5, 1.0 - 1e-12};
+    for (double p : probs) {
+        const double expected = -std::log1p(-p);
+        EXPECT_NEAR(statcpp::gammainc_lower_inv(1.0, p) / expected, 1.0, 1e-13) << "p=" << p;
+    }
+}
+
+/**
+ * @brief Tests the inverse to full relative precision in both tails (v0.6.0, R16)
+ * @test Round trip of the tail that carries the probability, for small and large shapes.
+ */
+TEST(GammaincLowerInvV060Test, RelativeRoundTrip) {
+    const double shapes[] = {0.5, 2.0, 30.0, 100.0};
+    // 1e-150: for a = 0.5 the quantile of 1e-300 is about 1e-600, below the double range
+    const double lower_probs[] = {1e-150, 1e-12, 1e-3, 0.3};
+    const double upper_probs[] = {1e-3, 1e-12};
+    for (double a : shapes) {
+        for (double p : lower_probs) {
+            const double x = statcpp::gammainc_lower_inv(a, p);
+            ASSERT_GT(x, 0.0) << "a=" << a << " p=" << p;
+            EXPECT_NEAR(statcpp::gammainc_lower(a, x) / p, 1.0, 1e-11) << "a=" << a << " p=" << p;
+        }
+        for (double q : upper_probs) {
+            // 1 - (1 - q) is not q in double; the exact upper tail of p is 1 - p
+            const double p = 1.0 - q;
+            const double x = statcpp::gammainc_lower_inv(a, p);
+            EXPECT_NEAR(statcpp::detail::gammainc_tails(a, x).second / (1.0 - p), 1.0, 1e-11)
+                << "a=" << a << " q=" << q;
+        }
+    }
+}
+
+/**
+ * @brief Tests that a quantile below the smallest positive double is returned as 0 (v0.6.0, R16)
+ * @test With a = 0.001 the quantile of 1e-10 is about (1e-10)^1000, which underflows.
+ */
+TEST(GammaincLowerInvV060Test, UnderflowReturnsZero) {
+    EXPECT_EQ(statcpp::gammainc_lower_inv(0.001, 1e-10), 0.0);
+}
+
+/**
+ * @brief Tests that a NaN argument gives NaN (v0.6.0, R16)
+ * @test R's qgamma() returns NaN; the bracketed iteration must not be entered.
+ */
+TEST(GammaincLowerInvV060Test, NaNArgument) {
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    EXPECT_TRUE(std::isnan(statcpp::gammainc_lower_inv(nan, 0.5)));
+    EXPECT_TRUE(std::isnan(statcpp::gammainc_lower_inv(2.0, nan)));
+}
+
 // ============================================================================
 // erf 高精度テスト (NIST 参照値)
 // ============================================================================

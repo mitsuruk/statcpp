@@ -396,6 +396,7 @@ inline double gamma_pdf(double x, double shape, double rate = 1.0)
  * @param rate Rate parameter beta (default: 1.0)
  * @return Cumulative probability
  * @throws std::invalid_argument If shape <= 0 or rate <= 0
+ * @throws std::runtime_error If the incomplete gamma series does not converge (shapes above about 1e12)
  */
 inline double gamma_cdf(double x, double shape, double rate = 1.0)
 {
@@ -418,6 +419,7 @@ inline double gamma_cdf(double x, double shape, double rate = 1.0)
  * @param rate Rate parameter beta (default: 1.0)
  * @return Quantile
  * @throws std::invalid_argument If shape <= 0, rate <= 0, or p is outside [0, 1]
+ * @throws std::runtime_error If the inversion does not converge
  */
 inline double gamma_quantile(double p, double shape, double rate = 1.0)
 {
@@ -709,6 +711,7 @@ inline double chisq_pdf(double x, double df)
  * @param df Degrees of freedom
  * @return Cumulative probability
  * @throws std::invalid_argument If df <= 0
+ * @throws std::runtime_error If the incomplete gamma series does not converge (shapes above about 1e12)
  */
 inline double chisq_cdf(double x, double df)
 {
@@ -725,6 +728,7 @@ inline double chisq_cdf(double x, double df)
  * @param df Degrees of freedom
  * @return Quantile
  * @throws std::invalid_argument If df <= 0 or p is outside [0, 1]
+ * @throws std::runtime_error If the inversion does not converge
  */
 inline double chisq_quantile(double p, double df)
 {

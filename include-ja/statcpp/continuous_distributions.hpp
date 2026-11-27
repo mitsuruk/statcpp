@@ -394,6 +394,7 @@ inline double gamma_pdf(double x, double shape, double rate = 1.0)
  * @param rate 率パラメータ β（デフォルト: 1.0）
  * @return 累積確率
  * @throws std::invalid_argument shape <= 0 または rate <= 0 の場合
+ * @throws std::runtime_error 不完全ガンマ関数の級数が収束しない場合(形状が約 1e12 を超える場合)
  */
 inline double gamma_cdf(double x, double shape, double rate = 1.0)
 {
@@ -416,6 +417,7 @@ inline double gamma_cdf(double x, double shape, double rate = 1.0)
  * @param rate 率パラメータ β（デフォルト: 1.0）
  * @return 分位点
  * @throws std::invalid_argument shape <= 0, rate <= 0, または p が [0, 1] の範囲外の場合
+ * @throws std::runtime_error 逆関数の反復が収束しない場合
  */
 inline double gamma_quantile(double p, double shape, double rate = 1.0)
 {
@@ -704,6 +706,7 @@ inline double chisq_pdf(double x, double df)
  * @param df 自由度
  * @return 累積確率
  * @throws std::invalid_argument df <= 0 の場合
+ * @throws std::runtime_error 不完全ガンマ関数の級数が収束しない場合(形状が約 1e12 を超える場合)
  */
 inline double chisq_cdf(double x, double df)
 {
@@ -720,6 +723,7 @@ inline double chisq_cdf(double x, double df)
  * @param df 自由度
  * @return 分位点
  * @throws std::invalid_argument df <= 0 または p が [0, 1] の範囲外の場合
+ * @throws std::runtime_error 逆関数の反復が収束しない場合
  */
 inline double chisq_quantile(double p, double df)
 {

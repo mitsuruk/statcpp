@@ -635,6 +635,248 @@ inline double norm_quantile(double p)
 // Lower Incomplete Gamma Function (for chi-square, gamma distributions)
 // ============================================================================
 
+namespace detail {
+
+/// Shape from which the log prefactor uses the Stirling series (truncation error below 1e-17)
+inline constexpr double kGammaincStirlingMinShape = 20.0;
+/// |t| below which t - log(1 + t) is summed as a power series
+inline constexpr double kLog1pmxSeriesLimit = 0.1;
+/// Iterations allowed for every shape
+inline constexpr double kGammaincBaseIterations = 200.0;
+/// Extra iterations per sqrt(a): just below x = a the series needs about 9 sqrt(a) terms
+inline constexpr double kGammaincIterationsPerSqrtShape = 20.0;
+/// Hard cap on the iterations; the series can reach it for shapes above about 1e12
+inline constexpr double kGammaincMaxIterations = 1e7;
+/// Convergence tolerance of the continued fraction (a few ulps, so rounding cannot stall it)
+inline constexpr double kGammaincCfTol = 4.0 * std::numeric_limits<double>::epsilon();
+
+/**
+ * @brief Stirling correction lgamma(a) - ((a - 0.5) log(a) - a + log(sqrt(2 pi)))
+ *
+ * Five terms of the asymptotic series. For a >= kGammaincStirlingMinShape the
+ * first omitted term is below 1e-17.
+ *
+ * @param a Argument (a >= kGammaincStirlingMinShape)
+ * @return The correction term
+ */
+inline double stirling_correction(double a)
+{
+    const double r = 1.0 / a;
+    const double r2 = r * r;
+    return r * (1.0 / 12.0 - r2 * (1.0 / 360.0 - r2 * (1.0 / 1260.0 - r2 * (1.0 / 1680.0 - r2 / 1188.0))));
+}
+
+/**
+ * @brief log(x^a e^(-x) / Gamma(a)), the prefactor of both incomplete gamma expansions
+ *
+ * Written directly, the three terms are each about a log(a) and cancel to
+ * about log(a) / 2, which leaves an absolute error of about a * eps (1e-10 at
+ * a = 1e6). From kGammaincStirlingMinShape on, the form
+ * -a (t - log(1 + t)) + log(a) / 2 - log(sqrt(2 pi)) - stirling_correction(a)
+ * with t = (x - a) / a has no such cancellation; t - log(1 + t) is summed as a
+ * series for small |t|.
+ *
+ * @param a Shape parameter (positive, finite)
+ * @param x Evaluation point (positive, finite)
+ * @return The log prefactor (may be -infinity)
+ */
+inline double gammainc_log_prefactor(double a, double x)
+{
+    if (a < kGammaincStirlingMinShape) {
+        return a * std::log(x) - x - lgamma(a);
+    }
+
+    const double t = (x - a) / a;
+    double t_minus_log1p = 0.0;
+    if (std::abs(t) < kLog1pmxSeriesLimit) {
+        // t - log(1 + t) = t^2/2 - t^3/3 + t^4/4 - ...
+        const double eps = std::numeric_limits<double>::epsilon();
+        double power = -t;
+        for (int k = 2; k < 64; ++k) {
+            power *= -t;
+            const double term = power / static_cast<double>(k);
+            t_minus_log1p += term;
+            if (std::abs(term) <= eps * std::abs(t_minus_log1p)) {
+                break;
+            }
+        }
+    } else {
+        // log(x / a) keeps its relative accuracy when x / a is close to 0
+        t_minus_log1p = t - std::log(x / a);
+    }
+    return -a * t_minus_log1p + 0.5 * std::log(a) - log_sqrt_2_pi - stirling_correction(a);
+}
+
+/**
+ * @brief Both regularized incomplete gamma functions {P(a, x), Q(a, x)}
+ *
+ * The series is used for x < a + 1 and the continued fraction otherwise, as in
+ * Numerical Recipes. The tail that the chosen expansion computes keeps full
+ * relative accuracy; the other one is its complement. Just below x = a the
+ * series needs O(sqrt(a)) terms, so the iteration budget grows with sqrt(a);
+ * the continued fraction converges in a few terms for every shape.
+ *
+ * @param a Shape parameter (must be positive)
+ * @param x Evaluation point (must be positive)
+ * @return {P(a, x), Q(a, x)}; both NaN if a or x is NaN or infinite
+ * @throws std::runtime_error If the series does not converge (shapes above about 1e12, x near a)
+ */
+inline std::pair<double, double> gammainc_tails(double a, double x)
+{
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    if (!std::isfinite(a) || !std::isfinite(x)) {
+        return {nan, nan};
+    }
+
+    const double eps = std::numeric_limits<double>::epsilon();
+    const double budget = std::min(kGammaincBaseIterations + kGammaincIterationsPerSqrtShape * std::sqrt(a),
+                                   kGammaincMaxIterations);
+    const long long max_iter = static_cast<long long>(budget);
+    const double log_prefactor = gammainc_log_prefactor(a, x);
+
+    if (x < a + 1.0) {
+        // Series: P(a, x) = x^a e^(-x) / Gamma(a) * sum_n x^n / (a (a + 1) ... (a + n))
+        double term = 1.0 / a;
+        double sum = term;
+        bool converged = false;
+        for (long long n = 1; n <= max_iter; ++n) {
+            term *= x / (a + static_cast<double>(n));
+            sum += term;
+            if (term < eps * sum) {
+                converged = true;
+                break;
+            }
+        }
+        if (!converged) {
+            throw std::runtime_error("statcpp::gammainc: series did not converge");
+        }
+        const double lower = sum * std::exp(log_prefactor);
+        return {lower, 1.0 - lower};
+    }
+
+    // Continued fraction for Q(a, x) (modified Lentz's algorithm)
+    const double tiny = std::numeric_limits<double>::min();
+    double b = x + 1.0 - a;
+    double c = 1.0 / tiny;
+    double d = 1.0 / b;
+    double h = d;
+    bool converged = false;
+    for (long long i = 1; i <= max_iter; ++i) {
+        const double di = static_cast<double>(i);
+        const double an = -di * (di - a);
+        b += 2.0;
+        d = an * d + b;
+        if (std::abs(d) < tiny) d = tiny;
+        c = b + an / c;
+        if (std::abs(c) < tiny) c = tiny;
+        d = 1.0 / d;
+        const double del = d * c;
+        h *= del;
+        if (std::abs(del - 1.0) < kGammaincCfTol) {
+            converged = true;
+            break;
+        }
+    }
+    if (!converged) {
+        throw std::runtime_error("statcpp::gammainc: continued fraction did not converge");
+    }
+    const double upper = std::exp(log_prefactor) * h;
+    return {1.0 - upper, upper};
+}
+
+/**
+ * @brief Solves a tail equation of the gamma distribution: P(a, x) = q or Q(a, x) = q
+ *
+ * q is the smaller of the two tail probabilities, so it carries the
+ * significant digits however small it is. Newton's method runs on log(tail)
+ * against t = log(x), on which the tails are close to linear in both
+ * directions. Every evaluation narrows a bracket in t; a step that leaves the
+ * bracket is replaced by bisection, or by an expansion while one end is still
+ * open, so the iteration cannot diverge.
+ *
+ * @param a Shape parameter (positive, finite)
+ * @param q Target tail probability in (0, 0.5]
+ * @param upper_tail true to solve Q(a, x) = q, false to solve P(a, x) = q
+ * @return x; 0 when the root of the lower tail is below the smallest positive double
+ * @throws std::runtime_error If the iteration does not converge
+ */
+inline double gammaincinv_tail(double a, double q, bool upper_tail)
+{
+    constexpr double kTol = 4.0 * std::numeric_limits<double>::epsilon();
+    constexpr int kMaxIter = 300;
+    constexpr double kWilsonHilfertyMinShape = 1.0;
+
+    // +1: the tail increases with x (lower tail); -1: it decreases (upper tail)
+    const double sign = upper_tail ? -1.0 : 1.0;
+    const double log_q = std::log(q);
+    auto tail_at = [a, upper_tail](double x) {
+        if (x <= 0.0) {
+            return upper_tail ? 1.0 : 0.0;
+        }
+        if (!std::isfinite(x)) {
+            return upper_tail ? 0.0 : 1.0;
+        }
+        const std::pair<double, double> tails = gammainc_tails(a, x);
+        return upper_tail ? tails.second : tails.first;
+    };
+
+    // The root lies below the smallest positive double: report 0 (as an underflow)
+    if (!upper_tail && tail_at(std::numeric_limits<double>::denorm_min()) >= q) {
+        return 0.0;
+    }
+
+    // Initial value: Wilson-Hilferty for a > 1, otherwise the leading term of each tail
+    // (P(a, x) ~ x^a / Gamma(a + 1) as x -> 0, Q(a, x) ~ e^(-x) for large x and a <= 1)
+    double t = 0.0;
+    if (a > kWilsonHilfertyMinShape) {
+        const double z = upper_tail ? -norm_quantile(q) : norm_quantile(q);
+        const double v = 1.0 - 1.0 / (9.0 * a) + z * std::sqrt(1.0 / (9.0 * a));
+        t = v > 0.0 ? std::log(a) + 3.0 * std::log(v) : (log_q + lgamma(a + 1.0)) / a;
+    } else {
+        t = upper_tail ? std::log(-log_q) : (log_q + lgamma(a + 1.0)) / a;
+    }
+
+    double t_lo = -std::numeric_limits<double>::infinity();
+    double t_hi = std::numeric_limits<double>::infinity();
+    for (int iter = 0; iter < kMaxIter; ++iter) {
+        const double x = std::exp(t);
+        const double tail = tail_at(x);
+        const double log_tail = std::log(tail);
+        const double h = log_tail - log_q;
+        if (std::abs(h) <= kTol) {
+            return x;
+        }
+        if (sign * h < 0.0) {
+            t_lo = t;
+        } else {
+            t_hi = t;
+        }
+
+        // d log(tail) / dt = sign * x * pdf(x) / tail, and x * pdf(x) = x^a e^(-x) / Gamma(a)
+        const double slope = sign * std::exp(gammainc_log_prefactor(a, x) - log_tail);
+        double t_new = t - h / slope;
+        // The negated test also catches a NaN step
+        if (!(t_new > t_lo && t_new < t_hi)) {
+            if (std::isfinite(t_lo) && std::isfinite(t_hi)) {
+                t_new = 0.5 * (t_lo + t_hi);
+            } else if (std::isfinite(t_hi)) {
+                t_new = t_hi - 2.0 * (std::abs(t_hi) + 1.0);
+            } else {
+                t_new = t_lo + 2.0 * (std::abs(t_lo) + 1.0);
+            }
+        }
+        // A change in t is a relative change in x
+        const double scale = kTol * std::max(1.0, std::abs(t));
+        if (std::abs(t_new - t) <= scale || t_hi - t_lo <= scale) {
+            return std::exp(t_new);
+        }
+        t = t_new;
+    }
+    throw std::runtime_error("statcpp::gammainc_lower_inv: did not converge");
+}
+
+}  // namespace detail
+
 /**
  * @brief Lower regularized incomplete gamma function
  *
@@ -644,8 +886,11 @@ inline double norm_quantile(double p)
  * @param x Upper limit of integration (must be non-negative)
  * @return P(a, x)
  * @throws std::domain_error If parameters are invalid
+ * @throws std::runtime_error If the series does not converge (shapes above about 1e12, x near a)
  *
  * @note Uses series expansion for x < a + 1, continued fraction for x >= a + 1
+ * @note The iteration budget grows with sqrt(a), and the prefactor is computed without
+ *       cancellation, so large shapes (such as a = 1e6 at x = a) are accurate
  */
 inline double gammainc_lower(double a, double x)
 {
@@ -657,49 +902,7 @@ inline double gammainc_lower(double a, double x)
     }
     if (x == 0.0) return 0.0;
 
-    const double eps = std::numeric_limits<double>::epsilon();
-    const int max_iter = 200;
-
-    // Use series expansion for x < a + 1
-    if (x < a + 1.0) {
-        double term = 1.0 / a;
-        double sum = term;
-        for (int n = 1; n <= max_iter; ++n) {
-            term *= x / (a + n);
-            sum += term;
-            if (std::abs(term) < eps * std::abs(sum)) {
-                break;
-            }
-        }
-        return sum * std::exp(-x + a * std::log(x) - lgamma(a));
-    }
-
-    // Use continued fraction for x >= a + 1 (Lentz's algorithm)
-    const double tiny = std::numeric_limits<double>::min();
-
-    double b = x + 1.0 - a;
-    double c = 1.0 / tiny;
-    double d = 1.0 / b;
-    double h = d;
-
-    for (int i = 1; i <= max_iter; ++i) {
-        double an = -i * (i - a);
-        b += 2.0;
-        d = an * d + b;
-        if (std::abs(d) < tiny) d = tiny;
-        c = b + an / c;
-        if (std::abs(c) < tiny) c = tiny;
-        d = 1.0 / d;
-        double del = d * c;
-        h *= del;
-        if (std::abs(del - 1.0) < eps) {
-            break;
-        }
-    }
-
-    // Q(a,x) = 1 - P(a,x), where we computed Q via continued fraction
-    double q = std::exp(-x + a * std::log(x) - lgamma(a)) * h;
-    return 1.0 - q;
+    return detail::gammainc_tails(a, x).first;
 }
 
 /**
@@ -711,6 +914,7 @@ inline double gammainc_lower(double a, double x)
  * @param x Lower limit of integration (must be non-negative)
  * @return Q(a, x)
  * @throws std::domain_error If parameters are invalid
+ * @throws std::runtime_error If the series does not converge (shapes above about 1e12, x near a)
  */
 inline double gammainc_upper(double a, double x)
 {
@@ -724,14 +928,22 @@ inline double gammainc_upper(double a, double x)
  *
  * @param a Shape parameter (must be positive)
  * @param p Probability value (must be in [0, 1])
- * @return x such that P(a, x) = p
+ * @return x such that P(a, x) = p; NaN if an argument is NaN
  * @throws std::domain_error If parameters are invalid
+ * @throws std::runtime_error If the iteration does not converge
  *
- * @note Uses Newton-Raphson iteration
- * @note Uses Wilson-Hilferty approximation for initial guess when a > 1
+ * @note Solves P(a, x) = p or Q(a, x) = 1 - p, whichever probability is
+ *       smaller, with bracketed Newton iteration on the logarithm of the tail
+ *       against log(x). The result matches the requested probability to full
+ *       relative precision in both tails. A quantile below the smallest
+ *       positive double is returned as 0.
  */
 inline double gammainc_lower_inv(double a, double p)
 {
+    // A NaN argument gives NaN, as R's qgamma() does (docs/NAN_POLICY.md)
+    if (std::isnan(a) || std::isnan(p)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (a <= 0.0) {
         throw std::domain_error("statcpp::gammainc_lower_inv: a must be positive");
     }
@@ -741,89 +953,12 @@ inline double gammainc_lower_inv(double a, double p)
     if (p == 0.0) return 0.0;
     if (p == 1.0) return std::numeric_limits<double>::infinity();
 
-    const double eps = 1e-10;
-    const int max_iter = 100;
-
-    // Initial guess
-    double x;
-    if (a > 1.0) {
-        // Use Wilson-Hilferty approximation
-        double t = norm_quantile(p);
-        double v = t * std::sqrt(1.0 / (9.0 * a)) + 1.0 - 1.0 / (9.0 * a);
-        x = a * v * v * v;
-        if (x <= 0.0) x = 0.5;
-    } else {
-        x = std::pow(p * tgamma(a + 1.0), 1.0 / a);
+    constexpr double kHalf = 0.5;
+    // Work with the smaller of the two tail probabilities; 1 - p is exact for p > 0.5
+    if (p > kHalf) {
+        return detail::gammaincinv_tail(a, 1.0 - p, true);
     }
-
-    // 二分法の探索範囲を初期化
-    double lo = 0.0;
-    double hi = a + 50.0 * std::sqrt(a);
-    if (hi < 10.0) hi = 10.0;
-
-    // hi が実際に上界であることを保証する
-    while (gammainc_lower(a, hi) < p) {
-        hi *= 2.0;
-    }
-
-    bool converged = false;
-
-    // Newton-Raphson (二分法の範囲追跡付き)
-    for (int i = 0; i < max_iter; ++i) {
-        double f = gammainc_lower(a, x) - p;
-        if (std::abs(f) < eps) {
-            converged = true;
-            break;
-        }
-
-        // 二分法の範囲を更新
-        if (f < 0.0) {
-            lo = x;
-        } else {
-            hi = x;
-        }
-
-        // Derivative: d/dx P(a,x) = x^(a-1) * e^(-x) / Gamma(a)
-        double df = std::exp((a - 1.0) * std::log(x) - x - lgamma(a));
-        if (df == 0.0) {
-            // 導関数がゼロ: 二分法フォールバックへ
-            break;
-        }
-
-        double x_new = x - f / df;
-
-        // Newton ステップが範囲外なら二分法を使う
-        if (x_new <= lo || x_new >= hi) {
-            x_new = (lo + hi) / 2.0;
-        }
-
-        if (std::abs(x_new - x) < eps * x) {
-            converged = true;
-            x = x_new;
-            break;
-        }
-
-        x = x_new;
-    }
-
-    // Newton-Raphson が収束しなかった場合の二分法フォールバック
-    if (!converged) {
-        for (int bisect_iter = 0; bisect_iter < 100; ++bisect_iter) {
-            double mid = (lo + hi) / 2.0;
-            double f_mid = gammainc_lower(a, mid) - p;
-            if (std::abs(f_mid) < 1e-12 || (hi - lo) < 1e-12 * mid) {
-                return mid;
-            }
-            if (f_mid < 0) {
-                lo = mid;
-            } else {
-                hi = mid;
-            }
-        }
-        return (lo + hi) / 2.0;
-    }
-
-    return x;
+    return detail::gammaincinv_tail(a, p, false);
 }
 
 } // namespace statcpp

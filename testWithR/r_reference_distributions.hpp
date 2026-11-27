@@ -939,4 +939,35 @@ struct FQuantileTails {
     static constexpr double kY[] = {0x1.96226071318b2p+127, 0x1.5814ef11f7756p+43, 0x1.3b3f483514605p+36, 0x1.53f5c599f1827p+19, 0x1.aa4e72fe18p-15};
 };
 
+/**
+ * @brief R: pgamma(x, shape) for shapes 1e2 to 1e10 near the centre
+ *
+ * Just below x = shape the series needs about 9 sqrt(shape) terms; the summation of up to 1e6
+ * terms limits the agreement. Measured worst case is 3.1e-12 relative (shape 1e10 at the
+ * centre).
+ */
+struct GammaCdfLargeShape {
+    static constexpr double kRtol = 1e-12;
+    static constexpr double kAtol = 0.0;
+    static constexpr double kPRtol = 1e-10;
+    static constexpr double kX[] = {0x1.4p+5, 0x1.18p+6, 0x1.68p+6, 0x1.9p+6, 0x1.b8p+6, 0x1.04p+7, 0x1.25cp+13, 0x1.2f2p+13, 0x1.356p+13, 0x1.388p+13, 0x1.3bap+13, 0x1.41ep+13, 0x1.e55ap+19, 0x1.e6d1p+19, 0x1.e7cbp+19, 0x1.e848p+19, 0x1.e8c5p+19, 0x1.e9bfp+19, 0x1.7d3da8p+26, 0x1.7d5af4p+26, 0x1.7d6e7cp+26, 0x1.7d784p+26, 0x1.7d8204p+26, 0x1.7d958cp+26, 0x1.2a015e2p+33, 0x1.2a03a81p+33, 0x1.2a052ebp+33, 0x1.2a05f2p+33, 0x1.2a06b55p+33, 0x1.2a083bfp+33};
+    static constexpr double kShape[] = {0x1.9p+6, 0x1.9p+6, 0x1.9p+6, 0x1.9p+6, 0x1.9p+6, 0x1.9p+6, 0x1.388p+13, 0x1.388p+13, 0x1.388p+13, 0x1.388p+13, 0x1.388p+13, 0x1.388p+13, 0x1.e848p+19, 0x1.e848p+19, 0x1.e848p+19, 0x1.e848p+19, 0x1.e848p+19, 0x1.e848p+19, 0x1.7d784p+26, 0x1.7d784p+26, 0x1.7d784p+26, 0x1.7d784p+26, 0x1.7d784p+26, 0x1.7d784p+26, 0x1.2a05f2p+33, 0x1.2a05f2p+33, 0x1.2a05f2p+33, 0x1.2a05f2p+33, 0x1.2a05f2p+33, 0x1.2a05f2p+33};
+    static constexpr double kY[] = {0x1.5badd9b743f29p-50, 0x1.c34743874de92p-12, 0x1.44095db0c59b3p-3, 0x1.06cf199f5ebe4p-1, 0x1.aef61920e006dp-1, 0x1.fe977f9c06073p-1, 0x1.ff1c55e8a2aabp-32, 0x1.43881f175c842p-10, 0x1.44eaea8f8acb5p-3, 0x1.00ae4cf6a8fdp-1, 0x1.aec5436f66f6ep-1, 0x1.ff3f426105ad6p-1, 0x1.f89d8970d6eb9p-31, 0x1.5ec6a68c8c1b9p-10, 0x1.44ed064d21da3p-3, 0x1.00116e1809b32p-1, 0x1.aec4be6c3968ep-1, 0x1.ff4d8390eaefep-1, 0x1.0d3fafd53fefep-30, 0x1.618ed429b41bp-10, 0x1.44ed0ba9ef8cp-3, 0x1.0001be359a68cp-1, 0x1.aec4bd1583fccp-1, 0x1.ff4ee9464c76bp-1, 0x1.0eff1173dc7a2p-30, 0x1.61d6314666142p-10, 0x1.44ed0bb7a7a78p-3, 0x1.00002c9ef5d74p-1, 0x1.aec4bd1216161p-1, 0x1.ff4f0cf9001f4p-1};
+};
+
+/**
+ * @brief R: qgamma(p, shape) in the tails and for large shapes
+ *
+ * Both sides invert the tail probability with full relative precision. Measured worst case is
+ * 1.1e-14 relative (shape 0.05).
+ */
+struct GammaQuantileTails {
+    static constexpr double kRtol = 1e-12;
+    static constexpr double kAtol = 0.0;
+    static constexpr double kPRtol = 1e-12;
+    static constexpr double kP[] = {0x1.56e1fc2f8f355p-997, 0x1.bff2ee48e052ep-333, 0x1.19799812dea11p-40, 0x1.5798ee2308c3ap-27, 0x1.ffffde7210be9p-1, 0x1.ffffffff2419p-1, 0x1.19799812dea11p-40, 0x1.0624dd2f1a9fcp-10, 0x1p-1, 0x1.f333333333333p-1, 0x1.ff7ced916872bp-1, 0x1.b7cdfd9d7bdbbp-34, 0x1.3333333333333p-2, 0x1.dee7a4ad4b81ep-167};
+    static constexpr double kShape[] = {0x1p+1, 0x1p-1, 0x1p+1, 0x1.4p+2, 0x1.8p+1, 0x1p-1, 0x1.9p+6, 0x1.388p+13, 0x1.e848p+19, 0x1.e848p+19, 0x1.7d784p+26, 0x1.4p+4, 0x1.999999999999ap-5, 0x1.f4p+9};
+    static constexpr double kY[] = {0x1.284603e8660fap-498, 0x1.33ce50895f0d3p-665, 0x1.7ba00fd2ed6ebp-20, 0x1.0f01f412b1cep-4, 0x1.321112a999ab1p+4, 0x1.4e9257a13740dp+4, 0x1.671692b7d3b08p+5, 0x1.2eee985798418p+13, 0x1.e847f555555ffp+19, 0x1.e93d1d26a1042p+19, 0x1.7d966e4b1143fp+26, 0x1.8427e394b7aadp+1, 0x1.6682baee40dbp-36, 0x1.2b5f1a15097f6p+9};
+};
+
 }  // namespace statcpp_test::r_ref

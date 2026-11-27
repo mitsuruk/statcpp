@@ -199,6 +199,14 @@ gives NaN from both, while `std::lgamma` gives 1.2655 and `std::tgamma`
 gives -3.5449. Positive x and the intervals where Gamma(x) > 0, such as (-2, -1),
 are not affected. Use `std::lgamma` / `std::tgamma` for negative arguments.
 
+**Convergence (since v0.6.0)**: `betaincinv`, `gammainc_lower`, `gammainc_upper` and
+`gammainc_lower_inv` throw `std::runtime_error` instead of returning an unconverged value.
+For the incomplete gamma function this happens only for shapes above about 1e12 with x near
+the shape, where the series needs more than 1e7 terms; the distribution functions built on
+it (`gamma_cdf`, `chisq_cdf`, `poisson_cdf` and their quantiles) inherit the exception. The
+inverses solve the smaller tail to full relative precision and return 0 for a quantile below
+the smallest positive double.
+
 > `norm_sf` computes the upper tail directly through `erfc`. Forming it as
 > `1 - norm_cdf(x)` loses all significance above about x = 8 and returns exactly
 > zero from x = 8.30, so use `norm_sf` whenever an upper tail probability is needed.

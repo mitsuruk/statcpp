@@ -270,8 +270,8 @@ counterpart. That was **wrong**: `dist()` covers all of them.
 |`lgamma` / `tgamma`|`lgamma` / `gamma`|
 |`beta` / `lbeta`|`beta` / `lbeta`|
 |`betainc` / `betaincinv`|`pbeta` / `qbeta`|
-|`gammainc_lower` / `gammainc_upper`|`pgamma(lower.tail=TRUE/FALSE)`|
-|`gammainc_lower_inv`|`qgamma`|
+|`gammainc_lower` / `gammainc_upper`|`pgamma(lower.tail=TRUE/FALSE)`; shapes up to 1e10 through `gamma_cdf` (since v0.6.0)|
+|`gammainc_lower_inv`|`qgamma`; probabilities down to 1e-300 through `gamma_quantile` (since v0.6.0)|
 |`norm_cdf` / `norm_quantile`|`pnorm` / `qnorm`|
 |`norm_sf`|`pnorm(lower.tail=FALSE)`|
 

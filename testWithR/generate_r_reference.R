@@ -915,6 +915,42 @@ local({
          caveat = "The upper quantiles reach 2.7e38; they need 1 - Z of the underlying beta quantile Z to full relative precision, which cannot be recovered from Z.")
 })
 
+# v0.6.0 (R16): the incomplete gamma function with large shapes. Before v0.6.0
+# the series and the continued fraction stopped after 200 terms, so
+# gamma_cdf(1e4, 1e4) returned 0.479 instead of 0.501. The grid covers shapes
+# 1e2 to 1e10 at the centre and at -6 to +3 standard deviations. The test also
+# evaluates chisq_cdf(2x, 2 shape), which is the same probability.
+local({
+    shapes <- c(1e2, 1e4, 1e6, 1e8, 1e10)
+    k <- c(-6, -3, -1, 0, 1, 3)
+    ga <- rep(shapes, each = length(k))
+    gx <- ga + rep(k, times = length(shapes)) * sqrt(ga)
+    emit("GammaCdfLargeShape", "R: pgamma(x, shape) for shapes 1e2 to 1e10 near the centre",
+         data = list(x = gx, shape = ga), expect = list(y = pgamma(gx, ga)), prtol = 1e-10,
+         caveat = "Just below x = shape the series needs about 9 sqrt(shape) terms; the summation of up to 1e6 terms limits the agreement. Measured worst case is 3.1e-12 relative (shape 1e10 at the centre).")
+})
+
+# v0.6.0 (R16): gamma quantiles with extreme probabilities. Before v0.6.0 the
+# inversion stopped on an absolute tolerance of 1e-10, so qgamma(1e-12, 2) was
+# off by a factor of 7.7. As for the beta quantiles, R's own quantile is first
+# checked against pgamma() on the tail that carries the probability. The check
+# is scaled by the condition number x * dgamma(x) / tail, which is large for
+# large shapes.
+local({
+    qp <- c(1e-300, 1e-100, 1e-12, 1e-8, 0.999999, 1 - 1e-10, 1e-12, 1e-3, 0.5, 0.975, 0.999,
+            1e-10, 0.3, 1e-50)
+    qa <- c(2, 0.5, 2, 5, 3, 0.5, 100, 1e4, 1e6, 1e6, 1e8, 20, 0.05, 1e3)
+    qx <- qgamma(qp, qa)
+    tail_p <- ifelse(qp <= 0.5, qp, 1 - qp)
+    q_err <- ifelse(qp <= 0.5, pgamma(qx, qa, log.p = TRUE) - log(qp),
+                    pgamma(qx, qa, lower.tail = FALSE, log.p = TRUE) - log1p(-qp))
+    q_cond <- qx * dgamma(qx, qa) / tail_p
+    stopifnot(all(abs(q_err) / pmax(1, q_cond) < 1e-12))
+    emit("GammaQuantileTails", "R: qgamma(p, shape) in the tails and for large shapes",
+         data = list(p = qp, shape = qa), expect = list(y = qx), prtol = 1e-12,
+         caveat = "Both sides invert the tail probability with full relative precision. Measured worst case is 1.1e-14 relative (shape 0.05).")
+})
+
 write_header("r_reference_distributions.hpp",
              "R reference values for continuous, discrete and special functions.")
 

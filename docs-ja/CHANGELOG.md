@@ -38,6 +38,17 @@ statcpp ライブラリの変更履歴を記録します.
   両方をそこから得る. R と相対誤差 1e-12 程度で一致する. 正の最小の double より小さい分位点は 0 を返し,
   `betaincinv()` の引数が NaN なら NaN を返す. 反復が収束しなければ, 未収束の値を返さず
   `std::runtime_error` を送出する.
+- **`gammainc_lower()` / `gamma_cdf()` / `chisq_cdf()`**: 級数と連分数を 200 項で打ち切り, 途中の結果を
+  返していたため, 大きい形状では中心でも誤っていた. `gamma_cdf(1e4, 1e4)` で 0.501 ではなく 0.479,
+  `gamma_cdf(1e6, 1e6)` で 0.500 ではなく 0.080 を返していた(`chisq_cdf(2e4, 2e4)` も同様). 反復回数の
+  上限を形状の平方根に比例させ, 前因子を a log(a) の項の打ち消しなしで計算するようにした. 級数が収束しない
+  場合(形状が約 1e12 を超える場合)は `std::runtime_error` を送出する. 形状 1e10 まで R の `pgamma()` と
+  相対誤差 3e-12 程度で一致する.
+- **`gammainc_lower_inv()` / `gamma_quantile()` / `chisq_quantile()`**: `betaincinv()` と同じく, 逆関数の
+  反復を絶対許容差 1e-10 で止めていたため, `gamma_quantile(1e-12, 2)` が R の `qgamma()` の 7.7 倍に
+  なっていた. 小さい方の裾確率の対数に対する同じ区間付き Newton 法を使うようにし, R と相対誤差 1e-14
+  程度で一致する. 正の最小の double より小さい分位点は 0 を返し, 引数が NaN なら NaN を返す. 反復が
+  収束しなければ `std::runtime_error` を送出する.
 - **`shapiro_wilk_test()`**: n <= 5 の係数に, Royston (1992) の近似ではなく正規化した順序統計量の期待値を
   使い, n = 3 の p 値に n <= 11 用の正規化変換を使っていた. n = 4, 5 で W が, n = 3, 4, 5 で p 値が
   誤っていた. `{1, 2, 4}` で p = 0.637 ではなく 0.755, `{1, 2, 3, 4, 12}` で W = 0.787, p = 0.063 では
@@ -97,9 +108,9 @@ statcpp ライブラリの変更履歴を記録します.
   「最適係数」ではなく各λの交差検証誤差と表示するようにした. `example_robust` は Cook's distance と
   DFFITS に, どの最小二乗の当てはめからも得られない架空の残差とハット値を使っていた(`dffits()` は
   これを拒否するようになった). てこ比の大きい点を1つ含む単回帰の診断結果を使うようにした.
-- **testWithR**: 修正した入力について, R 4.4.2 との比較を13件追加した(`fisher.test`, 対立仮説ごとの
+- **testWithR**: 修正した入力について, R 4.4.2 との比較を15件追加した(`fisher.test`, 対立仮説ごとの
   `wilcox.test`, `chisq.test`, `prop.test`, `cluster::silhouette`, `glmnet(standardize = FALSE)`,
-  裾の `qbeta` と `qf`, n = 3, 4, 5 の `shapiro.test`, 正規分布族とガンマ分布族の GLM の `logLik`,
+  裾の `qbeta` と `qf`, 形状 1e10 までの `pgamma`, 裾の `qgamma`, n = 3, 4, 5 の `shapiro.test`, 正規分布族とガンマ分布族の GLM の `logLik`,
   `AIC`, `BIC`, `predict(prcomp, newdata)`). 影響度のケースは, 実際の `lm` の当てはめについて R の
   `cooks.distance()` と `dffits()` と比べるようにした.
   `testWithR/METHODOLOGY.md` を参照.

@@ -123,13 +123,15 @@ The v0.6.0 corrections added cases at the inputs where statcpp disagreed with R:
 |`SilhouetteDuplicatePoints`|`cluster::silhouette`|NaN for a = b = 0|
 |`LassoRegressionUnstandardized`|`glmnet(standardize = FALSE)`, `lm`|X not centred without standardization|
 |`BetaQuantileTails`, `FQuantileTails`|`qbeta`, `qf`|inversion stopped on an absolute tolerance; upper tail stopped short|
+|`GammaCdfLargeShape`|`pgamma` for shapes 1e2 to 1e10|series and continued fraction stopped after 200 terms|
+|`GammaQuantileTails`|`qgamma`|inversion stopped on an absolute tolerance|
 |`ShapiroWilkSmallN3`, `N4`, `N5`|`shapiro.test`|coefficients for n <= 5 and the n = 3 p-value|
 |`GaussianGlmLikelihood`, `GammaGlmLikelihood`|`logLik`, `AIC`, `BIC` of `glm` and `glm(y ~ 1)`|null log-likelihood; Gamma dispersion and parameter count|
 |`Influence` (replaced)|`cooks.distance(lm)`, `dffits(lm)`|full-sample mse instead of the deleted-observation variance|
 |`PcaTransformNewData`|`predict(prcomp(x), newdata)`|new data centred with their own mean|
 
 `WilcoxonSignedRankAlternatives` and `ChisqTestIndependenceReduced` cover inputs whose
-results did not change. Run against the v0.5.1 headers, the eleven other tests fail, and so does
+results did not change. Run against the v0.5.1 headers, the thirteen other tests fail, and so does
 the replaced `Influence` case. That case used made-up residuals and hat values and compared
 DFFITS with the same full-sample-mse approximation statcpp computed, so it could not detect
 the error; it now uses a real `lm` fit and R's own `cooks.distance()` and `dffits()`.
@@ -141,7 +143,10 @@ R's own `qbeta` and `qf` are wrong for some extreme arguments (for example
 `qf(0.025, 0.2, 0.2)` misses its probability by 4e-7, and `qbeta(1e-300, 1e4, 30)`
 returns 1.1e-308 with an underflow warning). The tail cases therefore use only points
 whose R quantile round-trips through `pbeta` on the tail that carries the probability,
-to within 1e-11 in log space, and the script stops if one does not.
+to within 1e-11 in log space, and the script stops if one does not. `GammaQuantileTails`
+checks `qgamma` through `pgamma` in the same way, with the log error divided by the
+condition number x f(x) / tail (which reaches 3e4 for shape 1e8) and bounded by 1e-12;
+`qgamma(1 - 1e-12, a)` fails that check (by about 2e-11 for a = 2 and 100) and is not used.
 Inputs that v0.6.0 rejects (a constant variable, an empty row or column, a one-sided
 alternative opposite to the effect) have no R value and are covered in `test/`.
 

@@ -45,6 +45,20 @@ case was checked against R 4.4.2.
   Results now agree with R to about 1e-12 relative. A quantile below the smallest positive
   double is returned as 0, a NaN argument of `betaincinv()` gives NaN, and an iteration that
   does not converge throws `std::runtime_error` instead of returning an unconverged value.
+- **`gammainc_lower()` / `gamma_cdf()` / `chisq_cdf()`**: The series and the continued fraction
+  stopped after 200 terms and returned the partial result, so large shapes were wrong even at
+  the centre: `gamma_cdf(1e4, 1e4)` gave 0.479 and `gamma_cdf(1e6, 1e6)` 0.080 instead of
+  0.501 and 0.500 (`chisq_cdf(2e4, 2e4)` likewise). The iteration budget now grows with the
+  square root of the shape, the prefactor is computed without the cancellation of its
+  a log(a) terms, and a series that does not converge (shapes above about 1e12) throws
+  `std::runtime_error`. Results agree with R's `pgamma()` to about 3e-12 relative up to shape
+  1e10.
+- **`gammainc_lower_inv()` / `gamma_quantile()` / `chisq_quantile()`**: The inversion stopped
+  on an absolute tolerance of 1e-10, as `betaincinv()` did, so `gamma_quantile(1e-12, 2)`
+  was 7.7 times R's `qgamma()`. It now uses the same bracketed Newton iteration on the
+  logarithm of the smaller tail, and agrees with R to about 1e-14 relative. A quantile below
+  the smallest positive double is returned as 0, a NaN argument gives NaN, and an iteration
+  that does not converge throws `std::runtime_error`.
 - **`shapiro_wilk_test()`**: For n <= 5 the coefficients were the normalized expected order
   statistics instead of Royston's (1992) approximation, and n = 3 used the n <= 11
   normalizing transform for its p-value. W was wrong for n = 4 and 5 and the p-value for
@@ -118,9 +132,10 @@ These inputs used to return a value that looked valid; they now throw `std::inva
   made-up residuals and hat values for Cook's distance and DFFITS, which no least-squares
   fit can produce (`dffits()` now rejects them); it now uses the diagnostics of a simple
   regression with one high-leverage point.
-- **testWithR**: Thirteen comparisons with R 4.4.2 cover the corrected inputs (`fisher.test`,
+- **testWithR**: Fifteen comparisons with R 4.4.2 cover the corrected inputs (`fisher.test`,
   `wilcox.test` for each alternative, `chisq.test`, `prop.test`, `cluster::silhouette`,
-  `glmnet(standardize = FALSE)`, `qbeta` and `qf` in the tails, `shapiro.test` for
+  `glmnet(standardize = FALSE)`, `qbeta` and `qf` in the tails, `pgamma` for shapes up to
+  1e10, `qgamma` in the tails, `shapiro.test` for
   n = 3, 4, 5, `logLik`, `AIC` and `BIC` of Gaussian and Gamma GLMs, and
   `predict(prcomp, newdata)`), and the influence case now compares with R's
   `cooks.distance()` and `dffits()` on a real `lm` fit; see
