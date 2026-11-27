@@ -84,14 +84,20 @@ Pure statistical functions operating on iterator pairs. Foundation for other fea
 - [ ] Kernel Density Estimation (KDE)
 
 **Module 1 Unimplemented Items Rationale**:
-- **Variance ddof parameter**: Already covered by `population_variance` and `sample_variance`. Additional API is redundant.
+
+- **Variance ddof parameter**: Already covered by `population_variance` and `sample_variance`. Additional API is
+  redundant.
 - **Log Standard Deviation**: Similar functionality provided by geometric standard deviation. Low usage frequency.
-- **Quantile interpolation methods**: Current linear interpolation (R type=7 equivalent) is sufficient. Multiple interpolation methods would complicate API.
+- **Quantile interpolation methods**: Current linear interpolation (R type=7 equivalent) is sufficient. Multiple
+  interpolation methods would complicate API.
 - **Deciles, Percentile Rank**: Achievable with `percentile` function. Dedicated functions unnecessary.
-- **Bias-corrected Skewness/Kurtosis, Central Moments, Higher-order Statistics**: Low usage frequency, low implementation priority.
-- **Partial Correlation**: Can be substituted with linear regression residual correlation. Dedicated implementation is complex.
+- **Bias-corrected Skewness/Kurtosis, Central Moments, Higher-order Statistics**: Low usage frequency, low
+  implementation priority.
+- **Partial Correlation**: Can be substituted with linear regression residual correlation. Dedicated implementation is
+  complex.
 - **Weighted Correlation Matrix**: Can be constructed from individual weighted covariances.
-- **Histogram Computation, Binned Statistics, Automatic Binning**: Visualization-oriented features. Outside scope of header-only library.
+- **Histogram Computation, Binned Statistics, Automatic Binning**: Visualization-oriented features. Outside scope of
+  header-only library.
 - **NaN-aware Aggregations**: Since v0.5.0 every function follows the default NA handling of its R
   counterpart (`docs/NAN_POLICY.md`), so descriptive statistics return NaN as R's `mean(x)` does.
   `na.rm = TRUE` style variants are still not provided; remove NaN explicitly with `dropna` first.
@@ -170,12 +176,18 @@ Implementation order: Prioritize basic distributions and those that serve as fou
 - [ ] Dirac Delta Distribution
 
 **Module 2 Unimplemented Items Rationale**:
-- **Additional continuous distributions (Logistic, Laplace, Cauchy, etc.)**: Major distributions implemented. Additional distributions have limited use cases.
-- **Categorical Distribution, Multinomial Distribution**: Requires multi-dimensional array handling, complex for header-only. Can be substituted with Bernoulli/Binomial distributions.
-- **Multivariate Distributions**: Requires linear algebra library (matrix operations, Cholesky decomposition, etc.). Significantly exceeds header-only scope.
+
+- **Additional continuous distributions (Logistic, Laplace, Cauchy, etc.)**: Major distributions implemented. Additional
+  distributions have limited use cases.
+- **Categorical Distribution, Multinomial Distribution**: Requires multi-dimensional array handling, complex for
+  header-only. Can be substituted with Bernoulli/Binomial distributions.
+- **Multivariate Distributions**: Requires linear algebra library (matrix operations, Cholesky decomposition, etc.).
+  Significantly exceeds header-only scope.
 - **Log-likelihood API**: Easily achieved with `std::log(pdf(x))`. Dedicated API is redundant.
-- **Survival Function, Hazard Function**: Implemented in survival analysis (Kaplan-Meier, etc.). Generic distribution function implementation is low priority.
-- **Theoretical Moments**: Mean/variance formulas for each distribution are well-known. Limited value in functionalization.
+- **Survival Function, Hazard Function**: Implemented in survival analysis (Kaplan-Meier, etc.). Generic distribution
+  function implementation is low priority.
+- **Theoretical Moments**: Mean/variance formulas for each distribution are well-known. Limited value in
+  functionalization.
 - **Parameter Estimation**: MLE, method of moments require complex optimization. Module 3-4 scope.
 - **Empirical Distribution**: Can be computed directly from data. Dedicated distribution class unnecessary.
 - **Dirac Delta Distribution**: Theoretical concept. Low practical use in numerical computation.
@@ -233,9 +245,13 @@ Depends on probability distributions. Statistical tests and estimation.
 - [ ] Additional Resampling Methods
 
 **Module 3 Unimplemented Items Rationale**:
-- **Maximum Likelihood Estimation (MLE), Method of Moments**: Requires complex optimization algorithms. Partially covered in Module 4 modeling (GLM, etc.). Generic MLE implementation is out of scope.
-- **Additional Multiple Testing Corrections**: Bonferroni, Benjamini-Hochberg cover major cases. Additional methods have low usage frequency.
-- **Additional Resampling Methods**: Bootstrap, permutation tests, cross-validation cover major methods. Jackknife etc. can be substituted with similar concepts.
+
+- **Maximum Likelihood Estimation (MLE), Method of Moments**: Requires complex optimization algorithms. Partially
+  covered in Module 4 modeling (GLM, etc.). Generic MLE implementation is out of scope.
+- **Additional Multiple Testing Corrections**: Bonferroni, Benjamini-Hochberg cover major cases. Additional methods have
+  low usage frequency.
+- **Additional Resampling Methods**: Bootstrap, permutation tests, cross-validation cover major methods. Jackknife etc.
+  can be substituted with similar concepts.
 
 ---
 
@@ -290,11 +306,18 @@ Depends on inferential statistics. Regression, GLM, ANOVA.
 - [ ] Posterior Probability / Bayes Factor
 
 **Module 4 Unimplemented Items Rationale**:
-- **Robust Regression (Huber, RANSAC, etc.)**: Requires iterative optimization and weight recalculation. Complex implementation, recommend external library (e.g., Ceres Solver).
-- **Extended Logistic Regression (regularization, etc.)**: Regularization concepts implemented in Ridge/Lasso regression. Application to logistic regression possible with similar implementation, but low priority.
-- **Mixed-effects Models (LMM/GLMM)**: Random effects estimation requires complex matrix operations and optimization. Recommend specialized libraries (lme4, nlme, etc.).
-- **Generalized Additive Models (GAM)**: Requires spline function implementation and smoothing parameter selection. Very complex.
-- **Bayesian Inference (MCMC, Variational Inference, etc.)**: Requires large-scale numerical computation infrastructure. Should be delegated to specialized tools like Stan, PyMC. Conjugate prior-only implementation has limited practical use.
+
+- **Robust Regression (Huber, RANSAC, etc.)**: Requires iterative optimization and weight recalculation. Complex
+  implementation, recommend external library (e.g., Ceres Solver).
+- **Extended Logistic Regression (regularization, etc.)**: Regularization concepts implemented in Ridge/Lasso
+  regression. Application to logistic regression possible with similar implementation, but low priority.
+- **Mixed-effects Models (LMM/GLMM)**: Random effects estimation requires complex matrix operations and optimization.
+  Recommend specialized libraries (lme4, nlme, etc.).
+- **Generalized Additive Models (GAM)**: Requires spline function implementation and smoothing parameter selection. Very
+  complex.
+- **Bayesian Inference (MCMC, Variational Inference, etc.)**: Requires large-scale numerical computation infrastructure.
+  Should be delegated to specialized tools like Stan, PyMC. Conjugate prior-only implementation has limited practical
+  use.
 
 ---
 
@@ -370,19 +393,32 @@ Analysis methods tied to specific data structures or domains. Leverages Module 1
 - [ ] von Mises Distribution
 
 **Module 5 Unimplemented Items Rationale**:
-- **Factor Analysis**: Requires eigenvalue decomposition and factor rotation. Heavy dependency on linear algebra library. PCA provides similar dimensionality reduction.
-- **Discriminant Analysis**: Linear Discriminant Analysis (LDA) requires linear algebra. Can be substituted with logistic regression.
-- **Extended Standardization/Scoring**: Basic standardization implemented. Additional scaling methods (Robust Scaler, etc.) are low priority.
-- **ARIMA (Basics), Seasonality Handling, Time Series Decomposition**: Very complex algorithms. Recommend specialized libraries (statsmodels, forecast, etc.).
-- **Log-linear Models**: Can be implemented as a type of GLM, but categorical data handling is complex. Limited usage frequency.
-- **Cox Proportional Hazards Model**: Requires partial likelihood optimization. Basic survival analysis (Kaplan-Meier, log-rank test) implemented. Cox regression is too specialized.
-- **Extended Survival Analysis**: Kaplan-Meier estimator and log-rank test enable basic analysis. Extensions like competing risks analysis are specialized.
+
+- **Factor Analysis**: Requires eigenvalue decomposition and factor rotation. Heavy dependency on linear algebra
+  library. PCA provides similar dimensionality reduction.
+- **Discriminant Analysis**: Linear Discriminant Analysis (LDA) requires linear algebra. Can be substituted with
+  logistic regression.
+- **Extended Standardization/Scoring**: Basic standardization implemented. Additional scaling methods (Robust Scaler,
+  etc.) are low priority.
+- **ARIMA (Basics), Seasonality Handling, Time Series Decomposition**: Very complex algorithms. Recommend specialized
+  libraries (statsmodels, forecast, etc.).
+- **Log-linear Models**: Can be implemented as a type of GLM, but categorical data handling is complex. Limited usage
+  frequency.
+- **Cox Proportional Hazards Model**: Requires partial likelihood optimization. Basic survival analysis (Kaplan-Meier,
+  log-rank test) implemented. Cox regression is too specialized.
+- **Extended Survival Analysis**: Kaplan-Meier estimator and log-rank test enable basic analysis. Extensions like
+  competing risks analysis are specialized.
 - **Robust Regression**: Same reason as Module 4. Requires iterative optimization, complex.
-- **Extended Trimming/Outlier Removal**: Basic outlier detection (IQR method, MAD, etc.) implemented. Additional methods are low priority.
-- **Dimensionality Reduction (t-SNE/UMAP)**: Non-linear dimensionality reduction is very complex. Requires iterative optimization and neighbor search. Recommend specialized libraries.
-- **Entropy, Mutual Information, KL Divergence, JS Divergence**: Implementable for discrete probability distributions, but continuous distributions require numerical integration. Medium priority, but distance metrics prioritized for now.
-- **Information-theoretic Differences**: Basic information theory quantities not implemented, so derived features also unimplemented.
-- **Directional Statistics (Circular Mean, Circular Variance, von Mises Distribution)**: For specialized domain (angle data). Very limited usage frequency.
+- **Extended Trimming/Outlier Removal**: Basic outlier detection (IQR method, MAD, etc.) implemented. Additional methods
+  are low priority.
+- **Dimensionality Reduction (t-SNE/UMAP)**: Non-linear dimensionality reduction is very complex. Requires iterative
+  optimization and neighbor search. Recommend specialized libraries.
+- **Entropy, Mutual Information, KL Divergence, JS Divergence**: Implementable for discrete probability distributions,
+  but continuous distributions require numerical integration. Medium priority, but distance metrics prioritized for now.
+- **Information-theoretic Differences**: Basic information theory quantities not implemented, so derived features also
+  unimplemented.
+- **Directional Statistics (Circular Mean, Circular Variance, von Mises Distribution)**: For specialized domain (angle
+  data). Very limited usage frequency.
 
 ---
 
@@ -424,7 +460,8 @@ Analysis methods tied to specific data structures or domains. Leverages Module 1
 - [x] Sensitivity Analysis
 
 **Module 6 Unimplemented Items Rationale**:
-Can be developed independently of statistical functions. Requires large-scale design, to be started after core feature completion.
+Can be developed independently of statistical functions. Requires large-scale design, to be started after core feature
+completion.
 
 ---
 
@@ -487,26 +524,46 @@ To be developed in parallel with each Module.
 **Module 8 Unimplemented Items Rationale**:
 
 **Numerical & Optimization Core**:
-- **Optimization (gradient, Hessian, convergence criteria)**: Complex optimization algorithms (BFGS, L-BFGS, etc.) recommend external libraries (Ceres, NLopt, etc.). Generic implementation significantly exceeds header-only scope.
-- **Linear Algebra (decomposition, stabilization)**: LU decomposition, QR decomposition, SVD, etc. require large-scale implementation. Recommend specialized libraries like Eigen, Armadillo.
-- **Numerical Integration**: Major probability distribution CDFs implemented with existing special functions (incomplete beta, gamma functions, etc.). Additional generic numerical integration is low priority.
-- **Numerical/Automatic Differentiation**: Finite difference method is easily implemented but low precision. Automatic differentiation possible with template metaprogramming but very complex. Recommend external libraries (autodiff, CppAD, etc.).
-- **Performance Optimization (SIMD/parallelization)**: Requires compiler-dependent, platform-dependent implementation. Maintainability decreases for header-only library. Policy to delegate optimization to compiler.
+
+- **Optimization (gradient, Hessian, convergence criteria)**: Complex optimization algorithms (BFGS, L-BFGS, etc.)
+  recommend external libraries (Ceres, NLopt, etc.). Generic implementation significantly exceeds header-only scope.
+- **Linear Algebra (decomposition, stabilization)**: LU decomposition, QR decomposition, SVD, etc. require large-scale
+  implementation. Recommend specialized libraries like Eigen, Armadillo.
+- **Numerical Integration**: Major probability distribution CDFs implemented with existing special functions (incomplete
+  beta, gamma functions, etc.). Additional generic numerical integration is low priority.
+- **Numerical/Automatic Differentiation**: Finite difference method is easily implemented but low precision. Automatic
+  differentiation possible with template metaprogramming but very complex. Recommend external libraries (autodiff,
+  CppAD, etc.).
+- **Performance Optimization (SIMD/parallelization)**: Requires compiler-dependent, platform-dependent implementation.
+  Maintainability decreases for header-only library. Policy to delegate optimization to compiler.
 
 **Reproducibility & Reporting**:
-- **RNG & Environment Capture**: Random seed setting possible in `random_engine.hpp`. Environment information (OS, compiler version, etc.) capture is difficult in header-only.
-- **Analysis Logging, Result Serialization**: Requires file I/O. Outside scope of header-only library. Should be implemented on user side.
-- **Formatted Output for Tables/Reports**: Statistical result display format highly depends on user needs. More flexible to return result structs and let users format freely rather than forcing standard format.
+
+- **RNG & Environment Capture**: Random seed setting possible in `random_engine.hpp`. Environment information (OS,
+  compiler version, etc.) capture is difficult in header-only.
+- **Analysis Logging, Result Serialization**: Requires file I/O. Outside scope of header-only library. Should be
+  implemented on user side.
+- **Formatted Output for Tables/Reports**: Statistical result display format highly depends on user needs. More flexible
+  to return result structs and let users format freely rather than forcing standard format.
 
 **API Design & Interoperability**:
-- **Pipeline/Chaining API**: Would require significant changes to current iterator-based API. Loses compatibility with existing design. Should wait for Ranges library (C++20+) adoption.
-- **Error Model & Exception Design**: Exception handling with `std::invalid_argument` uniformly implemented in all functions. No additional design needed.
-- **Extensibility (Plugin Architecture)**: Plugin mechanism implementation is difficult in header-only library. Users can implement custom analysis by combining existing functions.
-- **Language Bindings**: Bindings for Python (pybind11), R (Rcpp), etc. should be developed as separate projects. statcpp itself is complete as a C++ library.
+
+- **Pipeline/Chaining API**: Would require significant changes to current iterator-based API. Loses compatibility with
+  existing design. Should wait for Ranges library (C++20+) adoption.
+- **Error Model & Exception Design**: Exception handling with `std::invalid_argument` uniformly implemented in all
+  functions. No additional design needed.
+- **Extensibility (Plugin Architecture)**: Plugin mechanism implementation is difficult in header-only library. Users
+  can implement custom analysis by combining existing functions.
+- **Language Bindings**: Bindings for Python (pybind11), R (Rcpp), etc. should be developed as separate projects.
+  statcpp itself is complete as a C++ library.
 
 **Testing & Benchmarking**:
-- **Testing (known values, boundary values, random tests)**: Test code created for each feature in Modules 1-5 and 8. Comprehensively tests known values, boundary values, special values (NaN, infinity, etc.). Additional systematic test framework is low priority.
-- **Benchmarking (performance comparison by algorithm)**: Benchmarks depend on user environment and data. Limited value in providing as library. Should be conducted by users as needed.
+
+- **Testing (known values, boundary values, random tests)**: Test code created for each feature in Modules 1-5 and 8.
+  Comprehensively tests known values, boundary values, special values (NaN, infinity, etc.). Additional systematic test
+  framework is low priority.
+- **Benchmarking (performance comparison by algorithm)**: Benchmarks depend on user environment and data. Limited value
+  in providing as library. Should be conducted by users as needed.
 
 ---
 

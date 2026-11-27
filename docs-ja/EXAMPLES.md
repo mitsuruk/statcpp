@@ -7,7 +7,7 @@ statcpp ライブラリの各機能を示すサンプルプログラムが `exam
 ### 基本統計量・散布度
 
 | ファイル名 | 内容 |
-|-----------|------|
+| --- | --- |
 | `example_basic_statistics.cpp` | 平均、中央値、最頻値などの基本統計量 |
 | `example_dispersion_spread.cpp` | 分散、標準偏差、範囲などの散布度 |
 | `example_order_statistics.cpp` | 四分位数、パーセンタイル、五数要約 |
@@ -17,20 +17,20 @@ statcpp ライブラリの各機能を示すサンプルプログラムが `exam
 ### 相関・共分散
 
 | ファイル名 | 内容 |
-|-----------|------|
+| --- | --- |
 | `example_correlation_covariance.cpp` | 相関係数、共分散の計算 |
 
 ### 特殊関数
 
 | ファイル名 | 内容 |
-|-----------|------|
+| --- | --- |
 | `example_special_functions.cpp` | ガンマ関数、ベータ関数、誤差関数など |
 | `example_numerical_utils.cpp` | 数値計算ユーティリティ（Kahan加算など） |
 
 ### 確率分布
 
 | ファイル名 | 内容 |
-|-----------|------|
+| --- | --- |
 | `example_random_engine.cpp` | 乱数生成エンジン |
 | `example_continuous_distributions.cpp` | 正規分布、t分布、F分布などの連続分布 |
 | `example_discrete_distributions.cpp` | 二項分布、ポアソン分布などの離散分布 |
@@ -38,7 +38,7 @@ statcpp ライブラリの各機能を示すサンプルプログラムが `exam
 ### 統計的推定・検定
 
 | ファイル名 | 内容 |
-|-----------|------|
+| --- | --- |
 | `example_estimation.cpp` | 信頼区間の推定 |
 | `example_parametric_tests.cpp` | t検定、z検定などのパラメトリック検定 |
 | `example_nonparametric_tests.cpp` | Wilcoxon検定、Mann-Whitney検定などのノンパラメトリック検定 |
@@ -48,7 +48,7 @@ statcpp ライブラリの各機能を示すサンプルプログラムが `exam
 ### リサンプリング・回帰分析
 
 | ファイル名 | 内容 |
-|-----------|------|
+| --- | --- |
 | `example_resampling.cpp` | ブートストラップ、置換検定 |
 | `example_linear_regression.cpp` | 単回帰、重回帰分析 |
 | `example_anova.cpp` | 分散分析（ANOVA） |
@@ -57,7 +57,7 @@ statcpp ライブラリの各機能を示すサンプルプログラムが `exam
 ### 多変量解析・クラスタリング
 
 | ファイル名 | 内容 |
-|-----------|------|
+| --- | --- |
 | `example_multivariate.cpp` | 多変量解析 |
 | `example_clustering.cpp` | k-means、階層的クラスタリング |
 | `example_distance_metrics.cpp` | ユークリッド距離、マンハッタン距離などの距離尺度 |
@@ -65,14 +65,14 @@ statcpp ライブラリの各機能を示すサンプルプログラムが `exam
 ### 時系列・カテゴリカルデータ
 
 | ファイル名 | 内容 |
-|-----------|------|
+| --- | --- |
 | `example_time_series.cpp` | 時系列分析 |
 | `example_categorical.cpp` | カテゴリカルデータ分析 |
 
 ### データ処理・ロバスト統計
 
 | ファイル名 | 内容 |
-|-----------|------|
+| --- | --- |
 | `example_data_wrangling.cpp` | データ変換、欠損値処理 |
 | `example_missing_data.cpp` | 欠損値の高度な処理 |
 | `example_robust.cpp` | ロバスト統計（外れ値の影響を受けにくい統計量） |
@@ -81,7 +81,7 @@ statcpp ライブラリの各機能を示すサンプルプログラムが `exam
 ### その他
 
 | ファイル名 | 内容 |
-|-----------|------|
+| --- | --- |
 | `example_model_selection.cpp` | モデル選択（AIC、BICなど） |
 
 ## サンプルプログラムのビルドと実行
@@ -96,6 +96,7 @@ cd examples-ja
 ```
 
 このスクリプトは:
+
 1. すべての `.cpp` ファイルをコンパイル
 2. 実行ファイルを生成
 3. 各プログラムを実行して出力を表示

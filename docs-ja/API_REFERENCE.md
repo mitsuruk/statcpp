@@ -131,7 +131,9 @@ xdg-open doc/html/index.html
 | `kendall_tau` | Kendall の順位相関係数 | + 射影 |
 | `weighted_covariance` | 重み付き共分散 | + 射影 |
 
-> **注意:** `weighted_covariance` は**頻度重み（frequency weights, 観測の繰り返し回数）**を前提としています。Bessel 補正式 `W / (W² − Σwᵢ²)` はこの重みタイプ向けに設計されており、全ての重みが 1 の場合は `n/(n−1)` に帰着します。**精度重み（inverse-variance）**や**信頼性重み（reliability weights）**を使用する場合は、異なる補正が必要です。
+> **注意:** `weighted_covariance` は**頻度重み（frequency weights, 観測の繰り返し回数）**を前提としています。Bessel 補正式 `W / (W² − Σwᵢ²)`
+> はこの重みタイプ向けに設計されており、全ての重みが 1 の場合は `n/(n−1)` に帰着します。**精度重み（inverse-variance）**や**信頼性重み（reliability weights）**を使用する場合は、
+> 異なる補正が必要です。
 
 ### 6. 度数分布 (`frequency_distribution.hpp`)
 
@@ -139,7 +141,8 @@ xdg-open doc/html/index.html
 
 **構造体:**
 
-- `frequency_entry<T>` — フィールド: `value`, `count`, `relative_frequency`, `cumulative_count`, `cumulative_relative_frequency`
+- `frequency_entry<T>` — フィールド: `value`, `count`, `relative_frequency`, `cumulative_count`,
+  `cumulative_relative_frequency`
 - `frequency_table_result<T>` — フィールド: `entries`, `total_count`
 
 **関数:**
@@ -345,9 +348,12 @@ x < 0.5 で反射公式 log(π / sin(πx)) を使い、この区間では sin(π
 | `kruskal_wallis_test` | Kruskal-Wallis 検定 |
 | `fisher_exact_test` | Fisher の正確検定（2x2 分割表） |
 
-> **注意（タイ検出）:** 順位ベースの関数（`compute_ranks_with_ties`, `wilcoxon_signed_rank_test`, `mann_whitney_u_test`, `kruskal_wallis_test`, `spearman_correlation`, `kendall_tau`）はタイの検出に浮動小数点の厳密等値比較（`==`）を使用します。これは観測データ（整数、固定精度の小数）に対しては適切であり、R の動作と一致します。浮動小数点演算の結果を入力する場合、タイとして認識されない可能性があります。そのようなデータは事前に丸めまたは量子化してから渡してください。
+> **注意（タイ検出）:** 順位ベースの関数（`compute_ranks_with_ties`, `wilcoxon_signed_rank_test`, `mann_whitney_u_test`,
+> `kruskal_wallis_test`, `spearman_correlation`, `kendall_tau`）はタイの検出に浮動小数点の厳密等値比較（`==`）を使用します。これは観測データ（整数、
+> 固定精度の小数）に対しては適切であり、R の動作と一致します。浮動小数点演算の結果を入力する場合、タイとして認識されない可能性があります。そのようなデータは事前に丸めまたは量子化してから渡してください。
 >
-> **注意（Lilliefors 検定）:** `lilliefors_test` は p 値の計算に漸近近似を使用しており、小標本（n < 20）や極端な裾領域では精度が低下する可能性があります。小標本では `shapiro_wilk_test` の使用を検討してください。
+> **注意（Lilliefors 検定）:** `lilliefors_test` は p 値の計算に漸近近似を使用しており、小標本（n < 20）や極端な裾領域では精度が低下する可能性があります。小標本では
+> `shapiro_wilk_test` の使用を検討してください。
 
 ### 14. 効果量 (`effect_size.hpp`)
 
@@ -424,7 +430,8 @@ x < 0.5 で反射公式 log(π / sin(πx)) を使い、この区間では sin(π
 | `power_analysis_t_one_sample` | `power_result` を返す検出力分析 |
 | `power_analysis_t_one_sample_n` | `power_result` を返すサンプルサイズ分析 |
 
-> **注意:** t 検定の検出力/サンプルサイズ関数は正規分布近似を使用しています。大標本（n > 30）では十分な精度が得られますが、小標本や小効果量では、厳密な非心 t 分布に比べて検出力をわずかに過大評価する可能性があります。より精密な計算には R の `pwr` パッケージや G\*Power などの利用を検討してください。
+> **注意:** t 検定の検出力/サンプルサイズ関数は正規分布近似を使用しています。大標本（n > 30）では十分な精度が得られますが、小標本や小効果量では、厳密な非心 t 分布に比べて検出力をわずかに過大評価する可能性があります。
+> より精密な計算には R の `pwr` パッケージや G\*Power などの利用を検討してください。
 
 ### 17. 線形回帰 (`linear_regression.hpp`)
 
@@ -432,10 +439,15 @@ x < 0.5 で反射公式 log(π / sin(πx)) を使い、この区間では sin(π
 
 **構造体:**
 
-- `simple_regression_result` — フィールド: `intercept`, `slope`, `intercept_se`, `slope_se`, `intercept_t`, `slope_t`, `intercept_p`, `slope_p`, `r_squared`, `adj_r_squared`, `residual_se`, `f_statistic`, `f_p_value`, `df_regression`, `df_residual`, `ss_total`, `ss_regression`, `ss_residual`
-- `multiple_regression_result` — フィールド: `coefficients`, `coefficient_se`, `t_statistics`, `p_values`, `r_squared`, `adj_r_squared`, `residual_se`, `f_statistic`, `f_p_value`, `df_regression`, `df_residual`, `ss_total`, `ss_regression`, `ss_residual`
+- `simple_regression_result` — フィールド: `intercept`, `slope`, `intercept_se`, `slope_se`, `intercept_t`, `slope_t`,
+  `intercept_p`, `slope_p`, `r_squared`, `adj_r_squared`, `residual_se`, `f_statistic`, `f_p_value`, `df_regression`,
+  `df_residual`, `ss_total`, `ss_regression`, `ss_residual`
+- `multiple_regression_result` — フィールド: `coefficients`, `coefficient_se`, `t_statistics`, `p_values`, `r_squared`,
+  `adj_r_squared`, `residual_se`, `f_statistic`, `f_p_value`, `df_regression`, `df_residual`, `ss_total`,
+  `ss_regression`, `ss_residual`
 - `prediction_interval` — フィールド: `prediction`, `lower`, `upper`, `se_prediction`
-- `residual_diagnostics` — フィールド: `residuals`, `standardized_residuals`, `studentized_residuals`, `hat_values`, `cooks_distance`, `durbin_watson`
+- `residual_diagnostics` — フィールド: `residuals`, `standardized_residuals`, `studentized_residuals`, `hat_values`,
+  `cooks_distance`, `durbin_watson`
 
 **関数:**
 
@@ -460,11 +472,16 @@ x < 0.5 で反射公式 log(π / sin(πx)) を使い、この区間では sin(π
 **構造体:**
 
 - `anova_row` — フィールド: `source`, `ss`, `df`, `ms`, `f_statistic`, `p_value`
-- `one_way_anova_result` — フィールド: `between`, `within`, `ss_total`, `df_total`, `n_groups`, `n_total`, `grand_mean`, `group_means`, `group_sizes`
-- `two_way_anova_result` — フィールド: `factor_a`, `factor_b`, `interaction`, `error`, `ss_total`, `df_total`, `levels_a`, `levels_b`, `n_total`, `grand_mean`
-- `posthoc_comparison` — フィールド: `group1`, `group2`, `mean_diff`, `se`, `statistic`, `p_value`, `lower`, `upper`, `significant`
+- `one_way_anova_result` — フィールド: `between`, `within`, `ss_total`, `df_total`, `n_groups`, `n_total`, `grand_mean`,
+  `group_means`, `group_sizes`
+- `two_way_anova_result` — フィールド: `factor_a`, `factor_b`, `interaction`, `error`, `ss_total`, `df_total`, `levels_a`,
+  `levels_b`, `n_total`, `grand_mean`
+- `posthoc_comparison` — フィールド: `group1`, `group2`, `mean_diff`, `se`, `statistic`, `p_value`, `lower`, `upper`,
+  `significant`
 - `posthoc_result` — フィールド: `method`, `comparisons`, `alpha`, `mse`, `df_error`
-- `ancova_result` — フィールド: `ss_covariate`, `ss_treatment`, `ss_error`, `df_covariate`, `df_treatment`, `df_error`, `ms_covariate`, `ms_treatment`, `ms_error`, `f_covariate`, `f_treatment`, `p_covariate`, `p_treatment`, `adjusted_means`
+- `ancova_result` — フィールド: `ss_covariate`, `ss_treatment`, `ss_error`, `df_covariate`, `df_treatment`, `df_error`,
+  `ms_covariate`, `ms_treatment`, `ms_error`, `f_covariate`, `f_treatment`, `p_covariate`, `p_treatment`,
+  `adjusted_means`
 
 **関数:**
 
@@ -495,7 +512,9 @@ x < 0.5 で反射公式 log(π / sin(πx)) を使い、この区間では sin(π
 
 **構造体:**
 
-- `glm_result` — フィールド: `coefficients`, `coefficient_se`, `z_statistics`, `p_values`, `null_deviance`, `residual_deviance`, `df_null`, `df_residual`, `aic`, `bic`, `log_likelihood`, `iterations`, `converged`, `link`, `family`
+- `glm_result` — フィールド: `coefficients`, `coefficient_se`, `z_statistics`, `p_values`, `null_deviance`,
+  `residual_deviance`, `df_null`, `df_residual`, `aic`, `bic`, `log_likelihood`, `iterations`, `converged`, `link`,
+  `family`
 - `glm_residuals` — フィールド: `response`, `pearson`, `deviance`, `working`
 
 **関数:**
@@ -658,7 +677,8 @@ x < 0.5 で反射公式 log(π / sin(πx)) を使い、この区間では sin(π
 
 **構造体:**
 
-- `kaplan_meier_result` — フィールド: `times`, `survival`, `se`, `ci_lower`, `ci_upper`, `n_at_risk`, `n_events`, `n_censored`
+- `kaplan_meier_result` — フィールド: `times`, `survival`, `se`, `ci_lower`, `ci_upper`, `n_at_risk`, `n_events`,
+  `n_censored`
 - `logrank_result` — フィールド: `statistic`, `p_value`, `df`, `expected1`, `expected2`, `observed1`, `observed2`
 - `hazard_rate_result` — フィールド: `times`, `hazard`, `cumulative_hazard`
 
@@ -677,7 +697,8 @@ x < 0.5 で反射公式 log(π / sin(πx)) を使い、この区間では sin(π
 
 **構造体:**
 
-- `outlier_detection_result` — フィールド: `outliers`, `outlier_indices`, `lower_fence`, `upper_fence`, `q1`, `q3`, `iqr_value`
+- `outlier_detection_result` — フィールド: `outliers`, `outlier_indices`, `lower_fence`, `upper_fence`, `q1`, `q3`,
+  `iqr_value`
 
 **関数:**
 
@@ -737,7 +758,8 @@ x < 0.5 で反射公式 log(π / sin(πx)) を使い、この区間では sin(π
 - `group_result<K,V>` — フィールド: `groups`
 - `aggregation_result<K>` — フィールド: `keys`, `values`
 - `label_encoding_result<T>` — フィールド: `encoded`, `mapping`, `classes`
-- `validation_result` — フィールド: `is_valid`, `n_missing`, `n_infinite`, `n_negative`, `missing_indices`, `infinite_indices`, `negative_indices`
+- `validation_result` — フィールド: `is_valid`, `n_missing`, `n_infinite`, `n_negative`, `missing_indices`,
+  `infinite_indices`, `negative_indices`
 
 **関数:**
 
@@ -794,10 +816,13 @@ x < 0.5 で反射公式 log(π / sin(πx)) を使い、この区間では sin(π
 **構造体:**
 
 - `mcar_test_result` — フィールド: `chi_square`, `p_value`, `df`, `is_mcar`, `interpretation`
-- `missing_pattern_info` — フィールド: `patterns`, `pattern_counts`, `missing_rates`, `overall_missing_rate`, `n_complete_cases`, `n_patterns`
-- `multiple_imputation_result` — フィールド: `imputed_datasets`, `m`, `pooled_means`, `pooled_vars`, `within_vars`, `between_vars`, `fraction_missing_info`
+- `missing_pattern_info` — フィールド: `patterns`, `pattern_counts`, `missing_rates`, `overall_missing_rate`,
+  `n_complete_cases`, `n_patterns`
+- `multiple_imputation_result` — フィールド: `imputed_datasets`, `m`, `pooled_means`, `pooled_vars`, `within_vars`,
+  `between_vars`, `fraction_missing_info`
   - 分散はデータではなく統合した平均の分散(Rubin 則. 代入内分散は s² / n)
-- `sensitivity_analysis_result` — フィールド: `delta_values`, `estimated_means`, `estimated_vars`, `original_mean`, `original_var`, `interpretation`
+- `sensitivity_analysis_result` — フィールド: `delta_values`, `estimated_means`, `estimated_vars`, `original_mean`,
+  `original_var`, `interpretation`
 - `tipping_point_result` — フィールド: `tipping_point`, `found`, `threshold`, `interpretation`
 - `complete_case_result` — フィールド: `complete_data`, `n_complete`, `n_dropped`, `proportion_complete`
 

@@ -109,6 +109,7 @@ cd examples
 ```
 
 This script will:
+
 1. Compile all `.cpp` files
 2. Generate executables
 3. Run each program and display output

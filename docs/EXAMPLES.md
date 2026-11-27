@@ -7,7 +7,7 @@ Sample programs demonstrating each feature of the statcpp library are provided i
 ### Basic Statistics & Dispersion
 
 | Filename | Description |
-|----------|-------------|
+| --- | --- |
 | `example_basic_statistics.cpp` | Basic statistics: mean, median, mode, etc. |
 | `example_dispersion_spread.cpp` | Dispersion: variance, standard deviation, range, etc. |
 | `example_order_statistics.cpp` | Quartiles, percentiles, five-number summary |
@@ -17,20 +17,20 @@ Sample programs demonstrating each feature of the statcpp library are provided i
 ### Correlation & Covariance
 
 | Filename | Description |
-|----------|-------------|
+| --- | --- |
 | `example_correlation_covariance.cpp` | Correlation coefficients, covariance computation |
 
 ### Special Functions
 
 | Filename | Description |
-|----------|-------------|
+| --- | --- |
 | `example_special_functions.cpp` | Gamma function, beta function, error function, etc. |
 | `example_numerical_utils.cpp` | Numerical utilities (Kahan summation, etc.) |
 
 ### Probability Distributions
 
 | Filename | Description |
-|----------|-------------|
+| --- | --- |
 | `example_random_engine.cpp` | Random number generation engine |
 | `example_continuous_distributions.cpp` | Continuous distributions: normal, t, F, etc. |
 | `example_discrete_distributions.cpp` | Discrete distributions: binomial, Poisson, etc. |
@@ -38,7 +38,7 @@ Sample programs demonstrating each feature of the statcpp library are provided i
 ### Statistical Estimation & Tests
 
 | Filename | Description |
-|----------|-------------|
+| --- | --- |
 | `example_estimation.cpp` | Confidence interval estimation |
 | `example_parametric_tests.cpp` | Parametric tests: t-test, z-test, etc. |
 | `example_nonparametric_tests.cpp` | Nonparametric tests: Wilcoxon, Mann-Whitney, etc. |
@@ -48,7 +48,7 @@ Sample programs demonstrating each feature of the statcpp library are provided i
 ### Resampling & Regression Analysis
 
 | Filename | Description |
-|----------|-------------|
+| --- | --- |
 | `example_resampling.cpp` | Bootstrap, permutation test |
 | `example_linear_regression.cpp` | Simple and multiple regression analysis |
 | `example_anova.cpp` | Analysis of variance (ANOVA) |
@@ -57,7 +57,7 @@ Sample programs demonstrating each feature of the statcpp library are provided i
 ### Multivariate Analysis & Clustering
 
 | Filename | Description |
-|----------|-------------|
+| --- | --- |
 | `example_multivariate.cpp` | Multivariate analysis |
 | `example_clustering.cpp` | k-means, hierarchical clustering |
 | `example_distance_metrics.cpp` | Distance metrics: Euclidean, Manhattan, etc. |
@@ -65,14 +65,14 @@ Sample programs demonstrating each feature of the statcpp library are provided i
 ### Time Series & Categorical Data
 
 | Filename | Description |
-|----------|-------------|
+| --- | --- |
 | `example_time_series.cpp` | Time series analysis |
 | `example_categorical.cpp` | Categorical data analysis |
 
 ### Data Processing & Robust Statistics
 
 | Filename | Description |
-|----------|-------------|
+| --- | --- |
 | `example_data_wrangling.cpp` | Data transformation, missing value handling |
 | `example_missing_data.cpp` | Advanced missing data handling |
 | `example_robust.cpp` | Robust statistics (outlier-resistant statistics) |
@@ -81,7 +81,7 @@ Sample programs demonstrating each feature of the statcpp library are provided i
 ### Other
 
 | Filename | Description |
-|----------|-------------|
+| --- | --- |
 | `example_model_selection.cpp` | Model selection (AIC, BIC, etc.) |
 
 ## Building and Running Examples
@@ -96,6 +96,7 @@ cd examples
 ```
 
 This script will:
+
 1. Compile all `.cpp` files
 2. Generate executables
 3. Run each program and display output

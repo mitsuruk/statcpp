@@ -22,7 +22,8 @@ int main() {
 
 ### Include Path Setup
 
-statcpp is a header-only library. Headers are located under the `include/statcpp/` directory (or `include-ja/statcpp/` for Japanese-commented headers). Add the `include/` directory to your compiler's include path using the `-I` flag:
+statcpp is a header-only library. Headers are located under the `include/statcpp/` directory (or `include-ja/statcpp/`
+for Japanese-commented headers). Add the `include/` directory to your compiler's include path using the `-I` flag:
 
 ```bash
 # Compile with the include path
@@ -42,7 +43,8 @@ When using CMake with `find_package(statcpp)` or `add_subdirectory`, the include
 ### Iterator Interface
 
 All functions accept ranges via an iterator pair `(first, last)` representing the half-open interval $[first,\, last)$.
-They work with any sequence that provides RandomAccessIterator, including `std::vector`, `std::array`, built-in arrays (`T a[N]`), and raw pointer ranges (`T* first, T* last`).
+They work with any sequence that provides RandomAccessIterator, including `std::vector`, `std::array`, built-in arrays
+(`T a[N]`), and raw pointer ranges (`T* first, T* last`).
 
 **Iterator Category**: All functions require **RandomAccessIterator**.
 This is because they assume random access via `*(first + i)` and $O(1)$ computation of `std::distance`.
@@ -69,9 +71,11 @@ double m3 = statcpp::mean(data, data + 3);
 ### Projection
 
 Many functions have overloads that accept a projection function (callable such as a lambda) as an additional argument.
-When a projection function $f$ is provided, the function evaluates $f(x_i)$ for each element $x_i$ and computes statistics on the results.
+When a projection function $f$ is provided, the function evaluates $f(x_i)$ for each element $x_i$ and computes
+statistics on the results.
 
 Supported functions:
+
 - `sum`, `mean`, `median`, `mode`, `geometric_mean`, `harmonic_mean`, `trimmed_mean`
 - `range`, `population_variance`, `sample_variance`, `variance`
 - `population_stddev`, `sample_stddev`, `stddev`
@@ -104,10 +108,12 @@ double avg_price = statcpp::mean(
 
 ### Pre-computed Mean
 
-Functions that compute variance or standard deviation have overloads that accept a pre-computed mean value as `double precomputed_mean`.
+Functions that compute variance or standard deviation have overloads that accept a pre-computed mean value as
+`double precomputed_mean`.
 This is useful for efficiently computing multiple statistics.
 
 Supported functions:
+
 - `population_variance`, `sample_variance`, `variance`
 - `population_stddev`, `sample_stddev`, `stddev`
 - `coefficient_of_variation`, `mean_absolute_deviation`
@@ -151,7 +157,8 @@ std::sort(data.begin(), data.end());
 double med = statcpp::median(data.begin(), data.end());
 ```
 
-For projection versions, the elements must be arranged so that the **return values of projection function $f$** are in ascending order.
+For projection versions, the elements must be arranged so that the **return values of projection function $f$** are in
+ascending order.
 
 ```cpp
 struct Product {
@@ -175,7 +182,8 @@ auto q = statcpp::quartiles(products.begin(), products.end(),
 
 ### Quantile Linear Interpolation Method
 
-Quantile computation in `iqr`, `quartiles`, `percentile`, and `five_number_summary` is based on linear interpolation (equivalent to R `type=7` / Excel `QUARTILE.INC` / `PERCENTILE.INC`).
+Quantile computation in `iqr`, `quartiles`, `percentile`, and `five_number_summary` is based on linear interpolation
+(equivalent to R `type=7` / Excel `QUARTILE.INC` / `PERCENTILE.INC`).
 
 For parameter $p\ （0 \leq p \leq 1）$, using 0-based index:
 
@@ -196,7 +204,8 @@ This ensures $p = 0$ returns the minimum and $p = 1$ returns the maximum.
 
 ### Exception Handling
 
-For invalid arguments (out-of-range parameters, non-computable conditions, etc.) or when the definition of the statistic does not allow an empty range, `std::invalid_argument` is thrown.
+For invalid arguments (out-of-range parameters, non-computable conditions, etc.) or when the definition of the statistic
+does not allow an empty range, `std::invalid_argument` is thrown.
 The message includes the namespace-qualified function name (e.g., `"statcpp::mean: empty range"`).
 
 However, `sum` and `count` allow empty ranges and return `value_type{}` and `0` respectively.
@@ -222,7 +231,8 @@ std::size_t n = statcpp::count(empty_data.begin(), empty_data.end());  // 0
 
 ### Numerical Stability
 
-Variance and standard deviation calculations are implemented using the two-pass algorithm (first compute the mean, then compute the sum of squared deviations).
+Variance and standard deviation calculations are implemented using the two-pass algorithm (first compute the mean, then
+compute the sum of squared deviations).
 Since Welford's online algorithm is not used, catastrophic cancellation may occur with data of vastly different scales.
 Consider normalizing the data on the caller side when high precision is required.
 

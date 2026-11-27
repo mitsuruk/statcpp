@@ -37,6 +37,7 @@ statcpp プロジェクトへの貢献を歓迎します。このドキュメン
 コードの貢献は以下の手順で行ってください:
 
 1. **フォークとクローン**
+
    ```bash
    # リポジトリをフォーク
    git clone https://github.com/mitsuruk/statcpp.git
@@ -44,6 +45,7 @@ statcpp プロジェクトへの貢献を歓迎します。このドキュメン
    ```
 
 2. **ブランチを作成**
+
    ```bash
    git checkout -b feature/your-feature-name
    # または
@@ -56,6 +58,7 @@ statcpp プロジェクトへの貢献を歓迎します。このドキュメン
    - ドキュメントを更新
 
 4. **テストを実行**
+
    ```bash
    mkdir build
    cd build
@@ -65,15 +68,18 @@ statcpp プロジェクトへの貢献を歓迎します。このドキュメン
    ```
 
 5. **コミット**
+
    ```bash
    git add .
    git commit -m "Add: 新機能の簡潔な説明"
    ```
 
 6. **プッシュとプルリクエスト**
+
    ```bash
    git push origin feature/your-feature-name
    ```
+
    GitHub でプルリクエストを作成
 
 ## コーディング規約
@@ -361,7 +367,7 @@ int main() {
 
 明確で簡潔なコミットメッセージを心がけてください:
 
-```
+```text
 Add: 新機能の追加
 Fix: バグ修正
 Update: 既存機能の改善
@@ -371,7 +377,8 @@ Docs: ドキュメントの更新
 ```
 
 例:
-```
+
+```text
 Add: weighted_variance function to dispersion_spread module
 Fix: numeric overflow in variance calculation for large datasets
 Update: improve numerical stability of stddev function

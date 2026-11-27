@@ -7,7 +7,8 @@ C++17 Header-Only Statistics Library
 
 ## Overview
 
-statcpp is a header-only statistics library written in C++17. It provides a wide range of statistical functionality, from basic statistics to advanced hypothesis testing and regression analysis.
+statcpp is a header-only statistics library written in C++17. It provides a wide range of statistical functionality,
+from basic statistics to advanced hypothesis testing and regression analysis.
 
 ### Key Features
 
@@ -157,7 +158,7 @@ int main() {
 ## Module List
 
 | Module | Header File | Description |
-|--------|-------------|-------------|
+| --- | --- | --- |
 | Basic Statistics | `basic_statistics.hpp` | Mean, median, mode, etc. |
 | Dispersion | `dispersion_spread.hpp` | Variance, standard deviation, range, etc. |
 | Order Statistics | `order_statistics.hpp` | Quartiles, percentiles, etc. |
@@ -221,7 +222,9 @@ xdg-open doc/html/index.html  # Linux
 
 ## Development Purpose
 
-During C++ development work, I often needed to perform statistical calculations and had accumulated a fair amount of code. I gathered these scattered pieces of code and created a simple statistics library as a header-only collection of functions.
+During C++ development work, I often needed to perform statistical calculations and had accumulated a fair amount of
+code. I gathered these scattered pieces of code and created a simple statistics library as a header-only collection of
+functions.
 
 The target programming language is C++17 with OS-independent code in mind.
 A Rust version is also planned.
@@ -252,4 +255,5 @@ The following tools and AI were used in developing this project:
 
 ---
 
-**Note**: This library does not match commercial statistical software in terms of numerical stability and handling of extreme edge cases. When using for research or production environments, we recommend verifying results with other tools.
+**Note**: This library does not match commercial statistical software in terms of numerical stability and handling of
+extreme edge cases. When using for research or production environments, we recommend verifying results with other tools.

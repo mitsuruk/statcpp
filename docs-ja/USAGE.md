@@ -22,7 +22,8 @@ int main() {
 
 ### インクルードパスの設定
 
-statcpp はヘッダーオンリーライブラリです。ヘッダーは `include/statcpp/` ディレクトリ（日本語コメント版は `include-ja/statcpp/`）に配置されています。コンパイラの `-I` フラグで `include/` ディレクトリをインクルードパスに追加してください:
+statcpp はヘッダーオンリーライブラリです。ヘッダーは `include/statcpp/` ディレクトリ（日本語コメント版は `include-ja/statcpp/`）に配置されています。コンパイラの `-I` フラグで
+`include/` ディレクトリをインクルードパスに追加してください:
 
 ```bash
 # 日本語コメント版を使う場合
@@ -75,6 +76,7 @@ double m3 = statcpp::mean(data, data + 3);
 射影関数 $f$ が渡された場合、各要素 $x_i$ に対して $f(x_i)$ を評価し、その結果に対して統計量を計算します。
 
 対応する関数:
+
 - `sum`, `mean`, `median`, `mode`, `geometric_mean`, `harmonic_mean`, `trimmed_mean`
 - `range`, `population_variance`, `sample_variance`, `variance`
 - `population_stddev`, `sample_stddev`, `stddev`
@@ -111,6 +113,7 @@ double avg_price = statcpp::mean(
 複数の統計量を効率的に計算する場合に有用です。
 
 対応する関数:
+
 - `population_variance`, `sample_variance`, `variance`
 - `population_stddev`, `sample_stddev`, `stddev`
 - `coefficient_of_variation`, `mean_absolute_deviation`

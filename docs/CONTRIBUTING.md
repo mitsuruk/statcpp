@@ -37,6 +37,7 @@ Proposals for new features or improvements are very welcome:
 To contribute code, follow these steps:
 
 1. **Fork and Clone**
+
    ```bash
    # Fork the repository
    git clone https://github.com/mitsuruk/statcpp.git
@@ -44,6 +45,7 @@ To contribute code, follow these steps:
    ```
 
 2. **Create a Branch**
+
    ```bash
    git checkout -b feature/your-feature-name
    # or
@@ -56,6 +58,7 @@ To contribute code, follow these steps:
    - Update documentation
 
 4. **Run Tests**
+
    ```bash
    mkdir build
    cd build
@@ -65,15 +68,18 @@ To contribute code, follow these steps:
    ```
 
 5. **Commit**
+
    ```bash
    git add .
    git commit -m "Add: brief description of new feature"
    ```
 
 6. **Push and Create Pull Request**
+
    ```bash
    git push origin feature/your-feature-name
    ```
+
    Create a pull request on GitHub
 
 ## Coding Standards
@@ -361,7 +367,7 @@ Update the following documentation as code changes:
 
 Use clear and concise commit messages:
 
-```
+```text
 Add: New feature addition
 Fix: Bug fix
 Update: Improvement to existing feature
@@ -371,7 +377,8 @@ Docs: Documentation update
 ```
 
 Examples:
-```
+
+```text
 Add: weighted_variance function to dispersion_spread module
 Fix: numeric overflow in variance calculation for large datasets
 Update: improve numerical stability of stddev function
