@@ -761,6 +761,20 @@ local({
               caveat = "statcpp inverts its own studentized range CDF by root finding; measured worst-case agreement is 4.3e-07 relative.")
 })
 
+# Large k and df (v0.8.0, review R31): Newton's method returned unconverged values here, e.g.
+# 26.67 instead of 5.025 for (0.95, 20, 1000). qtukey() itself stops at a tolerance of 1e-4 and
+# returns NaN for some lower-tail points with large k, so the reference inverts ptukey() with uniroot()
+local({
+    pq <- c(0.05, 0.1, 0.25, 0.5, 0.75, 0.9, 0.95, 0.975, 0.99)
+    inv <- function(p, k, df) uniroot(function(q) ptukey(q, k, df) - p, c(0.01, 50), tol = 1e-14)$root
+    for (cfg in list(c(20, 1000), c(50, 100))) {
+        k <- cfg[1]; df <- cfg[2]
+        emit_grid(sprintf("StudentizedRangeQuantileK%dDf%d", k, df),
+                  "R: uniroot(ptukey(q, nmeans, df) - p) with tol = 1e-14", list(k = k, df = df), pq,
+                  vapply(pq, inv, numeric(1), k = k, df = df), xname = "p", prtol = 1e-9)
+    }
+})
+
 # ---------------------------------------------------------------------------
 # discrete_distributions.hpp
 # ---------------------------------------------------------------------------

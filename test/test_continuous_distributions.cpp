@@ -763,3 +763,23 @@ TEST(SurvivalFunctionV070Test, NaNArgument) {
     EXPECT_TRUE(std::isnan(statcpp::chisq_sf(nan, 3.0)));
     EXPECT_TRUE(std::isnan(statcpp::gamma_sf(nan, 2.0)));
 }
+
+// ============================================================================
+// v0.8.0: studentized range quantile for large k and df (review R31)
+// ============================================================================
+
+/**
+ * @brief Tests that the studentized range quantile inverts the CDF for large k and df
+ * @test Newton's method stopped on a zero derivative: (0.95, 20, 1000) gave 26.67 instead of
+ *       5.025 (R's qtukey), (0.95, 50, 1000) 1148.4 instead of 5.665, (0.5, 10, 30) 85.5 instead of 3.062
+ */
+TEST(StudentizedRangeV080Test, QuantileInvertsCdfForLargeK) {
+    const double cases[][3] = {{0.95, 20, 1000}, {0.95, 50, 1000}, {0.99, 100, 1000}, {0.5, 10, 30},
+                               {0.95, 100, 1e5}, {0.05, 20, 100}};
+    for (const auto& c : cases) {
+        const double q = statcpp::studentized_range_quantile(c[0], c[1], c[2]);
+        EXPECT_NEAR(statcpp::studentized_range_cdf(q, c[1], c[2]), c[0], 1e-10)
+            << "p = " << c[0] << ", k = " << c[1] << ", df = " << c[2];
+    }
+    EXPECT_NEAR(statcpp::studentized_range_quantile(0.95, 20, 1000), 5.0253, 1e-3);
+}

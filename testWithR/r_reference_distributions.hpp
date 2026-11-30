@@ -430,6 +430,32 @@ struct StudentizedRangeQuantile {
 };
 
 /**
+ * @brief R: uniroot(ptukey(q, nmeans, df) - p) with tol = 1e-14
+ */
+struct StudentizedRangeQuantileK20Df1000 {
+    static constexpr double kRtol = 1e-12;
+    static constexpr double kAtol = 0.0;
+    static constexpr double kPRtol = 1e-09;
+    static constexpr double kP[] = {0x1.999999999999ap-5, 0x1.999999999999ap-4, 0x1p-2, 0x1p-1, 0x1.8p-1, 0x1.ccccccccccccdp-1, 0x1.e666666666666p-1, 0x1.f333333333333p-1, 0x1.fae147ae147aep-1};
+    static constexpr double kK = 0x1.4p+4;
+    static constexpr double kDf = 0x1.f4p+9;
+    static constexpr double kY[] = {0x1.4f9aab7840ba1p+1, 0x1.6b11bf290994ep+1, 0x1.9c39256302318p+1, 0x1.d7ff5d4142137p+1, 0x1.0cd667c838fc9p+2, 0x1.2d14076beb712p+2, 0x1.419f4911058f9p+2, 0x1.5432ebb943412p+2, 0x1.6aabf4be61579p+2};
+};
+
+/**
+ * @brief R: uniroot(ptukey(q, nmeans, df) - p) with tol = 1e-14
+ */
+struct StudentizedRangeQuantileK50Df100 {
+    static constexpr double kRtol = 1e-12;
+    static constexpr double kAtol = 0.0;
+    static constexpr double kPRtol = 1e-09;
+    static constexpr double kP[] = {0x1.999999999999ap-5, 0x1.999999999999ap-4, 0x1p-2, 0x1p-1, 0x1.8p-1, 0x1.ccccccccccccdp-1, 0x1.e666666666666p-1, 0x1.f333333333333p-1, 0x1.fae147ae147aep-1};
+    static constexpr double kK = 0x1.9p+5;
+    static constexpr double kDf = 0x1.9p+6;
+    static constexpr double kY[] = {0x1.b7ff5eb747f2dp+1, 0x1.d2426c1523052p+1, 0x1.00ddde21e5b06p+2, 0x1.1e3144f1008dp+2, 0x1.3f0b28102d156p+2, 0x1.5ffa1f5719031p+2, 0x1.7555b8c4c79b3p+2, 0x1.88e90feda1f4bp+2, 0x1.a0f0eb9ec9a94p+2};
+};
+
+/**
  * @brief R: dbinom(k, size, prob)
  */
 struct BinomialPmf {

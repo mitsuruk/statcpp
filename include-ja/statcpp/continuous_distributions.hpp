@@ -1655,7 +1655,7 @@ inline double studentized_range_cdf(double q, double k, double df)
  *
  * k群、自由度dfのスチューデント化範囲分布においてP(Q <= q) = pとなるqを計算します。
  *
- * 数値微分（中心差分）によるニュートン・ラフソン反復法を使用します。
+ * 上限を倍々に広げて見つけた区間で Illinois 法(修正はさみうち法)を使用します。
  *
  * @param p 確率（[0, 1]の範囲）
  * @param k 群の数（2以上）
@@ -1663,12 +1663,10 @@ inline double studentized_range_cdf(double q, double k, double df)
  * @return 分位数値
  *
  * @throws std::invalid_argument k < 2、df <= 0、またはpが[0, 1]の範囲外の場合
+ * @throws std::runtime_error 分位点を区間で挟めない、または反復が収束しない場合
  *
- * @note Newton-Raphson反復法を使用（許容誤差 eps = 1e-10、最大反復回数 50）。
- *       最大反復回数に達しても収束しない場合、その時点での最良の近似値を返します
- *       （例外は送出されません）。内部点（0 < p < 1）では戻り値は有限値です。
- *       境界値 p = 0 または p = 1 では、分布の定義に従い +/-infinity を
- *       返す場合があります。実用上、一般的な入力範囲では常に収束します。
+ * @note v0.8.0 から解を区間で挟み、相対幅 1e-12 まで解く。以前は Newton 法が導関数 0 で止まり、
+ *       大きい k と df で未収束の値を返すことがあり、tukey_hsd() の臨界値と信頼区間が誤っていた。
  *
  * @note R と同じく、入力が NaN を含めば NaN を返す(docs-ja/NAN_POLICY.md)。
  */
@@ -1690,39 +1688,54 @@ inline double studentized_range_quantile(double p, double k, double df)
     if (p == 0.0) return 0.0;
     if (p == 1.0) return std::numeric_limits<double>::infinity();
 
-    // 初期推定値: 正規分位数に基づくヒューリスティック
+    // CDF は q = 0 の 0 から 1 まで増加するため、発見的な初期値から上限を倍々に広げて分位点を挟む。
+    // その初期値からの Newton 法は計算上の CDF がちょうど 1 になる q に飛び、導関数 0 で止まって
+    // 未収束の値を返していた: (0.95, 20, 1000) で 5.025 ではなく 26.67（レビュー R31）
+    double lo = 0.0;
+    double f_lo = -p;
     double q0 = norm_quantile(1.0 - (1.0 - p) * 0.5);
-    double x = q0 * (1.0 + 0.2 * (k - 2.0) / std::sqrt(df));
-    if (!std::isfinite(x) || x < 1.0) x = 1.0;
-
-    // ニュートン・ラフソン反復法
-    const double eps = 1e-10;
-    const int max_iter = 50;
-
-    for (int i = 0; i < max_iter; ++i) {
-        if (!std::isfinite(x) || x <= 0.0) {
-            x = 1.0;
+    double hi = q0 * (1.0 + 0.2 * (k - 2.0) / std::sqrt(df));
+    if (!std::isfinite(hi) || hi < 1.0) hi = 1.0;
+    double f_hi = studentized_range_cdf(hi, k, df) - p;
+    while (f_hi < 0.0) {
+        lo = hi;
+        f_lo = f_hi;
+        hi *= 2.0;
+        if (hi > 1e300) {
+            throw std::runtime_error("statcpp::studentized_range_quantile: could not bracket the quantile");
         }
-        double f = studentized_range_cdf(x, k, df) - p;
-        if (std::abs(f) < eps) return x;
-
-        // 数値微分（中心差分）
-        double dx = std::max(1e-6, x * 1e-6);
-        double fprime = (studentized_range_cdf(x + dx, k, df)
-                       - studentized_range_cdf(x - dx, k, df)) / (2.0 * dx);
-        if (fprime <= 0.0) break;
-
-        double x_new = x - f / fprime;
-        if (x_new <= 0.0) x_new = x * 0.5;
-
-        if (std::abs(x_new - x) < eps * (1.0 + std::abs(x))) return x_new;
-        x = x_new;
+        f_hi = studentized_range_cdf(hi, k, df) - p;
     }
 
-    if (!std::isfinite(x) || x <= 0.0) {
-        x = 1.0;
+    // Illinois 法(修正はさみうち法): 区間を保ったまま超線形に収束する
+    constexpr int kMaxIter = 300;
+    constexpr double kRelTol = 1e-12;
+    int side = 0;
+    for (int i = 0; i < kMaxIter; ++i) {
+        if (hi - lo <= kRelTol * hi) {
+            return 0.5 * (lo + hi);
+        }
+        double x = (f_hi - f_lo != 0.0) ? hi - f_hi * (hi - lo) / (f_hi - f_lo) : 0.5 * (lo + hi);
+        if (!(x > lo && x < hi)) {
+            x = 0.5 * (lo + hi);
+        }
+        const double fx = studentized_range_cdf(x, k, df) - p;
+        if (fx == 0.0) {
+            return x;
+        }
+        if (fx < 0.0) {
+            lo = x;
+            f_lo = fx;
+            if (side == -1) f_hi *= 0.5;
+            side = -1;
+        } else {
+            hi = x;
+            f_hi = fx;
+            if (side == 1) f_lo *= 0.5;
+            side = 1;
+        }
     }
-    return x;
+    throw std::runtime_error("statcpp::studentized_range_quantile: iteration did not converge");
 }
 
 } // namespace statcpp

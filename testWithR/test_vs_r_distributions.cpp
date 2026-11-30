@@ -195,6 +195,10 @@ R_SWEEP_TEST(RContinuousDistributions, StudentizedRangeCdf, kQ, EXPECT_R_PVALUE_
              statcpp::studentized_range_cdf(v, Case::kK, Case::kDf))
 R_SWEEP_TEST(RContinuousDistributions, StudentizedRangeQuantile, kP, EXPECT_R_PVALUE_RANGE,
              statcpp::studentized_range_quantile(v, Case::kK, Case::kDf))
+R_SWEEP_TEST(RContinuousDistributions, StudentizedRangeQuantileK20Df1000, kP, EXPECT_R_PVALUE_RANGE,
+             statcpp::studentized_range_quantile(v, Case::kK, Case::kDf))
+R_SWEEP_TEST(RContinuousDistributions, StudentizedRangeQuantileK50Df100, kP, EXPECT_R_PVALUE_RANGE,
+             statcpp::studentized_range_quantile(v, Case::kK, Case::kDf))
 
 // ============================================================================
 // discrete_distributions.hpp

@@ -1668,7 +1668,7 @@ inline double studentized_range_cdf(double q, double k, double df)
  * Computes q such that P(Q <= q) = p where Q follows the studentized
  * range distribution with k groups and df degrees of freedom.
  *
- * Uses Newton-Raphson iteration with numerical differentiation (central difference).
+ * Uses the Illinois method (modified regula falsi) on a bracket found by doubling an upper bound.
  *
  * @param p Probability (must be in [0, 1])
  * @param k Number of groups (must be >= 2)
@@ -1676,14 +1676,11 @@ inline double studentized_range_cdf(double q, double k, double df)
  * @return Quantile value
  *
  * @throws std::invalid_argument If k < 2, df <= 0, or p is outside [0, 1]
+ * @throws std::runtime_error If the quantile cannot be bracketed or the iteration does not converge
  *
- * @note Uses Newton-Raphson iteration with tolerance eps = 1e-10 and
- *       maximum 50 iterations. If the iteration does not converge within
- *       the maximum number of iterations, the best approximation so far is
- *       returned (no exception is thrown). For interior points (0 < p < 1),
- *       the result is a finite value. Boundary values p = 0 or p = 1 may
- *       return +/-infinity as per the distribution definition. In practice,
- *       convergence is achieved for all typical input ranges.
+ * @note Since v0.8.0 the root is bracketed and solved to a relative width of 1e-12. Before, a
+ *       Newton iteration could stop on a zero derivative and return an unconverged value for
+ *       larger k and df, which made tukey_hsd()'s critical values and intervals wrong.
  *
  * @note Returns NaN if the input contains NaN, as R does (docs/NAN_POLICY.md).
  */
@@ -1705,39 +1702,55 @@ inline double studentized_range_quantile(double p, double k, double df)
     if (p == 0.0) return 0.0;
     if (p == 1.0) return std::numeric_limits<double>::infinity();
 
-    // Initial guess: heuristic based on normal quantile
+    // The CDF increases from 0 at q = 0 to 1, so the quantile is bracketed by doubling an upper
+    // bound from the heuristic start. Newton's method from that start jumped to a q where the
+    // computed CDF is exactly 1, stopped on a zero derivative and returned the unconverged value:
+    // (0.95, 20, 1000) gave 26.67 instead of 5.025 (review R31)
+    double lo = 0.0;
+    double f_lo = -p;
     double q0 = norm_quantile(1.0 - (1.0 - p) * 0.5);
-    double x = q0 * (1.0 + 0.2 * (k - 2.0) / std::sqrt(df));
-    if (!std::isfinite(x) || x < 1.0) x = 1.0;
-
-    // Newton-Raphson iteration
-    const double eps = 1e-10;
-    const int max_iter = 50;
-
-    for (int i = 0; i < max_iter; ++i) {
-        if (!std::isfinite(x) || x <= 0.0) {
-            x = 1.0;
+    double hi = q0 * (1.0 + 0.2 * (k - 2.0) / std::sqrt(df));
+    if (!std::isfinite(hi) || hi < 1.0) hi = 1.0;
+    double f_hi = studentized_range_cdf(hi, k, df) - p;
+    while (f_hi < 0.0) {
+        lo = hi;
+        f_lo = f_hi;
+        hi *= 2.0;
+        if (hi > 1e300) {
+            throw std::runtime_error("statcpp::studentized_range_quantile: could not bracket the quantile");
         }
-        double f = studentized_range_cdf(x, k, df) - p;
-        if (std::abs(f) < eps) return x;
-
-        // Numerical derivative (central difference)
-        double dx = std::max(1e-6, x * 1e-6);
-        double fprime = (studentized_range_cdf(x + dx, k, df)
-                       - studentized_range_cdf(x - dx, k, df)) / (2.0 * dx);
-        if (fprime <= 0.0) break;
-
-        double x_new = x - f / fprime;
-        if (x_new <= 0.0) x_new = x * 0.5;
-
-        if (std::abs(x_new - x) < eps * (1.0 + std::abs(x))) return x_new;
-        x = x_new;
+        f_hi = studentized_range_cdf(hi, k, df) - p;
     }
 
-    if (!std::isfinite(x) || x <= 0.0) {
-        x = 1.0;
+    // Illinois (modified regula falsi): keeps the bracket and converges superlinearly
+    constexpr int kMaxIter = 300;
+    constexpr double kRelTol = 1e-12;
+    int side = 0;
+    for (int i = 0; i < kMaxIter; ++i) {
+        if (hi - lo <= kRelTol * hi) {
+            return 0.5 * (lo + hi);
+        }
+        double x = (f_hi - f_lo != 0.0) ? hi - f_hi * (hi - lo) / (f_hi - f_lo) : 0.5 * (lo + hi);
+        if (!(x > lo && x < hi)) {
+            x = 0.5 * (lo + hi);
+        }
+        const double fx = studentized_range_cdf(x, k, df) - p;
+        if (fx == 0.0) {
+            return x;
+        }
+        if (fx < 0.0) {
+            lo = x;
+            f_lo = fx;
+            if (side == -1) f_hi *= 0.5;
+            side = -1;
+        } else {
+            hi = x;
+            f_hi = fx;
+            if (side == 1) f_lo *= 0.5;
+            side = 1;
+        }
     }
-    return x;
+    throw std::runtime_error("statcpp::studentized_range_quantile: iteration did not converge");
 }
 
 } // namespace statcpp

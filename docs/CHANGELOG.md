@@ -64,6 +64,13 @@ inputs below; each case was checked against R 4.4.2 or exact arithmetic.
   binomial tail beyond 1 - 2e-15. `hypergeom_cdf()` computes the part above the mean as
   1 - P(X > k), and `geometric_cdf()` uses `expm1`/`log1p`, which also fixes the wrap-around of
   k + 1 at `UINT64_MAX`.
+- **`studentized_range_quantile()` and `tukey_hsd()`**: The Newton iteration started far too low
+  for larger k, jumped to a q where the computed CDF is exactly 1, stopped on a zero derivative
+  and returned the unconverged value without an error: (0.95, 20, 1000) gave 26.67 instead of
+  5.025 (R's `qtukey()`), so `tukey_hsd()` with 20 groups of 51 flagged 36 of 190 pairs instead
+  of 153 and its intervals were 5.3 times too wide. The quantile is now bracketed by doubling an
+  upper bound and solved by the Illinois method to a relative width of 1e-12; failure throws
+  `std::runtime_error`. `tukey_hsd()` p-values, which come from the CDF, are unchanged.
 - **Invalid inputs that were read out of bounds or hung** now throw `std::invalid_argument`:
   `cv_ridge()` / `cv_lasso()` with an empty lambda grid, a `y` of another length than `X` or rows
   of different widths (the 0.5.1 checks covered the training rows only);
