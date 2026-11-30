@@ -188,6 +188,7 @@ struct logrank_result {
  * @param events2 Event occurrence flags for group 2
  * @return Log-rank test result
  * @throws std::invalid_argument If times and events sizes don't match or data is empty
+ * @note Observations with a NaN time are removed, as R's survdiff does (docs/NAN_POLICY.md).
  */
 inline logrank_result logrank_test(
     const std::vector<double>& times1,
@@ -200,6 +201,16 @@ inline logrank_result logrank_test(
     }
     if (times1.empty() || times2.empty()) {
         throw std::invalid_argument("statcpp::logrank_test: empty data");
+    }
+    // Observations with a NaN time are removed, as R's survdiff (na.omit) does and as
+    // kaplan_meier() does (docs/NAN_POLICY.md). Sorting the times with NaN present was
+    // undefined behaviour and counted tied times twice (review R35)
+    if (detail::has_nan(times1.begin(), times1.end()) || detail::has_nan(times2.begin(), times2.end())) {
+        const auto [clean_times1, clean_events1] =
+            detail::drop_nan_pairs(times1.begin(), times1.end(), events1.begin());
+        const auto [clean_times2, clean_events2] =
+            detail::drop_nan_pairs(times2.begin(), times2.end(), events2.begin());
+        return logrank_test(clean_times1, clean_events1, clean_times2, clean_events2);
     }
 
     // Get all unique times and sort

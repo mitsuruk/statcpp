@@ -26,6 +26,11 @@ inputs below; each case was checked against R 4.4.2 or exact arithmetic.
   (standard error below 10 eps times the absolute mean). Paired differences such as
   {1.1, 2.2, 3.3, 4.4} - {1.0, 2.1, 3.2, 4.3}, which differ only by a few ulp, gave
   t = 5.5e14.
+- **`logrank_test()`**: Observations with a NaN time were not removed, unlike `kaplan_meier()`
+  and `nelson_aalen()`. The times were sorted with NaN present, which is undefined behaviour,
+  and tied times were processed twice: with one NaN in group 1 the statistic was 1.501 with
+  6 observed events (the group has 4) instead of R's 0.961. NaN pairs are now removed per
+  group, as R's `survdiff()` does with `na.omit`.
 - **Invalid inputs that were read out of bounds or hung** now throw `std::invalid_argument`:
   `cv_ridge()` / `cv_lasso()` with an empty lambda grid, a `y` of another length than `X` or rows
   of different widths (the 0.5.1 checks covered the training rows only);

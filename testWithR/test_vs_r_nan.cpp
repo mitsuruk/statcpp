@@ -182,6 +182,19 @@ TEST(RNaRemoval, KaplanMeier) {
     EXPECT_R_RANGE(km.survival, Case, kSurvival);
 }
 
+/// @brief The log-rank test removes observations with a NaN time, as R's survdiff does (v0.8.0).
+TEST(RNaRemoval, Logrank) {
+    using Case = ref::NaLogrank;
+    const auto r = statcpp::logrank_test(AsVector(Case::kTimes1), AsEvents(Case::kEvents1),
+                                         AsVector(Case::kTimes2), AsEvents(Case::kEvents2));
+    EXPECT_R_FIELD(r.statistic, Case, kStatistic);
+    EXPECT_R_FIELD(r.p_value, Case, kPValue);
+    EXPECT_R_FIELD(static_cast<double>(r.observed1), Case, kObserved1);
+    EXPECT_R_FIELD(static_cast<double>(r.observed2), Case, kObserved2);
+    EXPECT_R_FIELD(r.expected1, Case, kExpected1);
+    EXPECT_R_FIELD(r.expected2, Case, kExpected2);
+}
+
 // ============================================================================
 // Propagation: descriptive statistics and correlation
 // ============================================================================

@@ -196,3 +196,26 @@ TEST(SurvivalNanTest, NelsonAalenDropsNaN) {
     EXPECT_EQ(r.times, e.times);
     EXPECT_EQ(r.cumulative_hazard, e.cumulative_hazard);
 }
+
+// ============================================================================
+// v0.8.0: NaN times in the log-rank test (review R35)
+// ============================================================================
+
+/**
+ * @brief Tests that NaN times are removed and their position does not matter
+ * @test With NaN in group 1 the times were sorted with NaN present (undefined behaviour) and
+ *       tied times were counted twice: chi-square 1.501 with O1 = 6 instead of R's 0.961, O1 = 4
+ */
+TEST(LogrankV080Test, NaNTimesAreRemoved) {
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    const std::vector<double> t2{2.0, 3.0, 4.0, 6.0};
+    const std::vector<bool> e2{true, true, false, true};
+    const auto clean = statcpp::logrank_test({3.0, 1.0, 3.0, 5.0}, {true, true, true, true}, t2, e2);
+    const auto front = statcpp::logrank_test({nan, 3.0, 1.0, 3.0, 5.0}, {false, true, true, true, true}, t2, e2);
+    const auto middle = statcpp::logrank_test({3.0, nan, 1.0, 3.0, 5.0}, {true, false, true, true, true}, t2, e2);
+    for (const auto& r : {front, middle}) {
+        EXPECT_DOUBLE_EQ(r.statistic, clean.statistic);
+        EXPECT_EQ(r.observed1, 4u);
+        EXPECT_EQ(r.observed2, 3u);
+    }
+}

@@ -2489,6 +2489,20 @@ local({
          data   = list(times = tt, events = as.double(ee)),
          expect = list(event_times = c(0, fit$time[ev]), survival = c(1, fit$surv[ev])))
 
+    # Log-rank test with NA times (v0.8.0, review R35): the NaN was sorted with the other
+    # times, which is undefined behaviour, and tied times were counted twice
+    lt1 <- c(3, NA, 1, 3, 5)
+    le1 <- c(1, 0, 1, 1, 1)
+    lt2 <- c(2, 3, 4, 6)
+    le2 <- c(1, 1, 0, 1)
+    ldf <- na.omit(data.frame(t = c(lt1, lt2), e = c(le1, le2), g = rep(1:2, c(length(lt1), length(lt2)))))
+    lsd <- survival::survdiff(survival::Surv(t, e) ~ g, data = ldf)
+    emit("NaLogrank", "R: survival::survdiff(Surv(time, event) ~ group); observations with NA time are removed",
+         data   = list(times1 = lt1, events1 = as.double(le1), times2 = lt2, events2 = as.double(le2)),
+         expect = list(statistic = lsd$chisq, p_value = pchisq(lsd$chisq, 1, lower.tail = FALSE),
+                       observed1 = lsd$obs[1], observed2 = lsd$obs[2],
+                       expected1 = lsd$exp[1], expected2 = lsd$exp[2]))
+
     # --- Propagation: descriptive statistics and correlation (class C1) ------
     emit("NaDescriptive", "R: mean, var, sd, median and diff(range(x)) are NA when x contains NA",
          data   = list(x = na_x),

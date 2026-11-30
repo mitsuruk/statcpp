@@ -176,6 +176,25 @@ struct NaKaplanMeier {
 };
 
 /**
+ * @brief R: survival::survdiff(Surv(time, event) ~ group); observations with NA time are removed
+ */
+struct NaLogrank {
+    static constexpr double kRtol = 1e-12;
+    static constexpr double kAtol = 0.0;
+    static constexpr double kPRtol = 1e-08;
+    static constexpr double kTimes1[] = {0x1.8p+1, ::statcpp_test::kNaN, 0x1p+0, 0x1.8p+1, 0x1.4p+2};
+    static constexpr double kEvents1[] = {0x1p+0, 0x0p+0, 0x1p+0, 0x1p+0, 0x1p+0};
+    static constexpr double kTimes2[] = {0x1p+1, 0x1.8p+1, 0x1p+2, 0x1.8p+2};
+    static constexpr double kEvents2[] = {0x1p+0, 0x1p+0, 0x0p+0, 0x1p+0};
+    static constexpr double kStatistic = 0x1.ebe324824ba3fp-1;
+    static constexpr double kPValue = 0x1.4edab7645cc6cp-2;
+    static constexpr double kObserved1 = 0x1p+2;
+    static constexpr double kObserved2 = 0x1.8p+1;
+    static constexpr double kExpected1 = 0x1.76db6db6db6dbp+1;
+    static constexpr double kExpected2 = 0x1.0492492492492p+2;
+};
+
+/**
  * @brief R: mean, var, sd, median and diff(range(x)) are NA when x contains NA
  */
 struct NaDescriptive {

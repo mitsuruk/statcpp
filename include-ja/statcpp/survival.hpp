@@ -188,6 +188,7 @@ struct logrank_result {
  * @param events2 グループ2のイベント発生フラグ
  * @return Log-rank検定の結果
  * @throws std::invalid_argument timesとeventsのサイズが一致しない場合、またはデータが空の場合
+ * @note 時刻が NaN の観測は、R の survdiff と同じく除く（docs-ja/NAN_POLICY.md）。
  */
 inline logrank_result logrank_test(
     const std::vector<double>& times1,
@@ -200,6 +201,16 @@ inline logrank_result logrank_test(
     }
     if (times1.empty() || times2.empty()) {
         throw std::invalid_argument("statcpp::logrank_test: empty data");
+    }
+    // 時刻が NaN の観測は、R の survdiff(na.omit)と kaplan_meier() と同じく除く
+    //（docs-ja/NAN_POLICY.md）。NaN を含む時刻の並べ替えは未定義動作で、同じ時刻を二重に
+    // 数えていた（レビュー R35）
+    if (detail::has_nan(times1.begin(), times1.end()) || detail::has_nan(times2.begin(), times2.end())) {
+        const auto [clean_times1, clean_events1] =
+            detail::drop_nan_pairs(times1.begin(), times1.end(), events1.begin());
+        const auto [clean_times2, clean_events2] =
+            detail::drop_nan_pairs(times2.begin(), times2.end(), events2.begin());
+        return logrank_test(clean_times1, clean_events1, clean_times2, clean_events2);
     }
 
     // すべてのユニークな時刻を取得してソート
