@@ -160,3 +160,19 @@ TEST(NNTTest, Basic) {
     double nnt = statcpp::number_needed_to_treat(table);
     EXPECT_NEAR(nnt, 10.0, 1e-10);
 }
+
+// ============================================================================
+// v0.8.0: category codes that overflow the table size (review R38)
+// ============================================================================
+
+/**
+ * @brief Tests that a category code of SIZE_MAX throws
+ * @test -1 used as a missing code made max + 1 wrap to 0 and the table was written out of bounds
+ */
+TEST(ContingencyTableV080Test, SizeMaxCodeThrows) {
+    const std::size_t missing = static_cast<std::size_t>(-1);
+    std::vector<std::size_t> rows{0, 1, missing};
+    std::vector<std::size_t> cols{0, 1, 0};
+    EXPECT_THROW(statcpp::contingency_table(rows, cols), std::invalid_argument);
+    EXPECT_THROW(statcpp::contingency_table(cols, rows), std::invalid_argument);
+}

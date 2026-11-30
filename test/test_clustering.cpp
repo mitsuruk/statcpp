@@ -345,3 +345,28 @@ TEST(SilhouetteV060Test, DuplicatePointsAcrossClusters) {
     const std::vector<std::size_t> labels = {0, 0, 1};
     EXPECT_DOUBLE_EQ(statcpp::silhouette_score(data, labels), 0.0);
 }
+
+// ============================================================================
+// v0.8.0: input validation of k-means (review R38)
+// ============================================================================
+
+/**
+ * @brief Tests that kmeans_plusplus_init rejects empty data and invalid k
+ * @test Empty data made the index distribution wrap around (ASan: SEGV)
+ */
+TEST(KMeansV080Test, PlusPlusInitInvalidInputsThrow) {
+    const std::vector<std::vector<double>> empty;
+    const std::vector<std::vector<double>> data{{0.0}, {1.0}, {5.0}};
+    EXPECT_THROW(statcpp::kmeans_plusplus_init(empty, 2), std::invalid_argument);
+    EXPECT_THROW(statcpp::kmeans_plusplus_init(data, 0), std::invalid_argument);
+    EXPECT_THROW(statcpp::kmeans_plusplus_init(data, 4), std::invalid_argument);
+}
+
+/**
+ * @brief Tests that kmeans rejects max_iter = 0
+ * @test No assignment step ran, so the labels were not the nearest centroids; R errors too
+ */
+TEST(KMeansV080Test, ZeroMaxIterThrows) {
+    const std::vector<std::vector<double>> data{{0.0}, {0.1}, {10.0}, {10.1}};
+    EXPECT_THROW(statcpp::kmeans(data, 2, 0), std::invalid_argument);
+}

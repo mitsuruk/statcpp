@@ -509,3 +509,43 @@ TEST(DiscreteUniformRangeTest, OrdinaryValuesUnchanged) {
     EXPECT_EQ(statcpp::discrete_uniform_quantile(1.0, -5, 5), 5);
     EXPECT_EQ(statcpp::discrete_uniform_quantile(0.5, -5, 5), 0);
 }
+
+// ============================================================================
+// v0.8.0: random generators with parameters that hang or overflow (review R38)
+// ============================================================================
+
+/**
+ * @brief Tests that parameters which made the generators hang now throw
+ * @test nbinom_rand(Inf, 0.5) and binomial_rand(UINT64_MAX, 0.5) never returned (libc++)
+ */
+TEST(DiscreteRandV080Test, HangingParametersThrow) {
+    const double inf = std::numeric_limits<double>::infinity();
+    EXPECT_THROW(statcpp::nbinom_rand(inf, 0.5), std::invalid_argument);
+    EXPECT_THROW(statcpp::binomial_rand(std::numeric_limits<std::uint64_t>::max(), 0.5),
+                 std::invalid_argument);
+}
+
+/**
+ * @brief Tests that results which cannot be represented throw instead of saturating
+ * @test poisson_rand(1e20), poisson_rand(Inf), geometric_rand(1e-300) and nbinom_rand(1, 1e-320)
+ *       returned UINT64_MAX silently; R returns NA with a warning
+ */
+TEST(DiscreteRandV080Test, UnrepresentableResultsThrow) {
+    const double inf = std::numeric_limits<double>::infinity();
+    EXPECT_THROW(statcpp::poisson_rand(1e20), std::invalid_argument);
+    EXPECT_THROW(statcpp::poisson_rand(inf), std::invalid_argument);
+    EXPECT_THROW(statcpp::geometric_rand(1e-300), std::invalid_argument);
+    EXPECT_THROW(statcpp::nbinom_rand(1.0, 1e-320), std::invalid_argument);
+}
+
+/**
+ * @brief Tests the degenerate success probabilities p = 0 and p = 1
+ * @test They violated the preconditions of std::geometric_distribution and std::gamma_distribution
+ */
+TEST(DiscreteRandV080Test, DegenerateProbabilities) {
+    statcpp::set_seed(1);
+    EXPECT_EQ(statcpp::binomial_rand(10, 0.0), 0u);
+    EXPECT_EQ(statcpp::binomial_rand(10, 1.0), 10u);
+    EXPECT_EQ(statcpp::geometric_rand(1.0), 0u);
+    EXPECT_EQ(statcpp::nbinom_rand(2.0, 1.0), 0u);
+}

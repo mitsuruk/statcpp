@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <limits>
 #include <stdexcept>
 #include <vector>
 
@@ -38,6 +39,7 @@ struct contingency_table_result {
  * @param col_data Column category values (integers starting from 0)
  * @return Contingency table result
  * @throws std::invalid_argument If data lengths do not match or if data is empty
+ * @throws std::invalid_argument If a category code is SIZE_MAX or the table size overflows
  */
 inline contingency_table_result contingency_table(
     const std::vector<std::size_t>& row_data,
@@ -53,8 +55,17 @@ inline contingency_table_result contingency_table(
     // Determine number of categories
     std::size_t max_row = *std::max_element(row_data.begin(), row_data.end());
     std::size_t max_col = *std::max_element(col_data.begin(), col_data.end());
+    // A code of SIZE_MAX (for example -1 used as a missing code) made max + 1 wrap to 0 and
+    // the table was written out of bounds (review R38)
+    constexpr std::size_t kMaxSize = std::numeric_limits<std::size_t>::max();
+    if (max_row == kMaxSize || max_col == kMaxSize) {
+        throw std::invalid_argument("statcpp::contingency_table: category code too large");
+    }
     std::size_t n_rows = max_row + 1;
     std::size_t n_cols = max_col + 1;
+    if (n_rows > kMaxSize / n_cols) {
+        throw std::invalid_argument("statcpp::contingency_table: table too large");
+    }
 
     // Create contingency table
     std::vector<std::vector<std::size_t>> table(n_rows, std::vector<std::size_t>(n_cols, 0));

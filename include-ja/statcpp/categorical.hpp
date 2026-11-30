@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <limits>
 #include <stdexcept>
 #include <vector>
 
@@ -38,6 +39,7 @@ struct contingency_table_result {
  * @param col_data 列カテゴリ値（0から始まる整数）
  * @return 分割表の結果
  * @throws std::invalid_argument データ長が一致しない場合、または空データの場合
+ * @throws std::invalid_argument カテゴリ符号が SIZE_MAX、または表の大きさがあふれる場合
  */
 inline contingency_table_result contingency_table(
     const std::vector<std::size_t>& row_data,
@@ -53,8 +55,17 @@ inline contingency_table_result contingency_table(
     // カテゴリ数を決定
     std::size_t max_row = *std::max_element(row_data.begin(), row_data.end());
     std::size_t max_col = *std::max_element(col_data.begin(), col_data.end());
+    // 符号 SIZE_MAX(例えば欠損を表す -1)では max + 1 が 0 に巻き戻り、表の範囲外に
+    // 書き込んでいた（レビュー R38）
+    constexpr std::size_t kMaxSize = std::numeric_limits<std::size_t>::max();
+    if (max_row == kMaxSize || max_col == kMaxSize) {
+        throw std::invalid_argument("statcpp::contingency_table: category code too large");
+    }
     std::size_t n_rows = max_row + 1;
     std::size_t n_cols = max_col + 1;
+    if (n_rows > kMaxSize / n_cols) {
+        throw std::invalid_argument("statcpp::contingency_table: table too large");
+    }
 
     // 分割表を作成
     std::vector<std::vector<std::size_t>> table(n_rows, std::vector<std::size_t>(n_cols, 0));

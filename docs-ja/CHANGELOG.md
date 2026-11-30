@@ -23,6 +23,14 @@ statcpp ライブラリの変更履歴を記録します.
   データは,R の `t.test()` と同じ基準(標準誤差が平均の絶対値の 10 eps 倍未満)で
   `std::invalid_argument` を送出する. {1.1, 2.2, 3.3, 4.4} - {1.0, 2.1, 3.2, 4.3} のように差が数 ulp
   しか違わない対応のあるデータは t = 5.5e14 を返していた.
+- **範囲外を読み書きしていた,またはハングしていた不正な入力**は `std::invalid_argument` を送出する:
+  空の lambda の格子,`X` と長さの違う `y`,幅の違う行を渡した `cv_ridge()` / `cv_lasso()`
+  (0.5.1 の検査は学習行だけだった). カテゴリ符号 `SIZE_MAX` で表の大きさが0に巻き戻った
+  `contingency_table()`. 空のデータ,`k = 0`,点の数を超える `k` の `kmeans_plusplus_init()`.
+  `max_iter = 0` の `kmeans()`. 成分行列の行の幅が異なる `pca_transform()`. 無限大の `r` の
+  `nbinom_rand()` と,`n` が 2^53 を超える `binomial_rand()`(どちらも戻らなかった). 結果を表現
+  できない `poisson_rand()`,`geometric_rand()`,`nbinom_rand()`(黙って `UINT64_MAX` に飽和していた).
+  `binomial_rand()`,`geometric_rand()`,`nbinom_rand()` は p = 0, 1 で 0 または `n` を直接返す.
 
 ### アップグレード時の注意
 

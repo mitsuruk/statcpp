@@ -20,6 +20,7 @@
 #include <limits>
 #include <numeric>
 #include <stdexcept>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -886,6 +887,45 @@ inline regularized_regression_result elastic_net_regression(
 // Lambda Selection (正則化パラメータの選択)
 // ============================================================================
 
+namespace detail {
+
+/**
+ * @brief cv_ridge() / cv_lasso() の入力を検査する
+ *
+ * 当てはめ関数は学習行しか検査しないため、幅の違うテスト行、X より短い y、空の
+ * lambda の格子で範囲外を読んでいた（レビュー R38）。
+ *
+ * @param X 説明変数行列（各行が1標本）
+ * @param y 応答変数ベクトル
+ * @param lambda_grid lambda の値のベクトル
+ * @param function_name 例外メッセージに使う関数名
+ * @throws std::invalid_argument X が空、行の幅が異なる、y の長さが X と異なる、
+ *         または lambda_grid が空の場合
+ */
+inline void require_cv_inputs(const std::vector<std::vector<double>>& X,
+                              const std::vector<double>& y,
+                              const std::vector<double>& lambda_grid,
+                              const char* function_name)
+{
+    const std::string name = std::string("statcpp::") + function_name;
+    if (X.empty()) {
+        throw std::invalid_argument(name + ": empty data");
+    }
+    if (X.size() != y.size()) {
+        throw std::invalid_argument(name + ": X and y must have same size");
+    }
+    for (const auto& row : X) {
+        if (row.size() != X[0].size()) {
+            throw std::invalid_argument(name + ": inconsistent number of predictors");
+        }
+    }
+    if (lambda_grid.empty()) {
+        throw std::invalid_argument(name + ": lambda_grid is empty");
+    }
+}
+
+} // namespace detail
+
 /**
  * @brief 交差検証によりRidge回帰の最適なlambdaを選択する
  *
@@ -897,6 +937,8 @@ inline regularized_regression_result elastic_net_regression(
  * @param lambda_grid 評価するlambda値のベクタ
  * @param k フォールド数（デフォルト: 5）
  * @return 最適なlambdaと各lambdaに対する交差検証誤差のペア
+ * @throws std::invalid_argument X が空、行の幅が異なる、y の長さが X と異なる、または
+ *         lambda_grid が空の場合
  * @throws std::invalid_argument データが NaN を含む場合(docs-ja/NAN_POLICY.md)
  */
 inline std::pair<double, std::vector<double>> cv_ridge(
@@ -907,6 +949,7 @@ inline std::pair<double, std::vector<double>> cv_ridge(
     bool shuffle = true)
 {
     // glmnet と同じく NaN はエラーにする。正則化回帰では除去しない(docs-ja/NAN_POLICY.md)
+    detail::require_cv_inputs(X, y, lambda_grid, "cv_ridge");
     detail::require_no_nan_matrix(X, "cv_ridge");
     detail::require_no_nan(y.begin(), y.end(), "cv_ridge");
     if (detail::has_nan(lambda_grid.begin(), lambda_grid.end())) {
@@ -973,6 +1016,8 @@ inline std::pair<double, std::vector<double>> cv_ridge(
  * @param lambda_grid 評価するlambda値のベクタ
  * @param k フォールド数（デフォルト: 5）
  * @return 最適なlambdaと各lambdaに対する交差検証誤差のペア
+ * @throws std::invalid_argument X が空、行の幅が異なる、y の長さが X と異なる、または
+ *         lambda_grid が空の場合
  * @throws std::invalid_argument データが NaN を含む場合(docs-ja/NAN_POLICY.md)
  */
 inline std::pair<double, std::vector<double>> cv_lasso(
@@ -983,6 +1028,7 @@ inline std::pair<double, std::vector<double>> cv_lasso(
     bool shuffle = true)
 {
     // glmnet と同じく NaN はエラーにする。正則化回帰では除去しない(docs-ja/NAN_POLICY.md)
+    detail::require_cv_inputs(X, y, lambda_grid, "cv_lasso");
     detail::require_no_nan_matrix(X, "cv_lasso");
     detail::require_no_nan(y.begin(), y.end(), "cv_lasso");
     if (detail::has_nan(lambda_grid.begin(), lambda_grid.end())) {

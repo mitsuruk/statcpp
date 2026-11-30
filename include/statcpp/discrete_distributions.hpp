@@ -163,6 +163,13 @@ inline std::uint64_t binomial_quantile(double prob, std::uint64_t n, double p)
     return lo;
 }
 
+namespace detail {
+
+/// Largest mean accepted by the count generators: a draw near 2^63 still fits in uint64
+inline constexpr double kRandResultLimit = 9223372036854775808.0;
+
+} // namespace detail
+
 /**
  * @brief Binomial distribution random number generation
  *
@@ -173,6 +180,7 @@ inline std::uint64_t binomial_quantile(double prob, std::uint64_t n, double p)
  * @return Generated random number
  * @throws std::invalid_argument If p is NaN (docs/NAN_POLICY.md section 5)
  * @throw std::invalid_argument If p is outside [0, 1]
+ * @throws std::invalid_argument If n exceeds 2^53
  */
 template <typename Engine = default_random_engine>
 std::uint64_t binomial_rand(std::uint64_t n, double p, Engine& engine)
@@ -182,6 +190,13 @@ std::uint64_t binomial_rand(std::uint64_t n, double p, Engine& engine)
     if (p < 0.0 || p > 1.0) {
         throw std::invalid_argument("statcpp::binomial_rand: p must be in [0, 1]");
     }
+    // libc++ never returns for n = UINT64_MAX; beyond 2^53 the trial count is not even exactly
+    // representable as the double mean n p (review R38)
+    if (n > (std::uint64_t{1} << 53)) {
+        throw std::invalid_argument("statcpp::binomial_rand: n must not exceed 2^53");
+    }
+    if (p == 0.0) return 0;
+    if (p == 1.0) return n;
     std::binomial_distribution<std::uint64_t> dist(n, p);
     return dist(engine);
 }
@@ -193,6 +208,7 @@ std::uint64_t binomial_rand(std::uint64_t n, double p, Engine& engine)
  * @param p Probability of success in each trial
  * @return Generated random number
  * @throws std::invalid_argument If p is NaN (docs/NAN_POLICY.md section 5)
+ * @throws std::invalid_argument If n exceeds 2^53
  */
 inline std::uint64_t binomial_rand(std::uint64_t n, double p)
 {
@@ -309,6 +325,7 @@ inline std::uint64_t poisson_quantile(double p, double lambda)
  * @return Generated random number
  * @throws std::invalid_argument If lambda is NaN (docs/NAN_POLICY.md section 5)
  * @throw std::invalid_argument If lambda is negative
+ * @throws std::invalid_argument If lambda is 2^63 or more (the result cannot be represented)
  */
 template <typename Engine = default_random_engine>
 std::uint64_t poisson_rand(double lambda, Engine& engine)
@@ -317,6 +334,10 @@ std::uint64_t poisson_rand(double lambda, Engine& engine)
     detail::require_param_not_nan(lambda, "poisson_rand", "lambda");
     if (lambda < 0.0) {
         throw std::invalid_argument("statcpp::poisson_rand: lambda must be non-negative");
+    }
+    // An infinite or huge lambda saturated silently at UINT64_MAX (review R38)
+    if (lambda >= detail::kRandResultLimit) {
+        throw std::invalid_argument("statcpp::poisson_rand: result is too large to represent");
     }
     std::poisson_distribution<std::uint64_t> dist(lambda);
     return dist(engine);
@@ -328,6 +349,7 @@ std::uint64_t poisson_rand(double lambda, Engine& engine)
  * @param lambda Mean rate
  * @return Generated random number
  * @throws std::invalid_argument If lambda is NaN (docs/NAN_POLICY.md section 5)
+ * @throws std::invalid_argument If lambda is 2^63 or more (the result cannot be represented)
  */
 inline std::uint64_t poisson_rand(double lambda)
 {
@@ -419,6 +441,7 @@ inline std::uint64_t geometric_quantile(double prob, double p)
  * @return Generated random number
  * @throws std::invalid_argument If p is NaN (docs/NAN_POLICY.md section 5)
  * @throw std::invalid_argument If p is outside (0, 1]
+ * @throws std::invalid_argument If p is below 40 / 2^64 (the result cannot be represented)
  */
 template <typename Engine = default_random_engine>
 std::uint64_t geometric_rand(double p, Engine& engine)
@@ -428,6 +451,13 @@ std::uint64_t geometric_rand(double p, Engine& engine)
     if (p <= 0.0 || p > 1.0) {
         throw std::invalid_argument("statcpp::geometric_rand: p must be in (0, 1]");
     }
+    // For p below 40 / 2^64 a draw exceeds UINT64_MAX with probability above exp(-40) and
+    // saturated silently; p = 1 violated the precondition of std::geometric_distribution
+    // (review R38)
+    if (p < 40.0 / 18446744073709551616.0) {
+        throw std::invalid_argument("statcpp::geometric_rand: result is too large to represent");
+    }
+    if (p == 1.0) return 0;
     std::geometric_distribution<std::uint64_t> dist(p);
     return dist(engine);
 }
@@ -438,6 +468,7 @@ std::uint64_t geometric_rand(double p, Engine& engine)
  * @param p Probability of success in each trial
  * @return Generated random number
  * @throws std::invalid_argument If p is NaN (docs/NAN_POLICY.md section 5)
+ * @throws std::invalid_argument If p is below 40 / 2^64 (the result cannot be represented)
  */
 inline std::uint64_t geometric_rand(double p)
 {
@@ -748,6 +779,7 @@ inline std::uint64_t nbinom_quantile(double prob, double r, double p)
  * @return Generated random number
  * @throws std::invalid_argument If p or r is NaN (docs/NAN_POLICY.md section 5)
  * @throw std::invalid_argument If parameters are outside valid range
+ * @throws std::invalid_argument If r is infinite or the mean r (1 - p) / p is 2^63 or more
  */
 template <typename Engine = default_random_engine>
 std::uint64_t nbinom_rand(double r, double p, Engine& engine)
@@ -760,6 +792,13 @@ std::uint64_t nbinom_rand(double r, double p, Engine& engine)
     }
     if (p <= 0.0 || p > 1.0) {
         throw std::invalid_argument("statcpp::nbinom_rand: p must be in (0, 1]");
+    }
+    // r = Inf made std::gamma_distribution loop forever, a huge mean saturated silently, and
+    // p = 1 gave a gamma scale of 0, which violates its precondition (review R38)
+    detail::require_param_finite(r, "nbinom_rand", "r");
+    if (p == 1.0) return 0;
+    if (!(r * ((1.0 - p) / p) < detail::kRandResultLimit)) {
+        throw std::invalid_argument("statcpp::nbinom_rand: result is too large to represent");
     }
 
     // Negative binomial as Poisson-Gamma mixture
@@ -777,6 +816,7 @@ std::uint64_t nbinom_rand(double r, double p, Engine& engine)
  * @param p Probability of success
  * @return Generated random number
  * @throws std::invalid_argument If p or r is NaN (docs/NAN_POLICY.md section 5)
+ * @throws std::invalid_argument If r is infinite or the mean r (1 - p) / p is 2^63 or more
  */
 inline std::uint64_t nbinom_rand(double r, double p)
 {

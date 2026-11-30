@@ -162,6 +162,13 @@ inline std::uint64_t binomial_quantile(double prob, std::uint64_t n, double p)
     return lo;
 }
 
+namespace detail {
+
+/// 計数の乱数生成で受け付ける平均の上限: 2^63 付近の値でも uint64 に収まる
+inline constexpr double kRandResultLimit = 9223372036854775808.0;
+
+} // namespace detail
+
 /**
  * @brief 二項分布の乱数生成
  *
@@ -172,6 +179,7 @@ inline std::uint64_t binomial_quantile(double prob, std::uint64_t n, double p)
  * @return 生成された乱数
  * @throws std::invalid_argument p が NaN の場合(docs-ja/NAN_POLICY.md 第 5 節)
  * @throw std::invalid_argument pが[0, 1]の範囲外の場合
+ * @throws std::invalid_argument n が 2^53 を超える場合
  */
 template <typename Engine = default_random_engine>
 std::uint64_t binomial_rand(std::uint64_t n, double p, Engine& engine)
@@ -181,6 +189,13 @@ std::uint64_t binomial_rand(std::uint64_t n, double p, Engine& engine)
     if (p < 0.0 || p > 1.0) {
         throw std::invalid_argument("statcpp::binomial_rand: p must be in [0, 1]");
     }
+    // libc++ は n = UINT64_MAX で戻らない。2^53 を超える試行回数は平均 n p の double でも
+    // 正確に表せない（レビュー R38）
+    if (n > (std::uint64_t{1} << 53)) {
+        throw std::invalid_argument("statcpp::binomial_rand: n must not exceed 2^53");
+    }
+    if (p == 0.0) return 0;
+    if (p == 1.0) return n;
     std::binomial_distribution<std::uint64_t> dist(n, p);
     return dist(engine);
 }
@@ -192,6 +207,7 @@ std::uint64_t binomial_rand(std::uint64_t n, double p, Engine& engine)
  * @param p 各試行の成功確率
  * @return 生成された乱数
  * @throws std::invalid_argument p が NaN の場合(docs-ja/NAN_POLICY.md 第 5 節)
+ * @throws std::invalid_argument n が 2^53 を超える場合
  */
 inline std::uint64_t binomial_rand(std::uint64_t n, double p)
 {
@@ -308,6 +324,7 @@ inline std::uint64_t poisson_quantile(double p, double lambda)
  * @return 生成された乱数
  * @throws std::invalid_argument lambda が NaN の場合(docs-ja/NAN_POLICY.md 第 5 節)
  * @throw std::invalid_argument lambdaが負の場合
+ * @throws std::invalid_argument lambda が 2^63 以上の場合(結果を表現できない)
  */
 template <typename Engine = default_random_engine>
 std::uint64_t poisson_rand(double lambda, Engine& engine)
@@ -316,6 +333,10 @@ std::uint64_t poisson_rand(double lambda, Engine& engine)
     detail::require_param_not_nan(lambda, "poisson_rand", "lambda");
     if (lambda < 0.0) {
         throw std::invalid_argument("statcpp::poisson_rand: lambda must be non-negative");
+    }
+    // 無限大や巨大な lambda では黙って UINT64_MAX に飽和していた（レビュー R38）
+    if (lambda >= detail::kRandResultLimit) {
+        throw std::invalid_argument("statcpp::poisson_rand: result is too large to represent");
     }
     std::poisson_distribution<std::uint64_t> dist(lambda);
     return dist(engine);
@@ -327,6 +348,7 @@ std::uint64_t poisson_rand(double lambda, Engine& engine)
  * @param lambda 平均発生率
  * @return 生成された乱数
  * @throws std::invalid_argument lambda が NaN の場合(docs-ja/NAN_POLICY.md 第 5 節)
+ * @throws std::invalid_argument lambda が 2^63 以上の場合(結果を表現できない)
  */
 inline std::uint64_t poisson_rand(double lambda)
 {
@@ -418,6 +440,7 @@ inline std::uint64_t geometric_quantile(double prob, double p)
  * @return 生成された乱数
  * @throws std::invalid_argument p が NaN の場合(docs-ja/NAN_POLICY.md 第 5 節)
  * @throw std::invalid_argument pが(0, 1]の範囲外の場合
+ * @throws std::invalid_argument p が 40 / 2^64 未満の場合(結果を表現できない)
  */
 template <typename Engine = default_random_engine>
 std::uint64_t geometric_rand(double p, Engine& engine)
@@ -427,6 +450,12 @@ std::uint64_t geometric_rand(double p, Engine& engine)
     if (p <= 0.0 || p > 1.0) {
         throw std::invalid_argument("statcpp::geometric_rand: p must be in (0, 1]");
     }
+    // p が 40 / 2^64 未満では UINT64_MAX を超える確率が exp(-40) を上回り、黙って飽和していた。
+    // p = 1 は std::geometric_distribution の事前条件に反する（レビュー R38）
+    if (p < 40.0 / 18446744073709551616.0) {
+        throw std::invalid_argument("statcpp::geometric_rand: result is too large to represent");
+    }
+    if (p == 1.0) return 0;
     std::geometric_distribution<std::uint64_t> dist(p);
     return dist(engine);
 }
@@ -437,6 +466,7 @@ std::uint64_t geometric_rand(double p, Engine& engine)
  * @param p 各試行の成功確率
  * @return 生成された乱数
  * @throws std::invalid_argument p が NaN の場合(docs-ja/NAN_POLICY.md 第 5 節)
+ * @throws std::invalid_argument p が 40 / 2^64 未満の場合(結果を表現できない)
  */
 inline std::uint64_t geometric_rand(double p)
 {
@@ -746,6 +776,7 @@ inline std::uint64_t nbinom_quantile(double prob, double r, double p)
  * @return 生成された乱数
  * @throws std::invalid_argument p、r が NaN の場合(docs-ja/NAN_POLICY.md 第 5 節)
  * @throw std::invalid_argument パラメータが不正な範囲の場合
+ * @throws std::invalid_argument r が無限大、または平均 r (1 - p) / p が 2^63 以上の場合
  */
 template <typename Engine = default_random_engine>
 std::uint64_t nbinom_rand(double r, double p, Engine& engine)
@@ -758,6 +789,13 @@ std::uint64_t nbinom_rand(double r, double p, Engine& engine)
     }
     if (p <= 0.0 || p > 1.0) {
         throw std::invalid_argument("statcpp::nbinom_rand: p must be in (0, 1]");
+    }
+    // r = Inf では std::gamma_distribution が無限ループし、巨大な平均は黙って飽和し、p = 1 は
+    // ガンマの尺度 0 で事前条件に反していた（レビュー R38）
+    detail::require_param_finite(r, "nbinom_rand", "r");
+    if (p == 1.0) return 0;
+    if (!(r * ((1.0 - p) / p) < detail::kRandResultLimit)) {
+        throw std::invalid_argument("statcpp::nbinom_rand: result is too large to represent");
     }
 
     // Negative binomial as Poisson-Gamma mixture
@@ -775,6 +813,7 @@ std::uint64_t nbinom_rand(double r, double p, Engine& engine)
  * @param p 各試行の成功確率
  * @return 生成された乱数
  * @throws std::invalid_argument p、r が NaN の場合(docs-ja/NAN_POLICY.md 第 5 節)
+ * @throws std::invalid_argument r が無限大、または平均 r (1 - p) / p が 2^63 以上の場合
  */
 inline std::uint64_t nbinom_rand(double r, double p)
 {

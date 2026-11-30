@@ -534,6 +534,7 @@ inline pca_result pca(const std::vector<std::vector<double>>& data,
  * @return Data projected onto principal component space (n x n_components)
  * @throws std::invalid_argument If data is empty, PCA components are empty, or dimensions don't match
  * @throws std::invalid_argument If pca.mean does not hold one mean per variable
+ * @throws std::invalid_argument If the rows of pca.components differ in width
  * @throws std::invalid_argument If the data contain NaN (docs/NAN_POLICY.md)
  *
  * @note The data are centered with the training mean stored in pca.mean, so new
@@ -558,6 +559,13 @@ inline std::vector<std::vector<double>> pca_transform(
     std::size_t n = data.size();
     std::size_t p = data[0].size();
     std::size_t n_components = pca.components[0].size();
+    // Every row of a hand-built components matrix must have the same width; a shorter row
+    // was read out of bounds (review R38)
+    for (const auto& row : pca.components) {
+        if (row.size() != n_components) {
+            throw std::invalid_argument("statcpp::pca_transform: rows of pca.components differ in width");
+        }
+    }
 
     // Check that data and PCA components dimensions match
     if (p != pca.components.size()) {

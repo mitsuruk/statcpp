@@ -685,3 +685,38 @@ TEST(RegularizedRegressionV060Test, UnstandardizedShiftInvariance) {
     EXPECT_NEAR(b.coefficients[1], a.coefficients[1], 1e-9);
     EXPECT_NEAR(b.coefficients[0], a.coefficients[0] - 10.0 * a.coefficients[1], 1e-9);
 }
+
+// ============================================================================
+// v0.8.0: input validation of cross-validation (review R38)
+// ============================================================================
+
+/**
+ * @brief Tests that inconsistent inputs of cv_ridge / cv_lasso throw
+ * @test An empty lambda grid, a y shorter than X and a test row of another width were
+ *       read out of bounds (ASan: SEGV, heap-buffer-overflow)
+ */
+TEST(CrossValidationV080Test, InvalidInputsThrow) {
+    std::vector<std::vector<double>> X;
+    std::vector<double> y;
+    for (int i = 0; i < 12; ++i) {
+        X.push_back({static_cast<double>(i), static_cast<double>(i % 3)});
+        y.push_back(2.0 * i + 1.0 + 0.1 * (i % 4));
+    }
+    const std::vector<double> grid{0.1, 1.0};
+    const std::vector<double> empty_grid;
+    EXPECT_THROW(statcpp::cv_ridge(X, y, empty_grid, 3, false), std::invalid_argument);
+    EXPECT_THROW(statcpp::cv_lasso(X, y, empty_grid, 3, false), std::invalid_argument);
+
+    std::vector<double> y_short(y.begin(), y.end() - 1);
+    EXPECT_THROW(statcpp::cv_ridge(X, y_short, grid, 3, false), std::invalid_argument);
+    EXPECT_THROW(statcpp::cv_lasso(X, y_short, grid, 3, false), std::invalid_argument);
+
+    auto X_ragged = X;
+    X_ragged[5].push_back(1.0);
+    EXPECT_THROW(statcpp::cv_ridge(X_ragged, y, grid, 3, false), std::invalid_argument);
+    EXPECT_THROW(statcpp::cv_lasso(X_ragged, y, grid, 3, false), std::invalid_argument);
+
+    const std::vector<std::vector<double>> X_empty;
+    const std::vector<double> y_empty;
+    EXPECT_THROW(statcpp::cv_ridge(X_empty, y_empty, grid, 3, false), std::invalid_argument);
+}

@@ -21,6 +21,7 @@
 #include <limits>
 #include <numeric>
 #include <stdexcept>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -891,6 +892,45 @@ inline regularized_regression_result elastic_net_regression(
 // Lambda Selection (Regularization Parameter Selection)
 // ============================================================================
 
+namespace detail {
+
+/**
+ * @brief Checks the inputs of cv_ridge() / cv_lasso()
+ *
+ * The fitting functions check only the training rows, so a test row of another width,
+ * a y shorter than X or an empty lambda grid were read out of bounds (review R38).
+ *
+ * @param X Predictor matrix (each row is one sample)
+ * @param y Response variable vector
+ * @param lambda_grid Vector of lambda values
+ * @param function_name Name used in the exception message
+ * @throws std::invalid_argument If X is empty, its rows differ in width, y has another
+ *         length than X, or lambda_grid is empty
+ */
+inline void require_cv_inputs(const std::vector<std::vector<double>>& X,
+                              const std::vector<double>& y,
+                              const std::vector<double>& lambda_grid,
+                              const char* function_name)
+{
+    const std::string name = std::string("statcpp::") + function_name;
+    if (X.empty()) {
+        throw std::invalid_argument(name + ": empty data");
+    }
+    if (X.size() != y.size()) {
+        throw std::invalid_argument(name + ": X and y must have same size");
+    }
+    for (const auto& row : X) {
+        if (row.size() != X[0].size()) {
+            throw std::invalid_argument(name + ": inconsistent number of predictors");
+        }
+    }
+    if (lambda_grid.empty()) {
+        throw std::invalid_argument(name + ": lambda_grid is empty");
+    }
+}
+
+} // namespace detail
+
 /**
  * @brief Select optimal lambda for Ridge regression using cross-validation
  *
@@ -902,6 +942,8 @@ inline regularized_regression_result elastic_net_regression(
  * @param lambda_grid Vector of lambda values to evaluate
  * @param k Number of folds (default: 5)
  * @return Pair of optimal lambda and cross-validation errors for each lambda
+ * @throws std::invalid_argument If X is empty, its rows differ in width, y has another length
+ *         than X, or lambda_grid is empty
  * @throws std::invalid_argument If the data contain NaN (docs/NAN_POLICY.md)
  */
 inline std::pair<double, std::vector<double>> cv_ridge(
@@ -912,6 +954,7 @@ inline std::pair<double, std::vector<double>> cv_ridge(
     bool shuffle = true)
 {
     // NaN is rejected, as glmnet does; regularized regression does not drop it (docs/NAN_POLICY.md)
+    detail::require_cv_inputs(X, y, lambda_grid, "cv_ridge");
     detail::require_no_nan_matrix(X, "cv_ridge");
     detail::require_no_nan(y.begin(), y.end(), "cv_ridge");
     if (detail::has_nan(lambda_grid.begin(), lambda_grid.end())) {
@@ -978,6 +1021,8 @@ inline std::pair<double, std::vector<double>> cv_ridge(
  * @param lambda_grid Vector of lambda values to evaluate
  * @param k Number of folds (default: 5)
  * @return Pair of optimal lambda and cross-validation errors for each lambda
+ * @throws std::invalid_argument If X is empty, its rows differ in width, y has another length
+ *         than X, or lambda_grid is empty
  * @throws std::invalid_argument If the data contain NaN (docs/NAN_POLICY.md)
  */
 inline std::pair<double, std::vector<double>> cv_lasso(
@@ -988,6 +1033,7 @@ inline std::pair<double, std::vector<double>> cv_lasso(
     bool shuffle = true)
 {
     // NaN is rejected, as glmnet does; regularized regression does not drop it (docs/NAN_POLICY.md)
+    detail::require_cv_inputs(X, y, lambda_grid, "cv_lasso");
     detail::require_no_nan_matrix(X, "cv_lasso");
     detail::require_no_nan(y.begin(), y.end(), "cv_lasso");
     if (detail::has_nan(lambda_grid.begin(), lambda_grid.end())) {

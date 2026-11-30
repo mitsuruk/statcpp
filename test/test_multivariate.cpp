@@ -347,3 +347,19 @@ TEST(EigenV070Test, InvalidMatrices) {
     EXPECT_EQ(empty.first, 0.0);
     EXPECT_TRUE(empty.second.empty());
 }
+
+// ============================================================================
+// v0.8.0: hand-built pca_result with ragged components (review R38)
+// ============================================================================
+
+/**
+ * @brief Tests that pca_transform rejects component rows of different widths
+ * @test {{0.6, 0.8}, {0.8}} was read out of bounds (ASan: heap-buffer-overflow)
+ */
+TEST(PCAV080Test, RaggedComponentsThrow) {
+    statcpp::pca_result model;
+    model.components = {{0.6, 0.8}, {0.8}};
+    model.mean = {0.0, 0.0};
+    const std::vector<std::vector<double>> data{{1.0, 2.0}, {3.0, 4.0}};
+    EXPECT_THROW(statcpp::pca_transform(data, model), std::invalid_argument);
+}

@@ -127,6 +127,7 @@ struct kmeans_result {
  * @param data Vector of data points
  * @param k Number of clusters
  * @return Initial cluster centroids
+ * @throws std::invalid_argument If data is empty, k is 0, or k exceeds number of data points
  * @throws std::invalid_argument If the data contain NaN (docs/NAN_POLICY.md)
  *
  * @note Arthur & Vassilvitskii (2007) "k-means++: the advantages of careful seeding"
@@ -137,6 +138,17 @@ inline std::vector<std::vector<double>> kmeans_plusplus_init(
 {
     // Clustering rejects NaN, as R's kmeans does (docs/NAN_POLICY.md #12)
     detail::require_no_nan_matrix(data, "kmeans_plusplus_init");
+    // Empty data made the index distribution (0, n - 1) wrap around and read out of bounds
+    // (review R38)
+    if (data.empty()) {
+        throw std::invalid_argument("statcpp::kmeans_plusplus_init: empty data");
+    }
+    if (k == 0) {
+        throw std::invalid_argument("statcpp::kmeans_plusplus_init: k must be positive");
+    }
+    if (k > data.size()) {
+        throw std::invalid_argument("statcpp::kmeans_plusplus_init: k exceeds number of data points");
+    }
     std::size_t n = data.size();
 
     std::vector<std::vector<double>> centroids;
@@ -198,7 +210,7 @@ inline std::vector<std::vector<double>> kmeans_plusplus_init(
  * @param max_iter Maximum number of iterations (default: 100)
  * @param tol Convergence tolerance (default: 1e-6)
  * @return Clustering result
- * @throws std::invalid_argument If data is empty, k is 0, or k exceeds number of data points
+ * @throws std::invalid_argument If data is empty, k is 0, k exceeds number of data points, or max_iter is 0
  * @throws std::invalid_argument If the data contain NaN (docs/NAN_POLICY.md)
  * @throws std::invalid_argument If tol is NaN (docs/NAN_POLICY.md section 5)
  */
@@ -216,6 +228,10 @@ inline kmeans_result kmeans(
     }
     if (k > data.size()) {
         throw std::invalid_argument("statcpp::kmeans: k exceeds number of data points");
+    }
+    // With max_iter = 0 no assignment step ran and the labels were not the nearest centroids
+    if (max_iter == 0) {
+        throw std::invalid_argument("statcpp::kmeans: max_iter must be positive");
     }
     // Clustering rejects NaN, as R's kmeans does (docs/NAN_POLICY.md #12)
     detail::require_param_not_nan(tol, "kmeans", "tol");

@@ -26,6 +26,16 @@ inputs below; each case was checked against R 4.4.2 or exact arithmetic.
   (standard error below 10 eps times the absolute mean). Paired differences such as
   {1.1, 2.2, 3.3, 4.4} - {1.0, 2.1, 3.2, 4.3}, which differ only by a few ulp, gave
   t = 5.5e14.
+- **Invalid inputs that were read out of bounds or hung** now throw `std::invalid_argument`:
+  `cv_ridge()` / `cv_lasso()` with an empty lambda grid, a `y` of another length than `X` or rows
+  of different widths (the 0.5.1 checks covered the training rows only);
+  `contingency_table()` with a category code of `SIZE_MAX`, which made the table size wrap to 0;
+  `kmeans_plusplus_init()` with empty data, `k = 0` or `k` above the number of points;
+  `kmeans()` with `max_iter = 0`; `pca_transform()` with component rows of different widths;
+  `nbinom_rand()` with an infinite `r` and `binomial_rand()` with `n` above 2^53 (both never
+  returned); `poisson_rand()`, `geometric_rand()` and `nbinom_rand()` whose result cannot be
+  represented (they saturated silently at `UINT64_MAX`). `binomial_rand()`, `geometric_rand()`
+  and `nbinom_rand()` now return 0 or `n` directly for p = 0 or 1.
 
 ### Upgrade notes
 

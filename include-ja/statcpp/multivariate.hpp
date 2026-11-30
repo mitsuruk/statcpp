@@ -527,6 +527,7 @@ inline pca_result pca(const std::vector<std::vector<double>>& data,
  * @return 主成分空間に射影されたデータ（n x n_components）
  * @throws std::invalid_argument データが空の場合、PCAの成分が空の場合、またはデータとPCAの次元が一致しない場合
  * @throws std::invalid_argument pca.mean が変数ごとの平均を保持していない場合
+ * @throws std::invalid_argument pca.components の行の幅が異なる場合
  * @throws std::invalid_argument データが NaN を含む場合(docs-ja/NAN_POLICY.md)
  *
  * @note データは pca.mean に保存された訓練データの平均で中心化します。そのため、
@@ -551,6 +552,13 @@ inline std::vector<std::vector<double>> pca_transform(
     std::size_t n = data.size();
     std::size_t p = data[0].size();
     std::size_t n_components = pca.components[0].size();
+    // 手で作った成分行列の各行は同じ幅でなければならない。短い行で範囲外を読んでいた
+    //（レビュー R38）
+    for (const auto& row : pca.components) {
+        if (row.size() != n_components) {
+            throw std::invalid_argument("statcpp::pca_transform: rows of pca.components differ in width");
+        }
+    }
 
     // データとPCA componentsの次元が一致するかチェック
     if (p != pca.components.size()) {

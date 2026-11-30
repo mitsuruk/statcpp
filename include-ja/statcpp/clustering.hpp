@@ -129,6 +129,7 @@ struct kmeans_result {
  * @param data データ点のベクトル (vector of data points)
  * @param k クラスタ数 (number of clusters)
  * @return 初期クラスタ中心 (initial cluster centroids)
+ * @throws std::invalid_argument データが空、kが0、またはkがデータ数を超える場合
  * @throws std::invalid_argument データが NaN を含む場合(docs-ja/NAN_POLICY.md)
  *
  * @note Arthur & Vassilvitskii (2007) "k-means++: the advantages of careful seeding"
@@ -139,6 +140,16 @@ inline std::vector<std::vector<double>> kmeans_plusplus_init(
 {
     // R の kmeans と同じく、クラスタリングでは NaN をエラーにする(docs-ja/NAN_POLICY.md #12)
     detail::require_no_nan_matrix(data, "kmeans_plusplus_init");
+    // 空のデータでは添字の分布 (0, n - 1) が巻き戻り、範囲外を読んでいた（レビュー R38）
+    if (data.empty()) {
+        throw std::invalid_argument("statcpp::kmeans_plusplus_init: empty data");
+    }
+    if (k == 0) {
+        throw std::invalid_argument("statcpp::kmeans_plusplus_init: k must be positive");
+    }
+    if (k > data.size()) {
+        throw std::invalid_argument("statcpp::kmeans_plusplus_init: k exceeds number of data points");
+    }
     std::size_t n = data.size();
 
     std::vector<std::vector<double>> centroids;
@@ -201,8 +212,8 @@ inline std::vector<std::vector<double>> kmeans_plusplus_init(
  * @param max_iter 最大反復回数 (maximum number of iterations, default: 100)
  * @param tol 収束判定の閾値 (convergence tolerance, default: 1e-6)
  * @return クラスタリング結果 (clustering result)
- * @throws std::invalid_argument データが空、kが0、またはkがデータ数を超える場合
- *         (if data is empty, k is 0, or k exceeds number of data points)
+ * @throws std::invalid_argument データが空、kが0、kがデータ数を超える、またはmax_iterが0の場合
+ *         (if data is empty, k is 0, k exceeds number of data points, or max_iter is 0)
  * @throws std::invalid_argument データが NaN を含む場合(docs-ja/NAN_POLICY.md)
  * @throws std::invalid_argument tol が NaN の場合(docs-ja/NAN_POLICY.md 第 5 節)
  */
@@ -220,6 +231,10 @@ inline kmeans_result kmeans(
     }
     if (k > data.size()) {
         throw std::invalid_argument("statcpp::kmeans: k exceeds number of data points");
+    }
+    // max_iter = 0 では割り当てが一度も行われず、ラベルが最寄りの重心にならなかった
+    if (max_iter == 0) {
+        throw std::invalid_argument("statcpp::kmeans: max_iter must be positive");
     }
     // R の kmeans と同じく、クラスタリングでは NaN をエラーにする(docs-ja/NAN_POLICY.md #12)
     detail::require_param_not_nan(tol, "kmeans", "tol");
