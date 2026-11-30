@@ -661,3 +661,31 @@ TEST(DispersionNanTest, WeightedVarianceThrows) {
         EXPECT_NE(std::string(e.what()).find("statcpp::weighted_stddev:"), std::string::npos) << e.what();
     }
 }
+
+// ============================================================================
+// v0.8.0: variance with the refined mean (review R29)
+// ============================================================================
+
+/**
+ * @brief Tests that constant data have exactly zero variance
+ * @test With the unrefined mean, {0.1, 0.1, 0.1} gave 2.9e-34; R's var gives 0
+ */
+TEST(VarianceV080Test, ConstantDataIsZero) {
+    std::vector<double> c3(3, 0.1);
+    EXPECT_EQ(statcpp::sample_variance(c3.begin(), c3.end()), 0.0);
+    EXPECT_EQ(statcpp::population_variance(c3.begin(), c3.end()), 0.0);
+    EXPECT_EQ(statcpp::mean_absolute_deviation(c3.begin(), c3.end()), 0.0);
+}
+
+/**
+ * @brief Tests the sample variance of data with a large common offset
+ * @test 1e5 timestamps 1.7e15 + 0.25 (i mod 401). Exact value (rational arithmetic)
+ *       837.8954491693354; R gives 837.89767585175855. The unrefined mean gave 4415281
+ */
+TEST(VarianceV080Test, LargeOffset) {
+    std::vector<double> x;
+    for (int i = 0; i < 100000; ++i) {
+        x.push_back(1.7e15 + 0.25 * (i % 401));
+    }
+    EXPECT_NEAR(statcpp::sample_variance(x.begin(), x.end()), 837.8954491693354, 837.9 * 1e-5);
+}

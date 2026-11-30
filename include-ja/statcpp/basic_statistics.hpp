@@ -108,6 +108,8 @@ std::size_t count(Iterator first, Iterator last)
  * @param last 終了イテレータ
  * @return 算術平均
  * @throws std::invalid_argument 空の範囲の場合
+ * @note R の mean.default と同じ補正の走査を行う（v0.8.0 から）。定数データでは値そのものを
+ *       返し、平均からの偏差が厳密に 0 になる。
  */
 template <typename Iterator>
 double mean(Iterator first, Iterator last)
@@ -116,11 +118,22 @@ double mean(Iterator first, Iterator last)
     if (n == 0) {
         throw std::invalid_argument("statcpp::mean: empty range");
     }
+    const double nd = static_cast<double>(n);
     double total = 0.0;
     for (auto it = first; it != last; ++it) {
         total += static_cast<double>(*it);
     }
-    return total / static_cast<double>(n);
+    double m = total / nd;
+    // R の mean.default と同じ補正の走査: 残差の平均を足して最初の総和の丸め誤差を除く.
+    // これにより定数データは値そのものになり, 中心化した偏差が厳密に 0 になる.
+    if (std::isfinite(m)) {
+        double residual = 0.0;
+        for (auto it = first; it != last; ++it) {
+            residual += static_cast<double>(*it) - m;
+        }
+        m += residual / nd;
+    }
+    return m;
 }
 
 /**
@@ -135,6 +148,8 @@ double mean(Iterator first, Iterator last)
  * @param proj 射影関数
  * @return 射影後の算術平均
  * @throws std::invalid_argument 空の範囲の場合
+ * @note R の mean.default と同じ補正の走査を行う（v0.8.0 から）。定数データでは値そのものを
+ *       返し、平均からの偏差が厳密に 0 になる。
  */
 template <typename Iterator, typename Projection>
 double mean(Iterator first, Iterator last, Projection proj)
@@ -143,11 +158,22 @@ double mean(Iterator first, Iterator last, Projection proj)
     if (n == 0) {
         throw std::invalid_argument("statcpp::mean: empty range");
     }
+    const double nd = static_cast<double>(n);
     double total = 0.0;
     for (auto it = first; it != last; ++it) {
         total += static_cast<double>(std::invoke(proj, *it));
     }
-    return total / static_cast<double>(n);
+    double m = total / nd;
+    // R の mean.default と同じ補正の走査: 残差の平均を足して最初の総和の丸め誤差を除く.
+    // これにより定数データは値そのものになり, 中心化した偏差が厳密に 0 になる.
+    if (std::isfinite(m)) {
+        double residual = 0.0;
+        for (auto it = first; it != last; ++it) {
+            residual += static_cast<double>(std::invoke(proj, *it)) - m;
+        }
+        m += residual / nd;
+    }
+    return m;
 }
 
 // ============================================================================

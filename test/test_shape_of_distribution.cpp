@@ -257,3 +257,20 @@ TEST(ShapeProjectionTest, KurtosisWithProjection) {
                                                [](const Item& i) { return i.value; });
     EXPECT_LT(result, 0.0);  // Uniform-like, should be platykurtic
 }
+
+// ============================================================================
+// v0.8.0: constant data are detected (review R29)
+// ============================================================================
+
+/**
+ * @brief Tests that constant data whose value is not representable throw
+ * @test {0.1, 0.1, 0.1} gave skewness -1 and kurtosis -2; e1071 gives NaN
+ */
+TEST(ShapeV080Test, NonRepresentableConstantThrows) {
+    std::vector<double> c3(3, 0.1);
+    std::vector<double> c10(10, 0.01);
+    EXPECT_THROW(statcpp::population_skewness(c3.begin(), c3.end()), std::invalid_argument);
+    EXPECT_THROW(statcpp::population_kurtosis(c3.begin(), c3.end()), std::invalid_argument);
+    EXPECT_THROW(statcpp::sample_skewness(c10.begin(), c10.end()), std::invalid_argument);
+    EXPECT_THROW(statcpp::sample_kurtosis(c10.begin(), c10.end()), std::invalid_argument);
+}

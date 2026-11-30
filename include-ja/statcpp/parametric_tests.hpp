@@ -239,7 +239,8 @@ inline test_result z_test_proportion_two_sample(std::size_t successes1, std::siz
  * @param mu0 帰無仮説の母平均
  * @param alt 対立仮説の種類（デフォルト: 両側検定）
  * @return test_result 検定結果（t統計量、p値、自由度）
- * @throws std::invalid_argument 要素数が2未満、または分散が0の場合
+ * @throws std::invalid_argument 要素数が2未満、または分散が0、またはデータが実質的に定数
+ *         (標準誤差が 10 eps |平均| 未満。R の t.test() と同じ)の場合
  * @throws std::invalid_argument mu0 が NaN の場合(docs-ja/NAN_POLICY.md 第 5 節)
  *
  * @note R の既定と同じく、NaN を除去してから計算する(docs-ja/NAN_POLICY.md)。
@@ -262,11 +263,13 @@ test_result t_test(Iterator first, Iterator last, double mu0,
     double mean_val = statcpp::mean(first, last);
     double s = statcpp::sample_stddev(first, last);
 
-    if (s == 0.0) {
-        throw std::invalid_argument("statcpp::t_test: zero variance");
-    }
-
     double se = s / std::sqrt(static_cast<double>(n));
+
+    // 標準誤差が 10 eps |平均| 未満なら, データは丸め誤差を除いて定数である.
+    // R の t.test() も同じ判定で "data are essentially constant" として停止する.
+    if (s == 0.0 || se < 10.0 * std::numeric_limits<double>::epsilon() * std::abs(mean_val)) {
+        throw std::invalid_argument("statcpp::t_test: zero variance (data are essentially constant)");
+    }
     double t = (mean_val - mu0) / se;
     double df = static_cast<double>(n - 1);
 
@@ -301,7 +304,8 @@ test_result t_test(Iterator first, Iterator last, double mu0,
  * @param last2 第2標本の終了イテレータ
  * @param alt 対立仮説の種類（デフォルト: 両側検定）
  * @return test_result 検定結果（t統計量、p値、自由度）
- * @throws std::invalid_argument いずれかの標本の要素数が2未満、または分散が0の場合
+ * @throws std::invalid_argument いずれかの標本の要素数が2未満、または分散が0、またはデータが実質的に定数
+ *         (標準誤差が 10 eps |平均| 未満。R の t.test() と同じ)の場合
  *
  * @note R の既定と同じく、NaN を除去してから計算する(docs-ja/NAN_POLICY.md)。
  */
@@ -333,8 +337,10 @@ test_result t_test_two_sample(Iterator1 first1, Iterator1 last1,
     double sp2 = ((n1 - 1) * var1 + (n2 - 1) * var2) / df;
     double se = std::sqrt(sp2 * (1.0 / n1 + 1.0 / n2));
 
-    if (se == 0.0) {
-        throw std::invalid_argument("statcpp::t_test_two_sample: zero variance");
+    // 標準誤差が 10 eps |平均| 未満なら, データは丸め誤差を除いて定数である.
+    // R の t.test() も同じ判定で "data are essentially constant" として停止する.
+    if (se == 0.0 || se < 10.0 * std::numeric_limits<double>::epsilon() * std::max(std::abs(mean1), std::abs(mean2))) {
+        throw std::invalid_argument("statcpp::t_test_two_sample: zero variance (data are essentially constant)");
     }
 
     double t = (mean1 - mean2) / se;
@@ -370,7 +376,8 @@ test_result t_test_two_sample(Iterator1 first1, Iterator1 last1,
  * @param last2 第2標本の終了イテレータ
  * @param alt 対立仮説の種類（デフォルト: 両側検定）
  * @return test_result 検定結果（t統計量、p値、Welch近似自由度）
- * @throws std::invalid_argument いずれかの標本の要素数が2未満、または分散が0の場合
+ * @throws std::invalid_argument いずれかの標本の要素数が2未満、または分散が0、またはデータが実質的に定数
+ *         (標準誤差が 10 eps |平均| 未満。R の t.test() と同じ)の場合
  *
  * @note R の既定と同じく、NaN を除去してから計算する(docs-ja/NAN_POLICY.md)。
  */
@@ -401,8 +408,10 @@ test_result t_test_welch(Iterator1 first1, Iterator1 last1,
     double se2 = var2 / n2;
     double se = std::sqrt(se1 + se2);
 
-    if (se == 0.0) {
-        throw std::invalid_argument("statcpp::t_test_welch: zero variance");
+    // 標準誤差が 10 eps |平均| 未満なら, データは丸め誤差を除いて定数である.
+    // R の t.test() も同じ判定で "data are essentially constant" として停止する.
+    if (se == 0.0 || se < 10.0 * std::numeric_limits<double>::epsilon() * std::max(std::abs(mean1), std::abs(mean2))) {
+        throw std::invalid_argument("statcpp::t_test_welch: zero variance (data are essentially constant)");
     }
 
     // Welch–Satterthwaite approximation

@@ -688,3 +688,39 @@ TEST(ChisqIndependenceV060Test, ZeroMarginThrows) {
     EXPECT_THROW(statcpp::chisq_test_independence({{10, 20, 0}, {20, 10, 0}}), std::invalid_argument);
     EXPECT_THROW(statcpp::chisq_test_independence({{10, 20}, {0, 0}, {20, 10}}), std::invalid_argument);
 }
+
+// ============================================================================
+// v0.8.0: essentially constant data (review R29)
+// ============================================================================
+
+/**
+ * @brief Tests that constant data throw in the one-sample t-test
+ * @test {0.1, 0.1, 0.1} gave t = 1.0e16, p = 9.6e-33; R stops with "data are essentially constant"
+ */
+TEST(TTestV080Test, NonRepresentableConstantThrows) {
+    std::vector<double> c3(3, 0.1);
+    EXPECT_THROW(statcpp::t_test(c3.begin(), c3.end(), 0.0), std::invalid_argument);
+    EXPECT_THROW(statcpp::t_test(c3.begin(), c3.end(), 0.1), std::invalid_argument);
+}
+
+/**
+ * @brief Tests that differences that are constant up to rounding throw in the paired t-test
+ * @test The differences of {1.1, 2.2, 3.3, 4.4} and {1.0, 2.1, 3.2, 4.3} differ by a few ulp;
+ *       statcpp gave t = 5.5e14, R stops with "data are essentially constant"
+ */
+TEST(TTestV080Test, PairedEssentiallyConstantThrows) {
+    std::vector<double> a{1.1, 2.2, 3.3, 4.4};
+    std::vector<double> b{1.0, 2.1, 3.2, 4.3};
+    EXPECT_THROW(statcpp::t_test_paired(a.begin(), a.end(), b.begin(), b.end()), std::invalid_argument);
+}
+
+/**
+ * @brief Tests that two constant samples throw in the two-sample t-tests
+ * @test Both samples are constant up to rounding
+ */
+TEST(TTestV080Test, TwoSampleConstantThrows) {
+    std::vector<double> x(4, 0.1);
+    std::vector<double> y(5, 0.7);
+    EXPECT_THROW(statcpp::t_test_two_sample(x.begin(), x.end(), y.begin(), y.end()), std::invalid_argument);
+    EXPECT_THROW(statcpp::t_test_welch(x.begin(), x.end(), y.begin(), y.end()), std::invalid_argument);
+}

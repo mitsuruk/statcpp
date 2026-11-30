@@ -239,7 +239,8 @@ inline test_result z_test_proportion_two_sample(std::size_t successes1, std::siz
  * @param mu0 Population mean under null hypothesis
  * @param alt Type of alternative hypothesis (default: two-sided)
  * @return test_result Test result (t-statistic, p-value, degrees of freedom)
- * @throws std::invalid_argument If number of elements is less than 2 or variance is zero
+ * @throws std::invalid_argument If number of elements is less than 2 or variance is zero or the data are essentially
+ *         constant (standard error below 10 eps |mean|, as R's t.test())
  * @throws std::invalid_argument If mu0 is NaN (docs/NAN_POLICY.md section 5)
  *
  * @note NaN values are removed before computing, as R does by default (docs/NAN_POLICY.md).
@@ -262,11 +263,13 @@ test_result t_test(Iterator first, Iterator last, double mu0,
     double mean_val = statcpp::mean(first, last);
     double s = statcpp::sample_stddev(first, last);
 
-    if (s == 0.0) {
-        throw std::invalid_argument("statcpp::t_test: zero variance");
-    }
-
     double se = s / std::sqrt(static_cast<double>(n));
+
+    // A standard error below 10 eps |mean| means the data are constant up to rounding;
+    // R's t.test() stops with "data are essentially constant" by the same test.
+    if (s == 0.0 || se < 10.0 * std::numeric_limits<double>::epsilon() * std::abs(mean_val)) {
+        throw std::invalid_argument("statcpp::t_test: zero variance (data are essentially constant)");
+    }
     double t = (mean_val - mu0) / se;
     double df = static_cast<double>(n - 1);
 
@@ -301,7 +304,8 @@ test_result t_test(Iterator first, Iterator last, double mu0,
  * @param last2 End iterator of second sample
  * @param alt Type of alternative hypothesis (default: two-sided)
  * @return test_result Test result (t-statistic, p-value, degrees of freedom)
- * @throws std::invalid_argument If either sample has less than 2 elements or variance is zero
+ * @throws std::invalid_argument If either sample has less than 2 elements or variance is zero or the data are essentially
+ *         constant (standard error below 10 eps |mean|, as R's t.test())
  *
  * @note NaN values are removed before computing, as R does by default (docs/NAN_POLICY.md).
  */
@@ -333,8 +337,10 @@ test_result t_test_two_sample(Iterator1 first1, Iterator1 last1,
     double sp2 = ((n1 - 1) * var1 + (n2 - 1) * var2) / df;
     double se = std::sqrt(sp2 * (1.0 / n1 + 1.0 / n2));
 
-    if (se == 0.0) {
-        throw std::invalid_argument("statcpp::t_test_two_sample: zero variance");
+    // A standard error below 10 eps |mean| means the data are constant up to rounding;
+    // R's t.test() stops with "data are essentially constant" by the same test.
+    if (se == 0.0 || se < 10.0 * std::numeric_limits<double>::epsilon() * std::max(std::abs(mean1), std::abs(mean2))) {
+        throw std::invalid_argument("statcpp::t_test_two_sample: zero variance (data are essentially constant)");
     }
 
     double t = (mean1 - mean2) / se;
@@ -370,7 +376,8 @@ test_result t_test_two_sample(Iterator1 first1, Iterator1 last1,
  * @param last2 End iterator of second sample
  * @param alt Type of alternative hypothesis (default: two-sided)
  * @return test_result Test result (t-statistic, p-value, Welch approximation degrees of freedom)
- * @throws std::invalid_argument If either sample has less than 2 elements or variance is zero
+ * @throws std::invalid_argument If either sample has less than 2 elements or variance is zero or the data are essentially
+ *         constant (standard error below 10 eps |mean|, as R's t.test())
  *
  * @note NaN values are removed before computing, as R does by default (docs/NAN_POLICY.md).
  */
@@ -401,8 +408,10 @@ test_result t_test_welch(Iterator1 first1, Iterator1 last1,
     double se2 = var2 / n2;
     double se = std::sqrt(se1 + se2);
 
-    if (se == 0.0) {
-        throw std::invalid_argument("statcpp::t_test_welch: zero variance");
+    // A standard error below 10 eps |mean| means the data are constant up to rounding;
+    // R's t.test() stops with "data are essentially constant" by the same test.
+    if (se == 0.0 || se < 10.0 * std::numeric_limits<double>::epsilon() * std::max(std::abs(mean1), std::abs(mean2))) {
+        throw std::invalid_argument("statcpp::t_test_welch: zero variance (data are essentially constant)");
     }
 
     // Welch-Satterthwaite approximation

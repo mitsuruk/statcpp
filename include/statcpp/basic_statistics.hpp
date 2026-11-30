@@ -109,6 +109,8 @@ std::size_t count(Iterator first, Iterator last)
  * @param last End iterator
  * @return Arithmetic mean
  * @throws std::invalid_argument If range is empty
+ * @note Uses a refinement pass as R's mean.default does (since v0.8.0), so constant data
+ *       give exactly their value and the deviations from the mean are exactly zero.
  */
 template <typename Iterator>
 double mean(Iterator first, Iterator last)
@@ -117,11 +119,23 @@ double mean(Iterator first, Iterator last)
     if (n == 0) {
         throw std::invalid_argument("statcpp::mean: empty range");
     }
+    const double nd = static_cast<double>(n);
     double total = 0.0;
     for (auto it = first; it != last; ++it) {
         total += static_cast<double>(*it);
     }
-    return total / static_cast<double>(n);
+    double m = total / nd;
+    // Refinement pass, as R's mean.default does: adding the mean of the residuals
+    // removes the rounding error of the first sum, so constant data give exactly
+    // their value and centred deviations are exactly zero.
+    if (std::isfinite(m)) {
+        double residual = 0.0;
+        for (auto it = first; it != last; ++it) {
+            residual += static_cast<double>(*it) - m;
+        }
+        m += residual / nd;
+    }
+    return m;
 }
 
 /**
@@ -136,6 +150,8 @@ double mean(Iterator first, Iterator last)
  * @param proj Projection function
  * @return Arithmetic mean of projected values
  * @throws std::invalid_argument If range is empty
+ * @note Uses a refinement pass as R's mean.default does (since v0.8.0), so constant data
+ *       give exactly their value and the deviations from the mean are exactly zero.
  */
 template <typename Iterator, typename Projection>
 double mean(Iterator first, Iterator last, Projection proj)
@@ -144,11 +160,23 @@ double mean(Iterator first, Iterator last, Projection proj)
     if (n == 0) {
         throw std::invalid_argument("statcpp::mean: empty range");
     }
+    const double nd = static_cast<double>(n);
     double total = 0.0;
     for (auto it = first; it != last; ++it) {
         total += static_cast<double>(std::invoke(proj, *it));
     }
-    return total / static_cast<double>(n);
+    double m = total / nd;
+    // Refinement pass, as R's mean.default does: adding the mean of the residuals
+    // removes the rounding error of the first sum, so constant data give exactly
+    // their value and centred deviations are exactly zero.
+    if (std::isfinite(m)) {
+        double residual = 0.0;
+        for (auto it = first; it != last; ++it) {
+            residual += static_cast<double>(std::invoke(proj, *it)) - m;
+        }
+        m += residual / nd;
+    }
+    return m;
 }
 
 // ============================================================================

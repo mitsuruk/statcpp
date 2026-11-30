@@ -513,3 +513,18 @@ TEST(KendallTauV060Test, AllTiedThrows) {
     const std::vector<double> y = {1.0, 1.0, 2.0};
     EXPECT_NO_THROW(statcpp::kendall_tau(x.begin(), x.end(), y.begin(), y.end()));
 }
+
+// ============================================================================
+// v0.8.0: constant data are detected (review R29)
+// ============================================================================
+
+/**
+ * @brief Tests that a non-representable constant column throws
+ * @test {0.1, 0.1, 0.1} against {1, 2, 3} returned r = 0; R returns NA with a warning
+ */
+TEST(PearsonV080Test, NonRepresentableConstantThrows) {
+    std::vector<double> c3(3, 0.1);
+    std::vector<double> x{1.0, 2.0, 3.0};
+    EXPECT_THROW(statcpp::pearson_correlation(c3.begin(), c3.end(), x.begin(), x.end()),
+                 std::invalid_argument);
+}

@@ -4,6 +4,35 @@ This document records the change history of the statcpp library.
 
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+Corrections from the full review of 0.7.0 (review items R29-R39). Results change for the
+inputs below; each case was checked against R 4.4.2 or exact arithmetic.
+
+### Fixed
+
+- **`mean()` and everything centred on it** (variances, standard deviations, coefficient of
+  variation, mean absolute deviation, weighted variance, skewness, kurtosis, Pearson
+  correlation, t-tests, effect sizes, normality tests, autocorrelation): `mean()` summed once
+  and divided, so its rounding error was never removed. Constant data whose value is not
+  representable, such as {0.1, 0.1, 0.1}, got a mean one ulp off; every deviation was then
+  the same tiny non-zero number and passed the zero-variance checks: `population_skewness()`
+  returned -1, `pearson_correlation()` with {1, 2, 3} returned 0, and `t_test()` returned
+  t = 1.0e16, p = 9.6e-33 instead of throwing. With a large common offset the error entered
+  the variance as about n delta^2: 1e5 timestamps near 1.7e15 gave a sample variance of
+  4415281 instead of 837.9. `mean()` now adds a refinement pass, as R's `mean.default` does.
+- **`t_test()`, `t_test_paired()`, `t_test_two_sample()`, `t_test_welch()`**: Data that are
+  constant up to rounding now throw `std::invalid_argument`, using R's `t.test()` criterion
+  (standard error below 10 eps times the absolute mean). Paired differences such as
+  {1.1, 2.2, 3.3, 4.4} - {1.0, 2.1, 3.2, 4.3}, which differ only by a few ulp, gave
+  t = 5.5e14.
+
+### Upgrade notes
+
+- `mean()` and the functions above may change in the last digits for ordinary data.
+- Constant data that are not exactly representable now throw `std::invalid_argument` in the
+  functions that already threw for exactly constant data.
+
 ## [0.7.0] - 2026-11-27
 
 Statistical corrections, continued from 0.6.0, and survival functions for the t, F, chi-square

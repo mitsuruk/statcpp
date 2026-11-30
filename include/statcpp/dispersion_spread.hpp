@@ -7,12 +7,13 @@
  *
  * @note Numerical stability: Variance and standard deviation functions use the two-pass
  *       algorithm (first pass computes the mean, second pass computes the sum of squared
- *       deviations from the mean). This is numerically stable for typical datasets.
- *       For extreme cases where all values are very large with tiny relative differences
- *       (e.g., values near 1e15 differing by 1e-2), precision may be limited by the
- *       ~15 significant digits of IEEE 754 double-precision arithmetic. This limitation
- *       is inherent to floating-point representation and applies to all algorithms
- *       including Welford's method. R uses the same two-pass approach.
+ *       deviations from the mean). The mean comes from statcpp::mean, which adds a
+ *       refinement pass as R's mean.default does (since v0.8.0). Without it, the rounding
+ *       error of the mean entered the variance as about n * delta^2 / (n - 1): for 1e5
+ *       timestamps near 1.7e15 the sample variance was 4.4e6 instead of 837.9, and constant
+ *       data such as {0.1, 0.1, 0.1} gave a tiny positive variance instead of 0.
+ *       Values whose spread is below the double-precision resolution of their magnitude
+ *       (about 1e-16 relative) still cannot be resolved by any algorithm.
  */
 
 #pragma once

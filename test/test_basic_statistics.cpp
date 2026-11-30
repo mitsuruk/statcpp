@@ -597,3 +597,34 @@ TEST(BasicStatisticsNanTest, ArgminArgmaxAllNaNThrow) {
     EXPECT_THROW(statcpp::argmin(all_nan.begin(), all_nan.end()), std::invalid_argument);
     EXPECT_THROW(statcpp::argmax(all_nan.begin(), all_nan.end()), std::invalid_argument);
 }
+
+// ============================================================================
+// v0.8.0: refinement pass of mean (review R29)
+// ============================================================================
+
+/**
+ * @brief Tests that the mean of constant data is exactly the constant
+ * @test 0.1 is not representable, so a single sum gave 0.10000000000000002 for three of them;
+ *       R's mean(rep(0.1, 3)) == 0.1 is TRUE
+ */
+TEST(MeanV080Test, ConstantDataIsExact) {
+    std::vector<double> c3(3, 0.1);
+    std::vector<double> c10(10, 0.01);
+    EXPECT_EQ(statcpp::mean(c3.begin(), c3.end()), 0.1);
+    EXPECT_EQ(statcpp::mean(c10.begin(), c10.end()), 0.01);
+    auto id = [](double v) { return v; };
+    EXPECT_EQ(statcpp::mean(c3.begin(), c3.end(), id), 0.1);
+}
+
+/**
+ * @brief Tests the mean of data with a large common offset
+ * @test 1e5 timestamps 1.7e15 + 0.25 (i mod 401); the exact mean (rational arithmetic) is
+ *       1700000000000050. The single sum was off by about 2100
+ */
+TEST(MeanV080Test, LargeOffset) {
+    std::vector<double> x;
+    for (int i = 0; i < 100000; ++i) {
+        x.push_back(1.7e15 + 0.25 * (i % 401));
+    }
+    EXPECT_NEAR(statcpp::mean(x.begin(), x.end()), 1700000000000050.0, 1.0);
+}
