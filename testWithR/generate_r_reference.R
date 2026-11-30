@@ -1510,6 +1510,39 @@ local({
     }
 })
 
+# v0.8.0 (R37): Gamma GLMs whose start must pass through the link. glm_fit() started from
+# eta = mean(y): the canonical inverse link diverged for mean(y) above about 1.4 and the log
+# link for mean(y) above about 100.
+local({
+    x1 <- c(1.2, 2.3, 3.1, 4.8, 5.0, 6.7, 7.4, 8.9, 9.3, 10.6)
+    x2 <- c(0.5, -0.3, 1.1, 0.2, -0.8, 0.9, -0.1, 0.4, -0.6, 0.7)
+    X  <- cbind(x1, x2)
+    cases <- list(
+        list(name = "GammaInverseGlm", note = "R: glm(y ~ x1 + x2, family = Gamma()) (canonical inverse link)",
+             family = Gamma(), y = c(1.8, 2.4, 2.1, 3.0, 2.9, 3.5, 3.3, 4.1, 3.9, 4.6)),
+        list(name = "GammaLogLargeMeanGlm", note = "R: glm(y ~ x1 + x2, family = Gamma(link = \"log\")) with mean(y) above 100",
+             family = Gamma(link = "log"), y = c(120, 135, 160, 150, 190, 210, 205, 250, 240, 300)))
+    for (cs in cases) {
+        y   <- cs$y
+        fit <- glm(y ~ x1 + x2, family = cs$family, control = glm.control(epsilon = 1e-16, maxit = 200))
+        nul <- glm(y ~ 1, family = cs$family, control = glm.control(epsilon = 1e-16, maxit = 200))
+        ll  <- as.numeric(logLik(fit))
+        ll0 <- as.numeric(logLik(nul))
+        n   <- length(y)
+        emit(cs$name, cs$note,
+             data   = list(x = X, y = y),
+             expect = list(
+                 coefficients = unname(coef(fit)),
+                 residual_deviance = fit$deviance, null_deviance = fit$null.deviance,
+                 log_likelihood = ll, null_log_likelihood = ll0,
+                 aic = AIC(fit), bic = BIC(fit),
+                 mcfadden = 1 - ll / ll0,
+                 nagelkerke = (1 - exp(2 * (ll0 - ll) / n)) / (1 - exp(2 * ll0 / n))),
+             rtol = 1e-8,
+             caveat = "R is run with glm.control(epsilon = 1e-16): with 1e-14 its deviance-based stopping rule left the coefficients 1.5e-8 short of convergence.")
+    }
+})
+
 # v0.7.0 (R18): a regression whose slope p-value is far below machine epsilon.
 # Before v0.7.0 the coefficient and model p-values were 1 - CDF.
 local({

@@ -149,6 +149,29 @@ inline double inverse_link(double eta, link_function link)
 }
 
 /**
+ * @brief 線形予測子が分布族とリンクに対して妥当かを判定する
+ *
+ * すべての要素が有限でなければならない。逆数リンクでは、二項・ポアソン・ガンマ族で平均 1 / eta が
+ * 正、正規族で eta が 0 でないことを要する(R の valideta() / validmu() と同じ)。
+ *
+ * @param eta 線形予測子
+ * @param family 分布族
+ * @param link リンク関数
+ * @return glm_fit() が使える線形予測子なら true
+ */
+inline bool linear_predictor_valid(const std::vector<double>& eta, distribution_family family,
+                                   link_function link)
+{
+    for (double e : eta) {
+        if (!std::isfinite(e)) return false;
+        if (link == link_function::inverse) {
+            if (family == distribution_family::gaussian ? e == 0.0 : e <= 0.0) return false;
+        }
+    }
+    return true;
+}
+
+/**
  * @brief リンク関数の微分 d(eta)/d(mu) = g'(mu)
  *
  * リンク関数の期待値 mu に関する微分を計算します。
@@ -467,6 +490,9 @@ inline double glm_log_likelihood(const std::vector<double>& y,
  *       これらのフィールドを使用する前に、必ず glm_result::converged を確認してください。
  *
  * @note R の na.omit と同じく、NaN を含む観測(行)を除去してから計算する(docs-ja/NAN_POLICY.md)。
+ * @note 初期値はすべての分布族で link(mean(y)) とし、R の glm.fit と同じく、線形予測子が分布族と
+ *       リンクに対して不正になる刻みは最大 30 回半分にする（v0.8.0 から）。以前は Gamma と正規族が
+ *       eta = mean(y) から始まり、逆数リンクは mean(y) が約 1.4、log リンクは約 100 を超えると発散した。
  */
 inline glm_result glm_fit(
     const std::vector<std::vector<double>>& X,
@@ -530,7 +556,10 @@ inline glm_result glm_fit(
             eta_init = detail::link_transform(y_mean, link);
             break;
         default:
-            eta_init = y_mean;
+            // R の mustart と同じく初期値はリンク関数を通す: eta = mean(y) では逆数リンクの Gamma が
+            // mu = 1 / mean(y) から始まり mean(y) が約 1.4 を超えると発散し、log リンクは mu = exp(mean(y))
+            // から始まっていた（レビュー R37）
+            eta_init = detail::link_transform(y_mean, link);
             break;
     }
 
@@ -572,6 +601,22 @@ inline glm_result glm_fit(
             break;  // 数値的に不安定な場合は終了
         }
 
+        // R の glm.fit と同じ段階的縮小: 線形予測子が分布族とリンクに対して不正な間は、
+        // 前の係数の方へ半分ずつ戻す
+        std::vector<double> eta_new = detail::matrix_vector_multiply(X_design, beta_new);
+        constexpr int kMaxHalvings = 30;
+        int halvings = 0;
+        while (!detail::linear_predictor_valid(eta_new, family, link) && halvings < kMaxHalvings) {
+            for (std::size_t j = 0; j < p_full; ++j) {
+                beta_new[j] = 0.5 * (beta_new[j] + beta[j]);
+            }
+            eta_new = detail::matrix_vector_multiply(X_design, beta_new);
+            ++halvings;
+        }
+        if (!detail::linear_predictor_valid(eta_new, family, link)) {
+            break;  // 妥当な刻みがない: converged = false を返す
+        }
+
         // 収束判定
         double max_change = 0.0;
         for (std::size_t j = 0; j < p_full; ++j) {
@@ -585,7 +630,7 @@ inline glm_result glm_fit(
         beta = beta_new;
 
         // eta と mu を更新
-        eta = detail::matrix_vector_multiply(X_design, beta);
+        eta = eta_new;
         for (std::size_t i = 0; i < n; ++i) {
             mu[i] = detail::inverse_link(eta[i], link);
         }

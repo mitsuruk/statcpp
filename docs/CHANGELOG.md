@@ -81,6 +81,12 @@ inputs below; each case was checked against R 4.4.2 or exact arithmetic.
   does not converge throws `std::runtime_error`. The prefactor still loses accuracy for very
   large shapes (relative error about 2e-7 at 1e8 and 3e-5 at 1e10); this is documented on
   `betainc()`.
+- **`glm_fit()`**: The Gamma and Gaussian families started from eta = mean(y) instead of
+  link(mean(y)). With the canonical inverse link the start mean was 1 / mean(y) and the fit
+  diverged for any mean(y) above about 1.4 (coefficients near -1.6e22 where R converges in four
+  iterations), and with the log link the start mean was exp(mean(y)), so fits failed from
+  mean(y) of about 100. The start now passes through the link for every family, and a step
+  whose linear predictor is invalid for the family and link is halved, as in R's `glm.fit()`.
 - **Invalid inputs that were read out of bounds or hung** now throw `std::invalid_argument`:
   `cv_ridge()` / `cv_lasso()` with an empty lambda grid, a `y` of another length than `X` or rows
   of different widths (the 0.5.1 checks covered the training rows only);

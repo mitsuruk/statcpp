@@ -149,6 +149,30 @@ inline double inverse_link(double eta, link_function link)
 }
 
 /**
+ * @brief Whether a linear predictor is valid for the family and link
+ *
+ * Every element must be finite. With the inverse link the mean 1 / eta must be positive
+ * for the binomial, Poisson and gamma families and eta must be non-zero for the Gaussian
+ * family, as R's valideta() / validmu() require.
+ *
+ * @param eta Linear predictor
+ * @param family Distribution family
+ * @param link Link function
+ * @return true if glm_fit() may use the linear predictor
+ */
+inline bool linear_predictor_valid(const std::vector<double>& eta, distribution_family family,
+                                   link_function link)
+{
+    for (double e : eta) {
+        if (!std::isfinite(e)) return false;
+        if (link == link_function::inverse) {
+            if (family == distribution_family::gaussian ? e == 0.0 : e <= 0.0) return false;
+        }
+    }
+    return true;
+}
+
+/**
  * @brief Derivative of link function d(eta)/d(mu) = g'(mu)
  *
  * Calculates the derivative of the link function with respect to the expected value mu.
@@ -468,6 +492,10 @@ inline double glm_log_likelihood(const std::vector<double>& y,
  *
  * @note Observations (rows) containing NaN are removed before computing, as R's na.omit does
  *       (docs/NAN_POLICY.md).
+ * @note The start is link(mean(y)) for every family and, as in R's glm.fit, a step whose
+ *       linear predictor is invalid for the family and link is halved up to 30 times (since
+ *       v0.8.0). Before, Gamma and Gaussian started from eta = mean(y), so the inverse link
+ *       diverged for mean(y) above about 1.4 and the log link for mean(y) above about 100.
  */
 inline glm_result glm_fit(
     const std::vector<std::vector<double>>& X,
@@ -531,7 +559,10 @@ inline glm_result glm_fit(
             eta_init = detail::link_transform(y_mean, link);
             break;
         default:
-            eta_init = y_mean;
+            // The start must pass through the link, as R's mustart does: eta = mean(y) gave
+            // Gamma with the inverse link a start mu = 1 / mean(y), which diverged for any
+            // mean(y) above about 1.4, and the log link mu = exp(mean(y)) (review R37)
+            eta_init = detail::link_transform(y_mean, link);
             break;
     }
 
@@ -573,6 +604,22 @@ inline glm_result glm_fit(
             break;  // Exit if numerically unstable
         }
 
+        // Step halving, as R's glm.fit does: move halfway back towards the previous
+        // coefficients while the linear predictor is invalid for the family and link
+        std::vector<double> eta_new = detail::matrix_vector_multiply(X_design, beta_new);
+        constexpr int kMaxHalvings = 30;
+        int halvings = 0;
+        while (!detail::linear_predictor_valid(eta_new, family, link) && halvings < kMaxHalvings) {
+            for (std::size_t j = 0; j < p_full; ++j) {
+                beta_new[j] = 0.5 * (beta_new[j] + beta[j]);
+            }
+            eta_new = detail::matrix_vector_multiply(X_design, beta_new);
+            ++halvings;
+        }
+        if (!detail::linear_predictor_valid(eta_new, family, link)) {
+            break;  // No valid step: report converged = false
+        }
+
         // Convergence check
         double max_change = 0.0;
         for (std::size_t j = 0; j < p_full; ++j) {
@@ -586,7 +633,7 @@ inline glm_result glm_fit(
         beta = beta_new;
 
         // Update eta and mu
-        eta = detail::matrix_vector_multiply(X_design, beta);
+        eta = eta_new;
         for (std::size_t i = 0; i < n; ++i) {
             mu[i] = detail::inverse_link(eta[i], link);
         }

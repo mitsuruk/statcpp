@@ -315,6 +315,56 @@ struct GammaGlmLikelihood {
 };
 
 /**
+ * @brief R: glm(y ~ x1 + x2, family = Gamma()) (canonical inverse link)
+ *
+ * R is run with glm.control(epsilon = 1e-16): with 1e-14 its deviance-based stopping rule left
+ * the coefficients 1.5e-8 short of convergence.
+ */
+struct GammaInverseGlm {
+    static constexpr double kRtol = 1e-08;
+    static constexpr double kAtol = 0.0;
+    static constexpr double kPRtol = 1e-08;
+    static constexpr double kXFlat[] = {0x1.3333333333333p+0, 0x1p-1, 0x1.2666666666666p+1, -0x1.3333333333333p-2, 0x1.8cccccccccccdp+1, 0x1.199999999999ap+0, 0x1.3333333333333p+2, 0x1.999999999999ap-3, 0x1.4p+2, -0x1.999999999999ap-1, 0x1.acccccccccccdp+2, 0x1.ccccccccccccdp-1, 0x1.d99999999999ap+2, -0x1.999999999999ap-4, 0x1.1cccccccccccdp+3, 0x1.999999999999ap-2, 0x1.299999999999ap+3, -0x1.3333333333333p-1, 0x1.5333333333333p+3, 0x1.6666666666666p-1};
+    static constexpr std::size_t kXRows = 10;
+    static constexpr std::size_t kXCols = 2;
+    static constexpr double kY[] = {0x1.ccccccccccccdp+0, 0x1.3333333333333p+1, 0x1.0cccccccccccdp+1, 0x1.8p+1, 0x1.7333333333333p+1, 0x1.cp+1, 0x1.a666666666666p+1, 0x1.0666666666666p+2, 0x1.f333333333333p+1, 0x1.2666666666666p+2};
+    static constexpr double kCoefficients[] = {0x1.03e5d9548101ap-1, -0x1.d4dc0de7c4bdcp-6, 0x1.ac880b52ef19fp-8};
+    static constexpr double kResidualDeviance = 0x1.378f67da62699p-4;
+    static constexpr double kNullDeviance = 0x1.91eb51d9e0608p-1;
+    static constexpr double kLogLikelihood = -0x1.d48eb67f8187p-1;
+    static constexpr double kNullLogLikelihood = -0x1.94a1847c8c18ep+3;
+    static constexpr double kAic = 0x1.3a91d6cff030ep+3;
+    static constexpr double kBic = 0x1.614cf28b45824p+3;
+    static constexpr double kMcfadden = 0x1.daf1c4a2b37f1p-1;
+    static constexpr double kNagelkerke = 0x1.f716c63c4f438p-1;
+};
+
+/**
+ * @brief R: glm(y ~ x1 + x2, family = Gamma(link = "log")) with mean(y) above 100
+ *
+ * R is run with glm.control(epsilon = 1e-16): with 1e-14 its deviance-based stopping rule left
+ * the coefficients 1.5e-8 short of convergence.
+ */
+struct GammaLogLargeMeanGlm {
+    static constexpr double kRtol = 1e-08;
+    static constexpr double kAtol = 0.0;
+    static constexpr double kPRtol = 1e-08;
+    static constexpr double kXFlat[] = {0x1.3333333333333p+0, 0x1p-1, 0x1.2666666666666p+1, -0x1.3333333333333p-2, 0x1.8cccccccccccdp+1, 0x1.199999999999ap+0, 0x1.3333333333333p+2, 0x1.999999999999ap-3, 0x1.4p+2, -0x1.999999999999ap-1, 0x1.acccccccccccdp+2, 0x1.ccccccccccccdp-1, 0x1.d99999999999ap+2, -0x1.999999999999ap-4, 0x1.1cccccccccccdp+3, 0x1.999999999999ap-2, 0x1.299999999999ap+3, -0x1.3333333333333p-1, 0x1.5333333333333p+3, 0x1.6666666666666p-1};
+    static constexpr std::size_t kXRows = 10;
+    static constexpr std::size_t kXCols = 2;
+    static constexpr double kY[] = {0x1.ep+6, 0x1.0ep+7, 0x1.4p+7, 0x1.2cp+7, 0x1.7cp+7, 0x1.a4p+7, 0x1.9ap+7, 0x1.f4p+7, 0x1.ep+7, 0x1.2cp+8};
+    static constexpr double kCoefficients[] = {0x1.2d2f35c3d5a0cp+2, 0x1.6eb5fe70dc831p-4, 0x1.aef594a808a0ap-6};
+    static constexpr double kResidualDeviance = 0x1.4a0a754274ec1p-5;
+    static constexpr double kNullDeviance = 0x1.84a7fc4a97948p-1;
+    static constexpr double kLogLikelihood = -0x1.382ef7149d018p+5;
+    static constexpr double kNullLogLikelihood = -0x1.ae1af2649413ap+5;
+    static constexpr double kAic = 0x1.582ef7149d018p+6;
+    static constexpr double kBic = 0x1.5d065a8c07abbp+6;
+    static constexpr double kMcfadden = 0x1.18bfece839fa2p-2;
+    static constexpr double kNagelkerke = 0x1.e528f65630d8dp-1;
+};
+
+/**
  * @brief R: summary(lm(y ~ x)) for an almost exact line
  *
  * statcpp forms the residual sum of squares as SST - SSR, which loses about five digits here

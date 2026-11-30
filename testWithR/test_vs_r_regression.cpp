@@ -297,4 +297,30 @@ TEST(RGlm, GlmLikelihoodGaussianGamma) {
                                                  statcpp::link_function::log);
 }
 
+/// @brief Gamma GLMs with the inverse link and with the log link at a large mean (v0.8.0, R37).
+///
+/// glm_fit() started from eta = mean(y) instead of link(mean(y)); both fits diverged before v0.8.0.
+/// The coefficients are compared with a stopping tolerance of 1e-12, because the default 1e-8 on
+/// the coefficient change limits the agreement to about 2e-8 relative.
+TEST(RGlm, GlmGammaStartThroughLink) {
+    using statcpp::distribution_family;
+    using statcpp::link_function;
+    ExpectGlmLikelihood<ref::GammaInverseGlm>(distribution_family::gamma_family, link_function::inverse);
+    ExpectGlmLikelihood<ref::GammaLogLargeMeanGlm>(distribution_family::gamma_family, link_function::log);
+    {
+        using Case = ref::GammaInverseGlm;
+        const auto m = statcpp::glm_fit(MakeMatrix(Case::kXFlat, Case::kXRows, Case::kXCols), AsVector(Case::kY),
+                                        distribution_family::gamma_family, link_function::inverse, 100, 1e-12);
+        ASSERT_TRUE(m.converged);
+        EXPECT_R_RANGE(m.coefficients, Case, kCoefficients);
+    }
+    {
+        using Case = ref::GammaLogLargeMeanGlm;
+        const auto m = statcpp::glm_fit(MakeMatrix(Case::kXFlat, Case::kXRows, Case::kXCols), AsVector(Case::kY),
+                                        distribution_family::gamma_family, link_function::log, 100, 1e-12);
+        ASSERT_TRUE(m.converged);
+        EXPECT_R_RANGE(m.coefficients, Case, kCoefficients);
+    }
+}
+
 }  // namespace
