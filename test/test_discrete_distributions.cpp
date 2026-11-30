@@ -549,3 +549,63 @@ TEST(DiscreteRandV080Test, DegenerateProbabilities) {
     EXPECT_EQ(statcpp::geometric_rand(1.0), 0u);
     EXPECT_EQ(statcpp::nbinom_rand(2.0, 1.0), 0u);
 }
+
+// ============================================================================
+// v0.8.0: quantiles at exact CDF steps (review R33)
+// ============================================================================
+
+/**
+ * @brief Tests binomial quantiles at probabilities that are exact steps of Bin(n, 0.5)
+ * @test The CDF came out a few ulp below the step, so the next value was returned:
+ *       binomial_quantile(0.5, 7, 0.5) gave 4 instead of 3, and 38 of the 51 odd n up to 101
+ *       had a wrong median. The steps of Bin(n, 0.5) are dyadic and exactly representable
+ */
+TEST(DiscreteQuantileV080Test, BinomialExactSteps) {
+    EXPECT_EQ(statcpp::binomial_quantile(0.75, 2, 0.5), 1u);
+    EXPECT_EQ(statcpp::binomial_quantile(0.875, 3, 0.5), 2u);
+    EXPECT_EQ(statcpp::binomial_quantile(0.0625, 4, 0.5), 0u);
+    for (std::uint64_t n = 1; n <= 101; n += 2) {
+        ASSERT_EQ(statcpp::binomial_quantile(0.5, n, 0.5), (n - 1) / 2) << "n = " << n;
+    }
+    // Every step of Bin(n, 0.5) for n <= 50: P(X <= k) = sum_{j<=k} C(n, j) / 2^n
+    for (std::uint64_t n = 1; n <= 50; ++n) {
+        double c = 1.0;
+        double acc = 0.0;
+        for (std::uint64_t k = 0; k < n; ++k) {
+            acc += c;
+            ASSERT_EQ(statcpp::binomial_quantile(std::ldexp(acc, -static_cast<int>(n)), n, 0.5), k)
+                << "n = " << n << ", k = " << k;
+            c = c * static_cast<double>(n - k) / static_cast<double>(k + 1);
+        }
+    }
+}
+
+/**
+ * @brief Tests the other discrete quantiles at exact steps
+ * @test geometric_quantile(1 - 0.75^3, 0.25) gave 3 (R: 2); poisson_quantile(exp(-1), 1) gave 1 (R: 0);
+ *       hypergeom_quantile(1 - 1/210, 10, 4, 4) gave 4 (R: 3)
+ */
+TEST(DiscreteQuantileV080Test, OtherDistributionsExactSteps) {
+    EXPECT_EQ(statcpp::geometric_quantile(0.578125, 0.25), 2u);
+    EXPECT_EQ(statcpp::poisson_quantile(std::exp(-1.0), 1.0), 0u);
+    EXPECT_EQ(statcpp::hypergeom_quantile(1.0 - 1.0 / 210.0, 10, 4, 4), 3u);
+    EXPECT_EQ(statcpp::hypergeom_quantile(1.0 / 210.0, 10, 4, 4), 0u);
+    for (std::uint64_t k = 0; k < 40; ++k) {
+        const double c = statcpp::geometric_cdf(k, 0.05);
+        if (c > 0.99) break;
+        ASSERT_EQ(statcpp::geometric_quantile(c, 0.05), k) << "k = " << k;
+    }
+    for (std::uint64_t k = 0; k < 30; ++k) {
+        ASSERT_EQ(statcpp::nbinom_quantile(statcpp::nbinom_cdf(k, 3.0, 0.4), 3.0, 0.4), k) << "k = " << k;
+        ASSERT_EQ(statcpp::poisson_quantile(statcpp::poisson_cdf(k, 7.5), 7.5), k) << "k = " << k;
+    }
+}
+
+/**
+ * @brief Tests that hypergeom_cdf keeps the steps near 1
+ * @test Summing from below gave P(X <= 3) of (10, 4, 4) a few ulp away from 1 - 1/210
+ */
+TEST(DiscreteQuantileV080Test, HypergeomUpperTailCdf) {
+    EXPECT_NEAR(statcpp::hypergeom_cdf(3, 10, 4, 4), 1.0 - 1.0 / 210.0, 1e-16);
+    EXPECT_EQ(statcpp::hypergeom_quantile(statcpp::hypergeom_cdf(3, 10, 4, 4), 10, 4, 4), 3u);
+}

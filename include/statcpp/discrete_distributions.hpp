@@ -22,6 +22,32 @@
 
 namespace statcpp {
 
+namespace detail {
+
+/**
+ * @brief Probability used by the discrete quantile searches
+ *
+ * The CDFs come out a little below an exact step (binomial_cdf(3, 7, 0.5) is
+ * 0.49999999999999867), so comparing them with the exact probability returned the next value:
+ * the median of Bin(7, 0.5) was 4 instead of 3 (review R33). The probability is lowered by
+ * 1024 eps min(prob, 1 - prob), a left-continuity fuzz in the spirit of R's qbinom() but wider,
+ * because binomial_cdf() can be off by about 300 eps relative. Scaling by min(prob, 1 - prob)
+ * keeps the fuzz relative in the lower tail and keeps it from swallowing upper-tail quantiles
+ * close to 1. A probability that lies within the fuzz above a step returns that step.
+ *
+ * @param prob Probability in (0, 1)
+ * @return prob - 1024 eps min(prob, 1 - prob), minus another 4 eps above 0.5
+ */
+inline double discrete_quantile_target(double prob)
+{
+    constexpr double kEps = std::numeric_limits<double>::epsilon();
+    // Above 0.5 a CDF of the form 1 - Q also carries an absolute rounding error of a few eps
+    const double absolute = prob > 0.5 ? 4.0 * kEps : 0.0;
+    return prob - 1024.0 * kEps * std::min(prob, 1.0 - prob) - absolute;
+}
+
+} // namespace detail
+
 // ============================================================================
 // Helper: Log factorial and binomial coefficient
 // ============================================================================
@@ -132,6 +158,10 @@ inline double binomial_cdf(std::uint64_t k, std::uint64_t n, double p)
  * @return Quantile
  * @throws std::invalid_argument If p or prob is NaN (docs/NAN_POLICY.md section 5)
  * @throw std::invalid_argument If prob or p is in an invalid range
+ * @note A probability that is exactly a CDF step returns that value (since v0.8.0): the search
+ *       compares the CDF with prob lowered by the fuzz of detail::discrete_quantile_target, because
+ *       the CDF can be about 300 eps below an exact step. R's qbinom() uses a narrower fuzz and returns
+ *       the next value for some steps (the median of Bin(n, 0.5) for 8 of the odd n up to 101).
  */
 inline std::uint64_t binomial_quantile(double prob, std::uint64_t n, double p)
 {
@@ -148,12 +178,13 @@ inline std::uint64_t binomial_quantile(double prob, std::uint64_t n, double p)
     if (prob == 1.0) return n;
 
     // Binary search
+    const double target = detail::discrete_quantile_target(prob);
     std::uint64_t lo = 0;
     std::uint64_t hi = n;
 
     while (lo < hi) {
         std::uint64_t mid = lo + (hi - lo) / 2;
-        if (binomial_cdf(mid, n, p) < prob) {
+        if (binomial_cdf(mid, n, p) < target) {
             lo = mid + 1;
         } else {
             hi = mid;
@@ -271,6 +302,8 @@ inline double poisson_cdf(std::uint64_t k, double lambda)
  * @throws std::invalid_argument If lambda or p is NaN (docs/NAN_POLICY.md section 5)
  * @throw std::invalid_argument If lambda is negative or p is in an invalid range
  * @throws std::invalid_argument If lambda is infinite, or the quantile does not fit in std::uint64_t
+ * @note A probability that is exactly a CDF step returns that value (since v0.8.0), through the
+ *       fuzz of detail::discrete_quantile_target. Within a few eps of 1 the steps cannot be resolved.
  */
 inline std::uint64_t poisson_quantile(double p, double lambda)
 {
@@ -300,11 +333,12 @@ inline std::uint64_t poisson_quantile(double p, double lambda)
     // Adjust up or down
     constexpr std::uint64_t kMaxIter = 1000000;
     std::uint64_t iter = 0;
-    while (k > 0 && poisson_cdf(k - 1, lambda) >= p) {
+    const double target = detail::discrete_quantile_target(p);
+    while (k > 0 && poisson_cdf(k - 1, lambda) >= target) {
         --k;
         if (++iter >= kMaxIter) return k;
     }
-    while (poisson_cdf(k, lambda) < p) {
+    while (poisson_cdf(k, lambda) < target) {
         // The maximum value is reserved for p == 1, and ++k must not wrap around
         if (k >= std::numeric_limits<std::uint64_t>::max() - 1) {
             throw std::invalid_argument("statcpp::poisson_quantile: result is too large to represent");
@@ -398,7 +432,8 @@ inline double geometric_cdf(std::uint64_t k, double p)
     }
     if (p == 1.0) return 1.0;
 
-    return 1.0 - std::pow(1.0 - p, static_cast<double>(k + 1));
+    // -expm1((k + 1) log1p(-p)) keeps the accuracy for small p, and k + 1 in double cannot wrap
+    return -std::expm1((static_cast<double>(k) + 1.0) * std::log1p(-p));
 }
 
 /**
@@ -409,6 +444,9 @@ inline double geometric_cdf(std::uint64_t k, double p)
  * @return Smallest k such that P(X <= k) >= prob
  * @throws std::invalid_argument If p or prob is NaN (docs/NAN_POLICY.md section 5)
  * @throw std::invalid_argument If prob is outside [0, 1] or p is outside (0, 1]
+ * @note Computed as ceil(log1p(-prob) / log1p(-p) - 1 - 1e-12), as R's qgeom() does (since v0.8.0),
+ *       so a probability that is exactly a CDF step returns that value. Near 1 the rounding of prob
+ *       itself limits the accuracy, and quantile(cdf(k)) can be k + 1 when cdf(k) > 0.9999.
  */
 inline std::uint64_t geometric_quantile(double prob, double p)
 {
@@ -427,9 +465,11 @@ inline std::uint64_t geometric_quantile(double prob, double p)
     if (prob == 1.0) return std::numeric_limits<std::uint64_t>::max();
     if (p == 1.0) return 0;
 
-    // Q(prob) = ceil(log(1 - prob) / log(1 - p)) - 1
-    double k_real = std::ceil(std::log(1.0 - prob) / std::log(1.0 - p)) - 1.0;
-    return static_cast<std::uint64_t>(std::max(0.0, k_real));
+    // Q(prob) = ceil(log1p(-prob) / log1p(-p) - 1 - 1e-12), as R's qgeom() computes it: log1p keeps
+    // the accuracy for small p, and the fuzz 1e-12 keeps a probability that lies exactly on a step
+    // (1 - 0.75^3 for p = 0.25) from rounding up to the next value (review R33)
+    const double k_real = std::ceil(std::log1p(-prob) / std::log1p(-p) - 1.0 - 1e-12);
+    return detail::checked_unsigned_cast<std::uint64_t>(std::max(0.0, k_real), "geometric_quantile");
 }
 
 /**
@@ -536,6 +576,17 @@ inline double hypergeom_cdf(std::uint64_t k, std::uint64_t N, std::uint64_t K, s
 
     if (k >= k_max) return 1.0;
 
+    // Above the mean, 1 - P(X > k) keeps the steps near 1 that a sum from below loses, and agrees
+    // with hypergeom_quantile(), which searches the upper tail there (review R33)
+    const double mean = static_cast<double>(n) * static_cast<double>(K) / static_cast<double>(N);
+    if (static_cast<double>(k) >= mean) {
+        double upper = 0.0;
+        for (std::uint64_t i = k_max; i > k; --i) {
+            upper += hypergeom_pmf(i, N, K, n);
+        }
+        return std::max(0.0, 1.0 - upper);
+    }
+
     double sum = 0.0;
     for (std::uint64_t i = k_min; i <= k; ++i) {
         sum += hypergeom_pmf(i, N, K, n);
@@ -553,6 +604,8 @@ inline double hypergeom_cdf(std::uint64_t k, std::uint64_t N, std::uint64_t K, s
  * @return Smallest k such that P(X <= k) >= p
  * @throws std::invalid_argument If p is NaN (docs/NAN_POLICY.md section 5)
  * @throw std::invalid_argument If parameters are outside valid range
+ * @note A probability that is exactly a CDF step returns that value (since v0.8.0). Above 0.5 the
+ *       upper tail is summed from the top and compared with 1 - prob, so steps near 1 are kept.
  */
 inline std::uint64_t hypergeom_quantile(double p, std::uint64_t N, std::uint64_t K, std::uint64_t n)
 {
@@ -574,13 +627,32 @@ inline std::uint64_t hypergeom_quantile(double p, std::uint64_t N, std::uint64_t
     if (p == 0.0) return k_min;
     if (p == 1.0) return k_max;
 
-    double cum = 0.0;
-    for (std::uint64_t k = k_min; k <= k_max; ++k) {
-        cum += hypergeom_pmf(k, N, K, n);
-        if (cum >= p) return k;
+    if (p <= 0.5) {
+        const double target = detail::discrete_quantile_target(p);
+        double cum = 0.0;
+        for (std::uint64_t k = k_min; k <= k_max; ++k) {
+            cum += hypergeom_pmf(k, N, K, n);
+            if (cum >= target) return k;
+        }
+        return k_max;
     }
 
-    return k_max;
+    // Above 0.5 the upper tail P(X > k) is summed from k_max downward and compared with 1 - p
+    // (exact for p > 0.5): summing the probabilities from below lost the upper steps, for example
+    // P(X <= 3) = 1 - 1/210 of (N, K, n) = (10, 4, 4) returned 4 (review R33)
+    const double q = 1.0 - p;
+    constexpr double kEps = std::numeric_limits<double>::epsilon();
+    // p itself is rounded near 1, so 1 - p is only accurate to a few eps absolute
+    const double upper_target = q + 1024.0 * kEps * q + 4.0 * kEps;
+    double upper = 0.0;  // P(X > k)
+    std::uint64_t k = k_max;
+    while (k > k_min) {
+        const double next = upper + hypergeom_pmf(k, N, K, n);  // P(X > k - 1)
+        if (next > upper_target) break;
+        upper = next;
+        --k;
+    }
+    return k;
 }
 
 /**
@@ -717,6 +789,9 @@ inline double nbinom_cdf(std::uint64_t k, double r, double p)
  * @throws std::invalid_argument If p or prob or r is NaN (docs/NAN_POLICY.md section 5)
  * @throw std::invalid_argument If parameters are outside valid range
  * @throws std::invalid_argument If r is infinite, or the quantile does not fit in std::uint64_t
+ * @note A probability that is exactly a CDF step returns that value (since v0.8.0), through the
+ *       fuzz of detail::discrete_quantile_target. Within a few eps of 1 (cdf above 1 - 2e-15) the
+ *       steps cannot be resolved and the result may be one lower, as with R's qnbinom().
  */
 inline std::uint64_t nbinom_quantile(double prob, double r, double p)
 {
@@ -751,11 +826,12 @@ inline std::uint64_t nbinom_quantile(double prob, double r, double p)
     // Adjust
     constexpr std::uint64_t kMaxIter = 1000000;
     std::uint64_t iter = 0;
-    while (k > 0 && nbinom_cdf(k - 1, r, p) >= prob) {
+    const double target = detail::discrete_quantile_target(prob);
+    while (k > 0 && nbinom_cdf(k - 1, r, p) >= target) {
         --k;
         if (++iter >= kMaxIter) return k;
     }
-    while (nbinom_cdf(k, r, p) < prob) {
+    while (nbinom_cdf(k, r, p) < target) {
         // The maximum value is reserved for prob == 1, and ++k must not wrap around
         if (k >= std::numeric_limits<std::uint64_t>::max() - 1) {
             throw std::invalid_argument("statcpp::nbinom_quantile: result is too large to represent");

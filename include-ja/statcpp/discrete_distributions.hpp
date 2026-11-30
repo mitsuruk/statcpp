@@ -21,6 +21,31 @@
 
 namespace statcpp {
 
+namespace detail {
+
+/**
+ * @brief 離散分布の分位点の探索に使う確率
+ *
+ * CDF は厳密な段差よりわずかに小さくなる(binomial_cdf(3, 7, 0.5) は 0.49999999999999867)ため、
+ * 厳密な確率と比べると次の値を返していた。Bin(7, 0.5) の中央値が 3 ではなく 4 だった（レビュー R33）。
+ * 確率を 1024 eps min(prob, 1 - prob) だけ下げる。R の qbinom() の左連続のための fuzz と同じ考え方だが、
+ * binomial_cdf() が相対で約 300 eps ずれることがあるため幅を広げた。min(prob, 1 - prob) に比例させ、
+ * 下側の裾では相対的な幅を保ち、1 に近い上側の分位点を飲み込まないようにする。段差から fuzz 以内だけ
+ * 上の確率は、その段差の値を返す。
+ *
+ * @param prob (0, 1) の確率
+ * @return prob - 1024 eps min(prob, 1 - prob)。0.5 を超える場合はさらに 4 eps 引く
+ */
+inline double discrete_quantile_target(double prob)
+{
+    constexpr double kEps = std::numeric_limits<double>::epsilon();
+    // 0.5 を超える側では 1 - Q の形の CDF に数 eps の絶対的な丸め誤差も加わる
+    const double absolute = prob > 0.5 ? 4.0 * kEps : 0.0;
+    return prob - 1024.0 * kEps * std::min(prob, 1.0 - prob) - absolute;
+}
+
+} // namespace detail
+
 // ============================================================================
 // Helper: Log factorial and binomial coefficient
 // ============================================================================
@@ -131,6 +156,9 @@ inline double binomial_cdf(std::uint64_t k, std::uint64_t n, double p)
  * @return 分位点
  * @throws std::invalid_argument p、prob が NaN の場合(docs-ja/NAN_POLICY.md 第 5 節)
  * @throw std::invalid_argument probまたはpが不正な範囲の場合
+ * @note CDF の段差ちょうどの確率はその値を返す（v0.8.0 から）。CDF が厳密な段差より約 300 eps 小さく
+ *       なることがあるため、detail::discrete_quantile_target の fuzz で下げた prob と比べる。R の qbinom() は
+ *       fuzz が狭く、一部の段差で次の値を返す(101 以下の奇数 n のうち 8 個で Bin(n, 0.5) の中央値)。
  */
 inline std::uint64_t binomial_quantile(double prob, std::uint64_t n, double p)
 {
@@ -147,12 +175,13 @@ inline std::uint64_t binomial_quantile(double prob, std::uint64_t n, double p)
     if (prob == 1.0) return n;
 
     // Binary search
+    const double target = detail::discrete_quantile_target(prob);
     std::uint64_t lo = 0;
     std::uint64_t hi = n;
 
     while (lo < hi) {
         std::uint64_t mid = lo + (hi - lo) / 2;
-        if (binomial_cdf(mid, n, p) < prob) {
+        if (binomial_cdf(mid, n, p) < target) {
             lo = mid + 1;
         } else {
             hi = mid;
@@ -270,6 +299,8 @@ inline double poisson_cdf(std::uint64_t k, double lambda)
  * @throws std::invalid_argument lambda、p が NaN の場合(docs-ja/NAN_POLICY.md 第 5 節)
  * @throw std::invalid_argument lambdaが負、またはpが不正な範囲の場合
  * @throws std::invalid_argument lambda が無限大の場合、または分位点が std::uint64_t に収まらない場合
+ * @note CDF の段差ちょうどの確率は、detail::discrete_quantile_target の fuzz によりその値を返す
+ *       （v0.8.0 から）。1 から数 eps 以内では段差を区別できない。
  */
 inline std::uint64_t poisson_quantile(double p, double lambda)
 {
@@ -299,11 +330,12 @@ inline std::uint64_t poisson_quantile(double p, double lambda)
     // Adjust up or down
     constexpr std::uint64_t kMaxIter = 1000000;
     std::uint64_t iter = 0;
-    while (k > 0 && poisson_cdf(k - 1, lambda) >= p) {
+    const double target = detail::discrete_quantile_target(p);
+    while (k > 0 && poisson_cdf(k - 1, lambda) >= target) {
         --k;
         if (++iter >= kMaxIter) return k;
     }
-    while (poisson_cdf(k, lambda) < p) {
+    while (poisson_cdf(k, lambda) < target) {
         // 最大値は p == 1 用に予約されている。また ++k が一周してはならない
         if (k >= std::numeric_limits<std::uint64_t>::max() - 1) {
             throw std::invalid_argument("statcpp::poisson_quantile: result is too large to represent");
@@ -397,7 +429,8 @@ inline double geometric_cdf(std::uint64_t k, double p)
     }
     if (p == 1.0) return 1.0;
 
-    return 1.0 - std::pow(1.0 - p, static_cast<double>(k + 1));
+    // -expm1((k + 1) log1p(-p)) は小さい p でも精度を保ち、double の k + 1 は巻き戻らない
+    return -std::expm1((static_cast<double>(k) + 1.0) * std::log1p(-p));
 }
 
 /**
@@ -408,6 +441,9 @@ inline double geometric_cdf(std::uint64_t k, double p)
  * @return 分位点
  * @throws std::invalid_argument p、prob が NaN の場合(docs-ja/NAN_POLICY.md 第 5 節)
  * @throw std::invalid_argument pまたはprobが不正な範囲の場合
+ * @note R の qgeom() と同じく ceil(log1p(-prob) / log1p(-p) - 1 - 1e-12) で求める（v0.8.0 から）ため、
+ *       CDF の段差ちょうどの確率はその値を返す。1 の近くでは prob 自体の丸めが精度を制限し、cdf(k) > 0.9999
+ *       で quantile(cdf(k)) が k + 1 になることがある。
  */
 inline std::uint64_t geometric_quantile(double prob, double p)
 {
@@ -426,9 +462,11 @@ inline std::uint64_t geometric_quantile(double prob, double p)
     if (prob == 1.0) return std::numeric_limits<std::uint64_t>::max();
     if (p == 1.0) return 0;
 
-    // Q(prob) = ceil(log(1 - prob) / log(1 - p)) - 1
-    double k_real = std::ceil(std::log(1.0 - prob) / std::log(1.0 - p)) - 1.0;
-    return static_cast<std::uint64_t>(std::max(0.0, k_real));
+    // Q(prob) = ceil(log1p(-prob) / log1p(-p) - 1 - 1e-12)。R の qgeom() と同じ式で、log1p は小さい p でも
+    // 精度を保ち、fuzz 1e-12 は段差ちょうどの確率(p = 0.25 での 1 - 0.75^3)が次の値に切り上がるのを防ぐ
+    //（レビュー R33）
+    const double k_real = std::ceil(std::log1p(-prob) / std::log1p(-p) - 1.0 - 1e-12);
+    return detail::checked_unsigned_cast<std::uint64_t>(std::max(0.0, k_real), "geometric_quantile");
 }
 
 /**
@@ -534,6 +572,17 @@ inline double hypergeom_cdf(std::uint64_t k, std::uint64_t N, std::uint64_t K, s
 
     if (k >= k_max) return 1.0;
 
+    // 平均より上では 1 - P(X > k) を使い、下から足すと失われる 1 近くの段差を保つ。上側の裾を探索する
+    // hypergeom_quantile() とも一致する（レビュー R33）
+    const double mean = static_cast<double>(n) * static_cast<double>(K) / static_cast<double>(N);
+    if (static_cast<double>(k) >= mean) {
+        double upper = 0.0;
+        for (std::uint64_t i = k_max; i > k; --i) {
+            upper += hypergeom_pmf(i, N, K, n);
+        }
+        return std::max(0.0, 1.0 - upper);
+    }
+
     double sum = 0.0;
     for (std::uint64_t i = k_min; i <= k; ++i) {
         sum += hypergeom_pmf(i, N, K, n);
@@ -551,6 +600,8 @@ inline double hypergeom_cdf(std::uint64_t k, std::uint64_t N, std::uint64_t K, s
  * @return 分位点
  * @throws std::invalid_argument p が NaN の場合(docs-ja/NAN_POLICY.md 第 5 節)
  * @throw std::invalid_argument パラメータが不正な範囲の場合
+ * @note CDF の段差ちょうどの確率はその値を返す（v0.8.0 から）。0.5 を超える側は上側の確率を上から
+ *       足して 1 - prob と比べるため、1 近くの段差も保たれる。
  */
 inline std::uint64_t hypergeom_quantile(double p, std::uint64_t N, std::uint64_t K, std::uint64_t n)
 {
@@ -572,13 +623,32 @@ inline std::uint64_t hypergeom_quantile(double p, std::uint64_t N, std::uint64_t
     if (p == 0.0) return k_min;
     if (p == 1.0) return k_max;
 
-    double cum = 0.0;
-    for (std::uint64_t k = k_min; k <= k_max; ++k) {
-        cum += hypergeom_pmf(k, N, K, n);
-        if (cum >= p) return k;
+    if (p <= 0.5) {
+        const double target = detail::discrete_quantile_target(p);
+        double cum = 0.0;
+        for (std::uint64_t k = k_min; k <= k_max; ++k) {
+            cum += hypergeom_pmf(k, N, K, n);
+            if (cum >= target) return k;
+        }
+        return k_max;
     }
 
-    return k_max;
+    // 0.5 を超える側は上側確率 P(X > k) を k_max から下へ足し、1 - p(p > 0.5 では厳密)と比べる。
+    // 下から確率を足すと上側の段差を取りこぼし、(N, K, n) = (10, 4, 4) の P(X <= 3) = 1 - 1/210 で
+    // 4 を返していた（レビュー R33）
+    const double q = 1.0 - p;
+    constexpr double kEps = std::numeric_limits<double>::epsilon();
+    // p 自体が 1 の近くで丸められているため、1 - p は絶対で数 eps の精度しかない
+    const double upper_target = q + 1024.0 * kEps * q + 4.0 * kEps;
+    double upper = 0.0;  // P(X > k)
+    std::uint64_t k = k_max;
+    while (k > k_min) {
+        const double next = upper + hypergeom_pmf(k, N, K, n);  // P(X > k - 1)
+        if (next > upper_target) break;
+        upper = next;
+        --k;
+    }
+    return k;
 }
 
 /**
@@ -714,6 +784,9 @@ inline double nbinom_cdf(std::uint64_t k, double r, double p)
  * @throws std::invalid_argument p、prob、r が NaN の場合(docs-ja/NAN_POLICY.md 第 5 節)
  * @throw std::invalid_argument パラメータが不正な範囲の場合
  * @throws std::invalid_argument r が無限大の場合、または分位点が std::uint64_t に収まらない場合
+ * @note CDF の段差ちょうどの確率は、detail::discrete_quantile_target の fuzz によりその値を返す
+ *       （v0.8.0 から）。1 から数 eps 以内(cdf が 1 - 2e-15 超)では段差を区別できず、R の qnbinom() と
+ *       同じく 1 小さい値になることがある。
  */
 inline std::uint64_t nbinom_quantile(double prob, double r, double p)
 {
@@ -748,11 +821,12 @@ inline std::uint64_t nbinom_quantile(double prob, double r, double p)
     // Adjust
     constexpr std::uint64_t kMaxIter = 1000000;
     std::uint64_t iter = 0;
-    while (k > 0 && nbinom_cdf(k - 1, r, p) >= prob) {
+    const double target = detail::discrete_quantile_target(prob);
+    while (k > 0 && nbinom_cdf(k - 1, r, p) >= target) {
         --k;
         if (++iter >= kMaxIter) return k;
     }
-    while (nbinom_cdf(k, r, p) < prob) {
+    while (nbinom_cdf(k, r, p) < target) {
         // 最大値は prob == 1 用に予約されている。また ++k が一周してはならない
         if (k >= std::numeric_limits<std::uint64_t>::max() - 1) {
             throw std::invalid_argument("statcpp::nbinom_quantile: result is too large to represent");

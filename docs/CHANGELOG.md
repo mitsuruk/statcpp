@@ -52,6 +52,18 @@ inputs below; each case was checked against R 4.4.2 or exact arithmetic.
   10-versus-10 example gave 0.048 instead of 0.066, flipping the decision at 0.05. Permuted
   statistics within a relative 1e-12 of the observed one now count as ties. Integer data were
   not affected.
+- **`binomial_quantile()`, `poisson_quantile()`, `nbinom_quantile()`, `hypergeom_quantile()`,
+  `geometric_quantile()`**: A probability that is exactly a CDF step returned the next value,
+  because the CDF came out a little below the step: `binomial_quantile(0.5, 7, 0.5)` gave 4
+  instead of 3, 38 of the 51 odd n up to 101 had a wrong median of Bin(n, 0.5),
+  `geometric_quantile(1 - 0.75^3, 0.25)` gave 3 and `poisson_quantile(exp(-1), 1)` gave 1. The
+  searches now lower the probability by a left-continuity fuzz (1024 eps min(p, 1 - p), plus
+  4 eps above 0.5), `hypergeom_quantile()` searches the upper tail from the top above 0.5, and
+  `geometric_quantile()` uses R's formula with `log1p`. All steps of Bin(n, 0.5) for n up to 53
+  and all of R's steps in a grid of about 30,000 cases now agree with R, except in the negative
+  binomial tail beyond 1 - 2e-15. `hypergeom_cdf()` computes the part above the mean as
+  1 - P(X > k), and `geometric_cdf()` uses `expm1`/`log1p`, which also fixes the wrap-around of
+  k + 1 at `UINT64_MAX`.
 - **Invalid inputs that were read out of bounds or hung** now throw `std::invalid_argument`:
   `cv_ridge()` / `cv_lasso()` with an empty lambda grid, a `y` of another length than `X` or rows
   of different widths (the 0.5.1 checks covered the training rows only);

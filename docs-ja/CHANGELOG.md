@@ -42,6 +42,16 @@ statcpp ライブラリの変更履歴を記録します.
   なり数えられなかった. 通常の小数データで p 値が過小になった: {0.2, 0.3, 0.1} 対 {0.4, 0.5, 0.6} で
   厳密値 0.100 ではなく 0.034,10対10の例で 0.066 ではなく 0.048(0.05 で判定が逆転). 観測値から相対
   1e-12 以内の置換統計量を同点として数えるようにした. 整数データは影響しない.
+- **`binomial_quantile()`,`poisson_quantile()`,`nbinom_quantile()`,`hypergeom_quantile()`,
+  `geometric_quantile()`**: CDF がわずかに段差を下回るため,段差ちょうどの確率で次の値を返していた:
+  `binomial_quantile(0.5, 7, 0.5)` は 3 ではなく 4,101 以下の奇数 n の51個中38個で Bin(n, 0.5) の
+  中央値が誤り,`geometric_quantile(1 - 0.75^3, 0.25)` は 3,`poisson_quantile(exp(-1), 1)` は 1.
+  探索では確率を左連続のための fuzz(1024 eps min(p, 1 - p),0.5 超ではさらに 4 eps)だけ下げ,
+  `hypergeom_quantile()` は 0.5 超で上側の裾を上から探索し,`geometric_quantile()` は R の式を
+  `log1p` で使うようにした. 53 以下の n の Bin(n, 0.5) のすべての段差と,約3万件の格子での R の
+  段差は,負の二項分布の 1 - 2e-15 より先の裾を除いて R と一致する. `hypergeom_cdf()` は平均より上を
+  1 - P(X > k) で求め,`geometric_cdf()` は `expm1`/`log1p` を使う(`UINT64_MAX` での k + 1 の巻き戻りも
+  解消).
 - **範囲外を読み書きしていた,またはハングしていた不正な入力**は `std::invalid_argument` を送出する:
   空の lambda の格子,`X` と長さの違う `y`,幅の違う行を渡した `cv_ridge()` / `cv_lasso()`
   (0.5.1 の検査は学習行だけだった). カテゴリ符号 `SIZE_MAX` で表の大きさが0に巻き戻った
