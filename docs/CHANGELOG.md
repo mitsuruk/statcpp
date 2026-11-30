@@ -4,10 +4,11 @@ This document records the change history of the statcpp library.
 
 This project follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.8.0] - 2026-11-30
 
 Corrections from the full review of 0.7.0 (review items R29-R39). Results change for the
-inputs below; each case was checked against R 4.4.2 or exact arithmetic.
+inputs below; each case was checked against R 4.4.2 or exact arithmetic. **API change**: `sum()`
+returns `double` (see the upgrade notes).
 
 ### Fixed
 

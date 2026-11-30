@@ -11,10 +11,10 @@ function each one is compared with.
 **All five phases are complete: every one of the 325 comparable functions has been
 checked against R 4.4.2.**
 
-All 210 tests in `statcpp_r_tests` pass: 164 for the 321 functions comparable
-before v0.7.0, 23 for inputs containing missing values and 23 for the statistical
-corrections (8 in v0.6.0 and 15 in v0.7.0, which also cover the four survival
-functions added in v0.7.0).
+All 214 tests in `statcpp_r_tests` pass: 164 for the 321 functions comparable
+before v0.7.0, 24 for inputs containing missing values and 26 for the statistical
+corrections (8 in v0.6.0, 15 in v0.7.0, which also cover the four survival
+functions added in v0.7.0, and 3 in v0.8.0).
 
 v0.6.0 added cases for the inputs where statcpp disagreed with R: tiny two-sided
 Fisher p-values, the continuity correction of the rank tests for each alternative,
