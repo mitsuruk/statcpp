@@ -4,6 +4,7 @@
 #include <cmath>
 #include <string>
 #include <stdexcept>
+#include <numeric>
 #include <vector>
 
 // ============================================================================
@@ -645,4 +646,53 @@ TEST(WeightedPercentileV060Test, ProjectionOverloadsIgnoreZeroWeight) {
     EXPECT_DOUBLE_EQ(statcpp::weighted_percentile(v.begin(), v.end(), w.begin(), 0.5), 2.0);
     EXPECT_DOUBLE_EQ(statcpp::weighted_percentile(items.begin(), items.end(), w.begin(), 0.5, proj), 2.0);
 #pragma GCC diagnostic pop
+}
+
+// ============================================================================
+// v0.8.0: exact half-weight hits with non-integer weights (review R34)
+// ============================================================================
+
+/**
+ * @brief Tests the exact hit at half the total weight with equal non-integer weights
+ * @test Fourteen weights of 0.1 gave 8 instead of 7.5 (R's median(1:14)); the running total
+ *       fell one ulp below half the total and the averaging branch was skipped
+ */
+TEST(WeightedMedianV080Test, EqualNonIntegerWeights) {
+    std::vector<double> x(14);
+    std::iota(x.begin(), x.end(), 1.0);
+    std::vector<double> w(14, 0.1);
+    EXPECT_DOUBLE_EQ(statcpp::weighted_median(x.begin(), x.end(), w.begin(), w.end()), 7.5);
+    EXPECT_DOUBLE_EQ(statcpp::weighted_percentile(x.begin(), x.end(), w.begin(), w.end(), 0.5), 7.5);
+    auto id = [](double v) { return v; };
+    EXPECT_DOUBLE_EQ(statcpp::weighted_median(x.begin(), x.end(), w.begin(), w.end(), id), 7.5);
+    EXPECT_DOUBLE_EQ(statcpp::weighted_percentile(x.begin(), x.end(), w.begin(), w.end(), 0.5, id), 7.5);
+}
+
+/**
+ * @brief Tests normalised weights 1/n for every even n up to 1000
+ * @test 436 of 500 even n gave the next order statistic instead of the midpoint
+ */
+TEST(WeightedMedianV080Test, NormalisedWeights) {
+    for (std::size_t n = 2; n <= 1000; n += 2) {
+        std::vector<double> x(n);
+        std::iota(x.begin(), x.end(), 1.0);
+        std::vector<double> w(n, 1.0 / static_cast<double>(n));
+        const double expected = (static_cast<double>(n) + 1.0) / 2.0;
+        ASSERT_DOUBLE_EQ(statcpp::weighted_median(x.begin(), x.end(), w.begin(), w.end()), expected) << "n = " << n;
+    }
+}
+
+/**
+ * @brief Tests symmetric weights and agreement between weighted_median and weighted_percentile
+ * @test {0.3, 0.4, 0.4, 0.3} gave 3 instead of 2.5 (R: median(rep(1:4, c(3, 4, 4, 3)))); for
+ *       {0.8, 0.3 x 6, 0.8} weighted_median gave 4 and weighted_percentile(0.5) gave 4.5
+ */
+TEST(WeightedMedianV080Test, SymmetricWeights) {
+    const std::vector<double> x4{1, 2, 3, 4};
+    const std::vector<double> w4{0.3, 0.4, 0.4, 0.3};
+    EXPECT_DOUBLE_EQ(statcpp::weighted_median(x4.begin(), x4.end(), w4.begin(), w4.end()), 2.5);
+    const std::vector<double> x8{1, 2, 3, 4, 5, 6, 7, 8};
+    const std::vector<double> w8{0.8, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.8};
+    EXPECT_DOUBLE_EQ(statcpp::weighted_median(x8.begin(), x8.end(), w8.begin(), w8.end()), 4.5);
+    EXPECT_DOUBLE_EQ(statcpp::weighted_percentile(x8.begin(), x8.end(), w8.begin(), w8.end(), 0.5), 4.5);
 }

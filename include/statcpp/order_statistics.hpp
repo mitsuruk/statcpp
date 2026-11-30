@@ -556,19 +556,23 @@ double weighted_median(Iterator first, Iterator last, WeightIterator weight_firs
     // being bit-identical.
     double cumulative = 0.0;
     double half_weight = total_weight / 2.0;
-    const double tol = std::numeric_limits<double>::epsilon() * half_weight;
+    // Two separately rounded sums (the running total and the target) can differ by up to
+    // about n eps total, so the tolerance scales with n; with 1 eps, fourteen weights of 0.1
+    // missed the exact half and returned 8 instead of 7.5 (review R34)
+    const double tol = static_cast<double>(pairs.size()) * std::numeric_limits<double>::epsilon() * total_weight;
 
     for (std::size_t i = 0; i < pairs.size(); ++i) {
         cumulative += pairs[i].second;
-        if (cumulative >= half_weight) {
-            // If cumulative weight is (approximately) exactly half, take average with next positive-weight value
-            if (std::abs(cumulative - half_weight) <= tol) {
-                for (std::size_t j = i + 1; j < pairs.size(); ++j) {
-                    if (pairs[j].second > 0.0) {
-                        return (pairs[i].first + pairs[j].first) / 2.0;
-                    }
+        // Test for an exact hit before >=: a running total just below the target is a hit too
+        if (std::abs(cumulative - half_weight) <= tol) {
+            for (std::size_t j = i + 1; j < pairs.size(); ++j) {
+                if (pairs[j].second > 0.0) {
+                    return (pairs[i].first + pairs[j].first) / 2.0;
                 }
             }
+            return pairs[i].first;
+        }
+        if (cumulative >= half_weight) {
             return pairs[i].first;
         }
     }
@@ -637,19 +641,23 @@ double weighted_median(Iterator first, Iterator last, WeightIterator weight_firs
     // being bit-identical.
     double cumulative = 0.0;
     double half_weight = total_weight / 2.0;
-    const double tol = std::numeric_limits<double>::epsilon() * half_weight;
+    // Two separately rounded sums (the running total and the target) can differ by up to
+    // about n eps total, so the tolerance scales with n; with 1 eps, fourteen weights of 0.1
+    // missed the exact half and returned 8 instead of 7.5 (review R34)
+    const double tol = static_cast<double>(pairs.size()) * std::numeric_limits<double>::epsilon() * total_weight;
 
     for (std::size_t i = 0; i < pairs.size(); ++i) {
         cumulative += pairs[i].second;
-        if (cumulative >= half_weight) {
-            // If cumulative weight is (approximately) exactly half, take average with next positive-weight value
-            if (std::abs(cumulative - half_weight) <= tol) {
-                for (std::size_t j = i + 1; j < pairs.size(); ++j) {
-                    if (pairs[j].second > 0.0) {
-                        return (pairs[i].first + pairs[j].first) / 2.0;
-                    }
+        // Test for an exact hit before >=: a running total just below the target is a hit too
+        if (std::abs(cumulative - half_weight) <= tol) {
+            for (std::size_t j = i + 1; j < pairs.size(); ++j) {
+                if (pairs[j].second > 0.0) {
+                    return (pairs[i].first + pairs[j].first) / 2.0;
                 }
             }
+            return pairs[i].first;
+        }
+        if (cumulative >= half_weight) {
             return pairs[i].first;
         }
     }
@@ -724,19 +732,23 @@ double weighted_median(Iterator first, Iterator last, WeightIterator weight_firs
     // being bit-identical.
     double cumulative = 0.0;
     double half_weight = total_weight / 2.0;
-    const double tol = std::numeric_limits<double>::epsilon() * half_weight;
+    // Two separately rounded sums (the running total and the target) can differ by up to
+    // about n eps total, so the tolerance scales with n; with 1 eps, fourteen weights of 0.1
+    // missed the exact half and returned 8 instead of 7.5 (review R34)
+    const double tol = static_cast<double>(pairs.size()) * std::numeric_limits<double>::epsilon() * total_weight;
 
     for (std::size_t i = 0; i < pairs.size(); ++i) {
         cumulative += pairs[i].second;
-        if (cumulative >= half_weight) {
-            // If cumulative weight is (approximately) exactly half, take average with next positive-weight value
-            if (std::abs(cumulative - half_weight) <= tol) {
-                for (std::size_t j = i + 1; j < pairs.size(); ++j) {
-                    if (pairs[j].second > 0.0) {
-                        return (pairs[i].first + pairs[j].first) / 2.0;
-                    }
+        // Test for an exact hit before >=: a running total just below the target is a hit too
+        if (std::abs(cumulative - half_weight) <= tol) {
+            for (std::size_t j = i + 1; j < pairs.size(); ++j) {
+                if (pairs[j].second > 0.0) {
+                    return (pairs[i].first + pairs[j].first) / 2.0;
                 }
             }
+            return pairs[i].first;
+        }
+        if (cumulative >= half_weight) {
             return pairs[i].first;
         }
     }
@@ -805,19 +817,23 @@ double weighted_median(Iterator first, Iterator last, WeightIterator weight_firs
     // being bit-identical.
     double cumulative = 0.0;
     double half_weight = total_weight / 2.0;
-    const double tol = std::numeric_limits<double>::epsilon() * half_weight;
+    // Two separately rounded sums (the running total and the target) can differ by up to
+    // about n eps total, so the tolerance scales with n; with 1 eps, fourteen weights of 0.1
+    // missed the exact half and returned 8 instead of 7.5 (review R34)
+    const double tol = static_cast<double>(pairs.size()) * std::numeric_limits<double>::epsilon() * total_weight;
 
     for (std::size_t i = 0; i < pairs.size(); ++i) {
         cumulative += pairs[i].second;
-        if (cumulative >= half_weight) {
-            // If cumulative weight is (approximately) exactly half, take average with next positive-weight value
-            if (std::abs(cumulative - half_weight) <= tol) {
-                for (std::size_t j = i + 1; j < pairs.size(); ++j) {
-                    if (pairs[j].second > 0.0) {
-                        return (pairs[i].first + pairs[j].first) / 2.0;
-                    }
+        // Test for an exact hit before >=: a running total just below the target is a hit too
+        if (std::abs(cumulative - half_weight) <= tol) {
+            for (std::size_t j = i + 1; j < pairs.size(); ++j) {
+                if (pairs[j].second > 0.0) {
+                    return (pairs[i].first + pairs[j].first) / 2.0;
                 }
             }
+            return pairs[i].first;
+        }
+        if (cumulative >= half_weight) {
             return pairs[i].first;
         }
     }
@@ -903,16 +919,22 @@ double weighted_percentile(Iterator first, Iterator last, WeightIterator weight_
     // Calculate cumulative weight to find target percentile
     // For p=0.5, find position at 50% of total weight
     double target = p * total_weight;
-    const double tol = std::numeric_limits<double>::epsilon() * total_weight;
+    // Two separately rounded sums (the running total and the target) can differ by up to
+    // about n eps total, so the tolerance scales with n; with 1 eps, fourteen weights of 0.1
+    // missed the exact half and returned 8 instead of 7.5 (review R34)
+    const double tol = static_cast<double>(pairs.size()) * std::numeric_limits<double>::epsilon() * total_weight;
     double cumulative = 0.0;
 
     for (std::size_t i = 0; i < pairs.size(); ++i) {
         cumulative += pairs[i].second;
-        if (cumulative >= target) {
-            // If cumulative weight is approximately at target, take average with next value
-            if (std::abs(cumulative - target) <= tol && i + 1 < pairs.size()) {
+        // Test for an exact hit before >=: a running total just below the target is a hit too
+        if (std::abs(cumulative - target) <= tol) {
+            if (i + 1 < pairs.size()) {
                 return (pairs[i].first + pairs[i + 1].first) / 2.0;
             }
+            return pairs[i].first;
+        }
+        if (cumulative >= target) {
             return pairs[i].first;
         }
     }
@@ -990,16 +1012,22 @@ double weighted_percentile(Iterator first, Iterator last, WeightIterator weight_
     // Calculate cumulative weight to find target percentile
     // For p=0.5, find position at 50% of total weight
     double target = p * total_weight;
-    const double tol = std::numeric_limits<double>::epsilon() * total_weight;
+    // Two separately rounded sums (the running total and the target) can differ by up to
+    // about n eps total, so the tolerance scales with n; with 1 eps, fourteen weights of 0.1
+    // missed the exact half and returned 8 instead of 7.5 (review R34)
+    const double tol = static_cast<double>(pairs.size()) * std::numeric_limits<double>::epsilon() * total_weight;
     double cumulative = 0.0;
 
     for (std::size_t i = 0; i < pairs.size(); ++i) {
         cumulative += pairs[i].second;
-        if (cumulative >= target) {
-            // If cumulative weight is approximately at target, take average with next value
-            if (std::abs(cumulative - target) <= tol && i + 1 < pairs.size()) {
+        // Test for an exact hit before >=: a running total just below the target is a hit too
+        if (std::abs(cumulative - target) <= tol) {
+            if (i + 1 < pairs.size()) {
                 return (pairs[i].first + pairs[i + 1].first) / 2.0;
             }
+            return pairs[i].first;
+        }
+        if (cumulative >= target) {
             return pairs[i].first;
         }
     }
@@ -1083,16 +1111,22 @@ double weighted_percentile(Iterator first, Iterator last, WeightIterator weight_
     // Calculate cumulative weight to find target percentile
     // For p=0.5, find position at 50% of total weight
     double target = p * total_weight;
-    const double tol = std::numeric_limits<double>::epsilon() * total_weight;
+    // Two separately rounded sums (the running total and the target) can differ by up to
+    // about n eps total, so the tolerance scales with n; with 1 eps, fourteen weights of 0.1
+    // missed the exact half and returned 8 instead of 7.5 (review R34)
+    const double tol = static_cast<double>(pairs.size()) * std::numeric_limits<double>::epsilon() * total_weight;
     double cumulative = 0.0;
 
     for (std::size_t i = 0; i < pairs.size(); ++i) {
         cumulative += pairs[i].second;
-        if (cumulative >= target) {
-            // If cumulative weight is approximately at target, take average with next value
-            if (std::abs(cumulative - target) <= tol && i + 1 < pairs.size()) {
+        // Test for an exact hit before >=: a running total just below the target is a hit too
+        if (std::abs(cumulative - target) <= tol) {
+            if (i + 1 < pairs.size()) {
                 return (pairs[i].first + pairs[i + 1].first) / 2.0;
             }
+            return pairs[i].first;
+        }
+        if (cumulative >= target) {
             return pairs[i].first;
         }
     }
@@ -1170,16 +1204,22 @@ double weighted_percentile(Iterator first, Iterator last, WeightIterator weight_
     // Calculate cumulative weight to find target percentile
     // For p=0.5, find position at 50% of total weight
     double target = p * total_weight;
-    const double tol = std::numeric_limits<double>::epsilon() * total_weight;
+    // Two separately rounded sums (the running total and the target) can differ by up to
+    // about n eps total, so the tolerance scales with n; with 1 eps, fourteen weights of 0.1
+    // missed the exact half and returned 8 instead of 7.5 (review R34)
+    const double tol = static_cast<double>(pairs.size()) * std::numeric_limits<double>::epsilon() * total_weight;
     double cumulative = 0.0;
 
     for (std::size_t i = 0; i < pairs.size(); ++i) {
         cumulative += pairs[i].second;
-        if (cumulative >= target) {
-            // If cumulative weight is approximately at target, take average with next value
-            if (std::abs(cumulative - target) <= tol && i + 1 < pairs.size()) {
+        // Test for an exact hit before >=: a running total just below the target is a hit too
+        if (std::abs(cumulative - target) <= tol) {
+            if (i + 1 < pairs.size()) {
                 return (pairs[i].first + pairs[i + 1].first) / 2.0;
             }
+            return pairs[i].first;
+        }
+        if (cumulative >= target) {
             return pairs[i].first;
         }
     }

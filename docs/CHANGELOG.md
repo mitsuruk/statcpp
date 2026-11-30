@@ -37,6 +37,13 @@ inputs below; each case was checked against R 4.4.2 or exact arithmetic.
   differ by at most one (R's `cut(rank(x, ties.method = "first"), 4)` gives 3 2 2 2, as
   statcpp now does). When `n_bins` exceeds the number of values the bins are spread over
   0 .. n_bins - 1 instead of being numbered 0 .. n - 1.
+- **`weighted_median()` / `weighted_percentile()`** (all eight overloads): The documented
+  averaging at an exact cumulative-weight hit was tested only after the running total reached
+  the target, with a tolerance of one eps. Two separately rounded sums often differ by more, so
+  ordinary weights missed the hit: fourteen weights of 0.1 gave 8 instead of 7.5, normalised
+  weights 1/n gave the wrong median for 436 of the 500 even n up to 1000, and
+  {0.3, 0.4, 0.4, 0.3} on 1..4 gave 3 instead of 2.5. The hit is now tested first, with a
+  tolerance of n eps times the total weight. Unit weights were not affected.
 - **Invalid inputs that were read out of bounds or hung** now throw `std::invalid_argument`:
   `cv_ridge()` / `cv_lasso()` with an empty lambda grid, a `y` of another length than `X` or rows
   of different widths (the 0.5.1 checks covered the training rows only);

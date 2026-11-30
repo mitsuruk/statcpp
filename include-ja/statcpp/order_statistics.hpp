@@ -568,19 +568,22 @@ double weighted_median(Iterator first, Iterator last, WeightIterator weight_firs
     // そのため == ではなく相対許容誤差 tol を用いて比較する。
     double cumulative = 0.0;
     double half_weight = total_weight / 2.0;
-    const double tol = std::numeric_limits<double>::epsilon() * half_weight;
+    // 別々に丸めた2つの和(累積と目標)は約 n eps total まで食い違うため、許容差を n に比例させる。
+    // 1 eps では重み 0.1 が14個のとき、ちょうど半分を取りこぼし 7.5 ではなく 8 を返した(レビュー R34)
+    const double tol = static_cast<double>(pairs.size()) * std::numeric_limits<double>::epsilon() * total_weight;
 
     for (std::size_t i = 0; i < pairs.size(); ++i) {
         cumulative += pairs[i].second;
-        if (cumulative >= half_weight) {
-            // 累積重みがほぼちょうど半分の場合は次の重みが正の値との平均を取る
-            if (std::abs(cumulative - half_weight) <= tol) {
-                for (std::size_t j = i + 1; j < pairs.size(); ++j) {
-                    if (pairs[j].second > 0.0) {
-                        return (pairs[i].first + pairs[j].first) / 2.0;
-                    }
+        // >= の前にちょうど一致を判定する: 目標をわずかに下回る累積も一致とみなす
+        if (std::abs(cumulative - half_weight) <= tol) {
+            for (std::size_t j = i + 1; j < pairs.size(); ++j) {
+                if (pairs[j].second > 0.0) {
+                    return (pairs[i].first + pairs[j].first) / 2.0;
                 }
             }
+            return pairs[i].first;
+        }
+        if (cumulative >= half_weight) {
             return pairs[i].first;
         }
     }
@@ -650,19 +653,22 @@ double weighted_median(Iterator first, Iterator last, WeightIterator weight_firs
     // そのため == ではなく相対許容誤差 tol を用いて比較する。
     double cumulative = 0.0;
     double half_weight = total_weight / 2.0;
-    const double tol = std::numeric_limits<double>::epsilon() * half_weight;
+    // 別々に丸めた2つの和(累積と目標)は約 n eps total まで食い違うため、許容差を n に比例させる。
+    // 1 eps では重み 0.1 が14個のとき、ちょうど半分を取りこぼし 7.5 ではなく 8 を返した(レビュー R34)
+    const double tol = static_cast<double>(pairs.size()) * std::numeric_limits<double>::epsilon() * total_weight;
 
     for (std::size_t i = 0; i < pairs.size(); ++i) {
         cumulative += pairs[i].second;
-        if (cumulative >= half_weight) {
-            // 累積重みがほぼちょうど半分の場合は次の重みが正の値との平均を取る
-            if (std::abs(cumulative - half_weight) <= tol) {
-                for (std::size_t j = i + 1; j < pairs.size(); ++j) {
-                    if (pairs[j].second > 0.0) {
-                        return (pairs[i].first + pairs[j].first) / 2.0;
-                    }
+        // >= の前にちょうど一致を判定する: 目標をわずかに下回る累積も一致とみなす
+        if (std::abs(cumulative - half_weight) <= tol) {
+            for (std::size_t j = i + 1; j < pairs.size(); ++j) {
+                if (pairs[j].second > 0.0) {
+                    return (pairs[i].first + pairs[j].first) / 2.0;
                 }
             }
+            return pairs[i].first;
+        }
+        if (cumulative >= half_weight) {
             return pairs[i].first;
         }
     }
@@ -738,19 +744,22 @@ double weighted_median(Iterator first, Iterator last, WeightIterator weight_firs
     // そのため == ではなく相対許容誤差 tol を用いて比較する。
     double cumulative = 0.0;
     double half_weight = total_weight / 2.0;
-    const double tol = std::numeric_limits<double>::epsilon() * half_weight;
+    // 別々に丸めた2つの和(累積と目標)は約 n eps total まで食い違うため、許容差を n に比例させる。
+    // 1 eps では重み 0.1 が14個のとき、ちょうど半分を取りこぼし 7.5 ではなく 8 を返した(レビュー R34)
+    const double tol = static_cast<double>(pairs.size()) * std::numeric_limits<double>::epsilon() * total_weight;
 
     for (std::size_t i = 0; i < pairs.size(); ++i) {
         cumulative += pairs[i].second;
-        if (cumulative >= half_weight) {
-            // 累積重みがほぼちょうど半分の場合は次の重みが正の値との平均を取る
-            if (std::abs(cumulative - half_weight) <= tol) {
-                for (std::size_t j = i + 1; j < pairs.size(); ++j) {
-                    if (pairs[j].second > 0.0) {
-                        return (pairs[i].first + pairs[j].first) / 2.0;
-                    }
+        // >= の前にちょうど一致を判定する: 目標をわずかに下回る累積も一致とみなす
+        if (std::abs(cumulative - half_weight) <= tol) {
+            for (std::size_t j = i + 1; j < pairs.size(); ++j) {
+                if (pairs[j].second > 0.0) {
+                    return (pairs[i].first + pairs[j].first) / 2.0;
                 }
             }
+            return pairs[i].first;
+        }
+        if (cumulative >= half_weight) {
             return pairs[i].first;
         }
     }
@@ -819,19 +828,22 @@ double weighted_median(Iterator first, Iterator last, WeightIterator weight_firs
     // そのため == ではなく相対許容誤差 tol を用いて比較する。
     double cumulative = 0.0;
     double half_weight = total_weight / 2.0;
-    const double tol = std::numeric_limits<double>::epsilon() * half_weight;
+    // 別々に丸めた2つの和(累積と目標)は約 n eps total まで食い違うため、許容差を n に比例させる。
+    // 1 eps では重み 0.1 が14個のとき、ちょうど半分を取りこぼし 7.5 ではなく 8 を返した(レビュー R34)
+    const double tol = static_cast<double>(pairs.size()) * std::numeric_limits<double>::epsilon() * total_weight;
 
     for (std::size_t i = 0; i < pairs.size(); ++i) {
         cumulative += pairs[i].second;
-        if (cumulative >= half_weight) {
-            // 累積重みがほぼちょうど半分の場合は次の重みが正の値との平均を取る
-            if (std::abs(cumulative - half_weight) <= tol) {
-                for (std::size_t j = i + 1; j < pairs.size(); ++j) {
-                    if (pairs[j].second > 0.0) {
-                        return (pairs[i].first + pairs[j].first) / 2.0;
-                    }
+        // >= の前にちょうど一致を判定する: 目標をわずかに下回る累積も一致とみなす
+        if (std::abs(cumulative - half_weight) <= tol) {
+            for (std::size_t j = i + 1; j < pairs.size(); ++j) {
+                if (pairs[j].second > 0.0) {
+                    return (pairs[i].first + pairs[j].first) / 2.0;
                 }
             }
+            return pairs[i].first;
+        }
+        if (cumulative >= half_weight) {
             return pairs[i].first;
         }
     }
@@ -919,16 +931,21 @@ double weighted_percentile(Iterator first, Iterator last, WeightIterator weight_
     // 累積重みを計算して目標パーセンタイルを見つける
     // p=0.5の場合、総重みの50%の位置を見つける
     double target = p * total_weight;
-    const double tol = std::numeric_limits<double>::epsilon() * total_weight;
+    // 別々に丸めた2つの和(累積と目標)は約 n eps total まで食い違うため、許容差を n に比例させる。
+    // 1 eps では重み 0.1 が14個のとき、ちょうど半分を取りこぼし 7.5 ではなく 8 を返した(レビュー R34)
+    const double tol = static_cast<double>(pairs.size()) * std::numeric_limits<double>::epsilon() * total_weight;
     double cumulative = 0.0;
 
     for (std::size_t i = 0; i < pairs.size(); ++i) {
         cumulative += pairs[i].second;
-        if (cumulative >= target) {
-            // 累積重みがほぼ目標値の場合は次の値との平均を取る
-            if (std::abs(cumulative - target) <= tol && i + 1 < pairs.size()) {
+        // >= の前にちょうど一致を判定する: 目標をわずかに下回る累積も一致とみなす
+        if (std::abs(cumulative - target) <= tol) {
+            if (i + 1 < pairs.size()) {
                 return (pairs[i].first + pairs[i + 1].first) / 2.0;
             }
+            return pairs[i].first;
+        }
+        if (cumulative >= target) {
             return pairs[i].first;
         }
     }
@@ -1007,16 +1024,21 @@ double weighted_percentile(Iterator first, Iterator last, WeightIterator weight_
     // 累積重みを計算して目標パーセンタイルを見つける
     // p=0.5の場合、総重みの50%の位置を見つける
     double target = p * total_weight;
-    const double tol = std::numeric_limits<double>::epsilon() * total_weight;
+    // 別々に丸めた2つの和(累積と目標)は約 n eps total まで食い違うため、許容差を n に比例させる。
+    // 1 eps では重み 0.1 が14個のとき、ちょうど半分を取りこぼし 7.5 ではなく 8 を返した(レビュー R34)
+    const double tol = static_cast<double>(pairs.size()) * std::numeric_limits<double>::epsilon() * total_weight;
     double cumulative = 0.0;
 
     for (std::size_t i = 0; i < pairs.size(); ++i) {
         cumulative += pairs[i].second;
-        if (cumulative >= target) {
-            // 累積重みがほぼ目標値の場合は次の値との平均を取る
-            if (std::abs(cumulative - target) <= tol && i + 1 < pairs.size()) {
+        // >= の前にちょうど一致を判定する: 目標をわずかに下回る累積も一致とみなす
+        if (std::abs(cumulative - target) <= tol) {
+            if (i + 1 < pairs.size()) {
                 return (pairs[i].first + pairs[i + 1].first) / 2.0;
             }
+            return pairs[i].first;
+        }
+        if (cumulative >= target) {
             return pairs[i].first;
         }
     }
@@ -1102,16 +1124,21 @@ double weighted_percentile(Iterator first, Iterator last, WeightIterator weight_
     // 累積重みを計算して目標パーセンタイルを見つける
     // p=0.5の場合、総重みの50%の位置を見つける
     double target = p * total_weight;
-    const double tol = std::numeric_limits<double>::epsilon() * total_weight;
+    // 別々に丸めた2つの和(累積と目標)は約 n eps total まで食い違うため、許容差を n に比例させる。
+    // 1 eps では重み 0.1 が14個のとき、ちょうど半分を取りこぼし 7.5 ではなく 8 を返した(レビュー R34)
+    const double tol = static_cast<double>(pairs.size()) * std::numeric_limits<double>::epsilon() * total_weight;
     double cumulative = 0.0;
 
     for (std::size_t i = 0; i < pairs.size(); ++i) {
         cumulative += pairs[i].second;
-        if (cumulative >= target) {
-            // 累積重みがほぼ目標値の場合は次の値との平均を取る
-            if (std::abs(cumulative - target) <= tol && i + 1 < pairs.size()) {
+        // >= の前にちょうど一致を判定する: 目標をわずかに下回る累積も一致とみなす
+        if (std::abs(cumulative - target) <= tol) {
+            if (i + 1 < pairs.size()) {
                 return (pairs[i].first + pairs[i + 1].first) / 2.0;
             }
+            return pairs[i].first;
+        }
+        if (cumulative >= target) {
             return pairs[i].first;
         }
     }
@@ -1189,16 +1216,21 @@ double weighted_percentile(Iterator first, Iterator last, WeightIterator weight_
     // 累積重みを計算して目標パーセンタイルを見つける
     // p=0.5の場合、総重みの50%の位置を見つける
     double target = p * total_weight;
-    const double tol = std::numeric_limits<double>::epsilon() * total_weight;
+    // 別々に丸めた2つの和(累積と目標)は約 n eps total まで食い違うため、許容差を n に比例させる。
+    // 1 eps では重み 0.1 が14個のとき、ちょうど半分を取りこぼし 7.5 ではなく 8 を返した(レビュー R34)
+    const double tol = static_cast<double>(pairs.size()) * std::numeric_limits<double>::epsilon() * total_weight;
     double cumulative = 0.0;
 
     for (std::size_t i = 0; i < pairs.size(); ++i) {
         cumulative += pairs[i].second;
-        if (cumulative >= target) {
-            // 累積重みがほぼ目標値の場合は次の値との平均を取る
-            if (std::abs(cumulative - target) <= tol && i + 1 < pairs.size()) {
+        // >= の前にちょうど一致を判定する: 目標をわずかに下回る累積も一致とみなす
+        if (std::abs(cumulative - target) <= tol) {
+            if (i + 1 < pairs.size()) {
                 return (pairs[i].first + pairs[i + 1].first) / 2.0;
             }
+            return pairs[i].first;
+        }
+        if (cumulative >= target) {
             return pairs[i].first;
         }
     }
