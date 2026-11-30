@@ -84,9 +84,9 @@ void example_sum() {
     double total = statcpp::sum(scores.begin(), scores.end());
     std::cout << "合計点: " << total << "\n";
 
-    // 整数データでも使用可能（戻り値の型は要素の型に依存）
+    // 整数データでも使用可能（v0.8.0 から double で累積して double を返す）
     std::vector<int> integers = {1, 2, 3, 4, 5};
-    int int_sum = statcpp::sum(integers.begin(), integers.end());
+    double int_sum = statcpp::sum(integers.begin(), integers.end());
     std::cout << "整数の合計 (1+2+3+4+5): " << int_sum << "\n";
 }
 

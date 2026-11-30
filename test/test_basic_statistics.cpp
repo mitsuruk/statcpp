@@ -5,6 +5,7 @@
 #include <limits>
 #include <string>
 #include <stdexcept>
+#include <cstdint>
 #include <vector>
 
 // ============================================================================
@@ -627,4 +628,30 @@ TEST(MeanV080Test, LargeOffset) {
         x.push_back(1.7e15 + 0.25 * (i % 401));
     }
     EXPECT_NEAR(statcpp::mean(x.begin(), x.end()), 1700000000000050.0, 1.0);
+}
+
+// ============================================================================
+// v0.8.0: sum() accumulates in double (review R39)
+// ============================================================================
+
+/**
+ * @brief Tests that sum() does not wrap around or lose precision in narrow element types
+ * @test The sum was accumulated in the element type: uint8_t {200, 100} gave 44, int16_t
+ *       {20000, 20000} gave -25536, vector<bool> {1, 1, 1} gave 1, int {1e9, 1e9, 1e9}
+ *       overflowed (undefined behaviour) and 1e7 floats of 0.1 gave 1087937; R's sum gives
+ *       300, 40000, 3, 3e9 and 1000000.0149 (the float 0.1 is 0.100000001490116)
+ */
+TEST(SumV080Test, AccumulatesInDouble) {
+    const std::vector<std::uint8_t> u8{200, 100};
+    const std::vector<std::int16_t> i16{20000, 20000};
+    const std::vector<bool> flags{true, true, true};
+    const std::vector<int> big{1000000000, 1000000000, 1000000000};
+    const std::vector<float> f(10000000, 0.1f);
+    EXPECT_EQ(statcpp::sum(u8.begin(), u8.end()), 300.0);
+    EXPECT_EQ(statcpp::sum(i16.begin(), i16.end()), 40000.0);
+    EXPECT_EQ(statcpp::sum(flags.begin(), flags.end()), 3.0);
+    EXPECT_EQ(statcpp::sum(big.begin(), big.end()), 3e9);
+    EXPECT_NEAR(statcpp::sum(f.begin(), f.end()), 1000000.0149011612, 1e-6);
+    auto narrow = [](std::uint8_t v) { return v; };
+    EXPECT_EQ(statcpp::sum(u8.begin(), u8.end(), narrow), 300.0);
 }

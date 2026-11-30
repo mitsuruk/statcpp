@@ -42,12 +42,20 @@ namespace statcpp {
  * @param first 開始イテレータ
  * @param last 終了イテレータ
  * @return 合計値
+ * @note v0.8.0 から mean() と同じく double で累積して double で返す。以前は要素の型で累積し、
+ *       巻き戻りや精度の低下が起きた。
  */
 template <typename Iterator>
-auto sum(Iterator first, Iterator last)
+double sum(Iterator first, Iterator last)
 {
-    using value_type = typename std::iterator_traits<Iterator>::value_type;
-    return std::accumulate(first, last, value_type{});
+    // mean() と同じく double で累積する: value_type{} を初期値とする std::accumulate は途中の和を
+    // 要素の型に狭めていた(uint8_t {200, 100} が 44、int があふれ、0.1 の float 1e7 個が 1087937。
+    // レビュー R39)
+    double total = 0.0;
+    for (auto it = first; it != last; ++it) {
+        total += static_cast<double>(*it);
+    }
+    return total;
 }
 
 /**
@@ -61,15 +69,15 @@ auto sum(Iterator first, Iterator last)
  * @param last 終了イテレータ
  * @param proj 射影関数
  * @return 射影後の合計値
+ * @note v0.8.0 から mean() と同じく double で累積して double で返す。以前は要素の型で累積し、
+ *       巻き戻りや精度の低下が起きた。
  */
 template <typename Iterator, typename Projection>
-auto sum(Iterator first, Iterator last, Projection proj)
+double sum(Iterator first, Iterator last, Projection proj)
 {
-    using result_type = std::invoke_result_t<Projection,
-        typename std::iterator_traits<Iterator>::value_type>;
-    result_type total{};
+    double total = 0.0;
     for (auto it = first; it != last; ++it) {
-        total += std::invoke(proj, *it);
+        total += static_cast<double>(std::invoke(proj, *it));
     }
     return total;
 }

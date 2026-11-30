@@ -43,12 +43,20 @@ namespace statcpp {
  * @param first Begin iterator
  * @param last End iterator
  * @return Sum value
+ * @note Since v0.8.0 the sum is accumulated and returned as double, like mean(); before, it was
+ *       accumulated in the element type and could wrap around or lose precision.
  */
 template <typename Iterator>
-auto sum(Iterator first, Iterator last)
+double sum(Iterator first, Iterator last)
 {
-    using value_type = typename std::iterator_traits<Iterator>::value_type;
-    return std::accumulate(first, last, value_type{});
+    // Accumulate in double, as mean() does: std::accumulate with value_type{} narrowed every
+    // partial sum to the element type (uint8_t {200, 100} gave 44, int overflowed, and
+    // 1e7 floats of 0.1 gave 1087937; review R39)
+    double total = 0.0;
+    for (auto it = first; it != last; ++it) {
+        total += static_cast<double>(*it);
+    }
+    return total;
 }
 
 /**
@@ -62,15 +70,15 @@ auto sum(Iterator first, Iterator last)
  * @param last End iterator
  * @param proj Projection function
  * @return Sum of projected values
+ * @note Since v0.8.0 the sum is accumulated and returned as double, like mean(); before, it was
+ *       accumulated in the element type and could wrap around or lose precision.
  */
 template <typename Iterator, typename Projection>
-auto sum(Iterator first, Iterator last, Projection proj)
+double sum(Iterator first, Iterator last, Projection proj)
 {
-    using result_type = std::invoke_result_t<Projection,
-        typename std::iterator_traits<Iterator>::value_type>;
-    result_type total{};
+    double total = 0.0;
     for (auto it = first; it != last; ++it) {
-        total += std::invoke(proj, *it);
+        total += static_cast<double>(std::invoke(proj, *it));
     }
     return total;
 }

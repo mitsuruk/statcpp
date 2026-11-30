@@ -84,9 +84,9 @@ void example_sum() {
     double total = statcpp::sum(scores.begin(), scores.end());
     std::cout << "Total score: " << total << "\n";
 
-    // Also works with integer data (return type depends on element type)
+    // Also works with integer data (accumulated and returned as double since v0.8.0)
     std::vector<int> integers = {1, 2, 3, 4, 5};
-    int int_sum = statcpp::sum(integers.begin(), integers.end());
+    double int_sum = statcpp::sum(integers.begin(), integers.end());
     std::cout << "Integer sum (1+2+3+4+5): " << int_sum << "\n";
 }
 

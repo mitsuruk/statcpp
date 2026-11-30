@@ -87,6 +87,11 @@ inputs below; each case was checked against R 4.4.2 or exact arithmetic.
   iterations), and with the log link the start mean was exp(mean(y)), so fits failed from
   mean(y) of about 100. The start now passes through the link for every family, and a step
   whose linear predictor is invalid for the family and link is halved, as in R's `glm.fit()`.
+- **`sum()`** (API change): The sum was accumulated in the element type (or the projection's
+  result type), so small integer types wrapped around (`uint8_t` {200, 100} gave 44), `bool`
+  saturated at 1, `int` overflowed (undefined behaviour) and floats drifted (1e7 floats of 0.1
+  gave 1087937). `mean()` had switched to double accumulation in 0.2.0 for the same reason.
+  `sum()` now accumulates in double and returns `double`.
 - **Invalid inputs that were read out of bounds or hung** now throw `std::invalid_argument`:
   `cv_ridge()` / `cv_lasso()` with an empty lambda grid, a `y` of another length than `X` or rows
   of different widths (the 0.5.1 checks covered the training rows only);
@@ -100,6 +105,8 @@ inputs below; each case was checked against R 4.4.2 or exact arithmetic.
 
 ### Upgrade notes
 
+- `sum()` now returns `double` instead of the element type. Code that stored the result in an
+  integer, or summed a type that does not convert to `double`, must be adapted.
 - `mean()` and the functions above may change in the last digits for ordinary data.
 - Constant data that are not exactly representable now throw `std::invalid_argument` in the
   functions that already threw for exactly constant data.
