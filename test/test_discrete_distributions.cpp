@@ -609,3 +609,11 @@ TEST(DiscreteQuantileV080Test, HypergeomUpperTailCdf) {
     EXPECT_NEAR(statcpp::hypergeom_cdf(3, 10, 4, 4), 1.0 - 1.0 / 210.0, 1e-16);
     EXPECT_EQ(statcpp::hypergeom_quantile(statcpp::hypergeom_cdf(3, 10, 4, 4), 10, 4, 4), 3u);
 }
+
+/**
+ * @brief Tests the binomial CDF at a large number of trials (review R30)
+ * @test binomial_cdf(5e6, 1e7, 0.5) was 0.47255; R's pbinom gives 0.50012615
+ */
+TEST(BetaincV080Test, BinomialCdfLargeN) {
+    EXPECT_NEAR(statcpp::binomial_cdf(5000000, 10000000, 0.5), 0.50012615, 1e-6);
+}

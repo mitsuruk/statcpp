@@ -71,6 +71,16 @@ inputs below; each case was checked against R 4.4.2 or exact arithmetic.
   of 153 and its intervals were 5.3 times too wide. The quantile is now bracketed by doubling an
   upper bound and solved by the Illinois method to a relative width of 1e-12; failure throws
   `std::runtime_error`. `tukey_hsd()` p-values, which come from the CDF, are unchanged.
+- **`betainc()` and everything built on it** (`beta_cdf()`, `f_cdf()`, `f_sf()`, `t_cdf()`,
+  `t_sf()`, `binomial_cdf()`, `nbinom_cdf()`, `f_test()`, ANOVA and regression p-values): The
+  continued fraction stopped after 200 iterations and returned the partial result, so large
+  shapes were wrong even at the centre: `beta_cdf(0.5, 1e8, 1e8)` was 1.31, `f_cdf(1, 9999999,
+  9999999)` 0.528, `binomial_cdf(5e6, 1e7, 0.5)` 0.473 (R: 0.500) and the two-sided `f_test()`
+  p-value of two equal-variance samples of 1e7 was 1.056. The iteration budget now grows with
+  sqrt(max(a, b)), as for the incomplete gamma function in 0.7.0, and a continued fraction that
+  does not converge throws `std::runtime_error`. The prefactor still loses accuracy for very
+  large shapes (relative error about 2e-7 at 1e8 and 3e-5 at 1e10); this is documented on
+  `betainc()`.
 - **Invalid inputs that were read out of bounds or hung** now throw `std::invalid_argument`:
   `cv_ridge()` / `cv_lasso()` with an empty lambda grid, a `y` of another length than `X` or rows
   of different widths (the 0.5.1 checks covered the training rows only);

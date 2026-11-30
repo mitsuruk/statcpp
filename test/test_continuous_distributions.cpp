@@ -783,3 +783,14 @@ TEST(StudentizedRangeV080Test, QuantileInvertsCdfForLargeK) {
     }
     EXPECT_NEAR(statcpp::studentized_range_quantile(0.95, 20, 1000), 5.0253, 1e-3);
 }
+
+/**
+ * @brief Tests beta and F distribution functions at large shapes (review R30)
+ * @test beta_cdf(0.5, 1e8, 1e8) was 1.31 and f_cdf(1, 9999999, 9999999) was 0.528; both are 0.5
+ */
+TEST(BetaincV080Test, DistributionsAtLargeShapes) {
+    EXPECT_NEAR(statcpp::beta_cdf(0.5, 1e7, 1e7), 0.5, 1e-6);
+    EXPECT_NEAR(statcpp::beta_cdf(0.5, 1e8, 1e8), 0.5, 1e-6);
+    EXPECT_NEAR(statcpp::f_cdf(1.0, 9999999.0, 9999999.0), 0.5, 1e-6);
+    EXPECT_NEAR(statcpp::f_sf(1.0, 9999999.0, 9999999.0), 0.5, 1e-6);
+}

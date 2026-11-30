@@ -196,7 +196,8 @@ inline double lbeta(double a, double b)
  * @param x Upper limit of integration (must be in [0, 1])
  * @param recursion_depth Recursion depth for tracking
  * @return I_x(a, b)
- * @throws std::runtime_error If recursion depth is exceeded
+ * @throws std::runtime_error If recursion depth is exceeded or the continued fraction does not
+ *         converge within 200 + 20 sqrt(max(a, b)) iterations (capped at 1e7)
  *
  * @note Reference: Numerical Recipes, Press et al.
  * @note Uses Lentz's algorithm
@@ -220,7 +221,15 @@ inline double betainc_impl(double a, double b, double x, int recursion_depth)
     // Continued fraction (Lentz's algorithm)
     const double eps = std::numeric_limits<double>::epsilon();
     const double tiny = std::numeric_limits<double>::min();
-    const int max_iter = 200;
+    // The continued fraction needs O(sqrt(max(a, b))) terms near the switch point (626 at
+    // a = b = 1e6, about 16500 for (5e7, 0.5)); a fixed cap of 200 returned the partial result,
+    // so beta_cdf(0.5, 1e8, 1e8) was 1.31 (review R30). The budget grows as in gammainc_tails()
+    // A NaN argument propagates as before instead of exhausting the budget
+    if (std::isnan(a) || std::isnan(b) || std::isnan(x)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
+    const double budget = std::min(200.0 + 20.0 * std::sqrt(std::max(a, b)), 1e7);
+    const long long max_iter = static_cast<long long>(budget);
 
     double qab = a + b;
     double qap = a + 1.0;
@@ -232,8 +241,10 @@ inline double betainc_impl(double a, double b, double x, int recursion_depth)
     d = 1.0 / d;
     double h = d;
 
-    for (int m = 1; m <= max_iter; ++m) {
-        int m2 = 2 * m;
+    bool converged = false;
+    for (long long mi = 1; mi <= max_iter; ++mi) {
+        const double m = static_cast<double>(mi);
+        const double m2 = 2.0 * m;
 
         // Even step
         double aa = m * (b - m) * x / ((qam + m2) * (a + m2));
@@ -255,8 +266,12 @@ inline double betainc_impl(double a, double b, double x, int recursion_depth)
         h *= del;
 
         if (std::abs(del - 1.0) < eps) {
+            converged = true;
             break;
         }
+    }
+    if (!converged) {
+        throw std::runtime_error("statcpp::betainc: continued fraction did not converge");
     }
 
     double front = std::exp(a * std::log(x) + b * std::log(1.0 - x) - lbeta(a, b)) / a;
@@ -275,6 +290,14 @@ inline double betainc_impl(double a, double b, double x, int recursion_depth)
  * @throws std::domain_error If parameters are invalid
  *
  * @note Used for computing CDFs of beta, F, and t distributions.
+ * @throws std::runtime_error If the continued fraction does not converge within
+ *         200 + 20 sqrt(max(a, b)) iterations (capped at 1e7)
+ *
+ * @note Since v0.8.0 the iteration budget grows with sqrt(max(a, b)); a fixed 200 iterations
+ *       returned partial results for large shapes (beta_cdf(0.5, 1e8, 1e8) was 1.31). The
+ *       prefactor still loses accuracy to the cancellation of its log-gamma terms for large
+ *       shapes: the relative error of I_0.5(a, a) is about 3e-9 at a = 1e6, 2e-7 at 1e8 and
+ *       3e-5 at 1e10.
  */
 inline double betainc(double a, double b, double x)
 {
@@ -713,8 +736,10 @@ inline double gammainc_log_prefactor(double a, double x)
  * The series is used for x < a + 1 and the continued fraction otherwise, as in
  * Numerical Recipes. The tail that the chosen expansion computes keeps full
  * relative accuracy; the other one is its complement. Just below x = a the
- * series needs O(sqrt(a)) terms, so the iteration budget grows with sqrt(a);
- * the continued fraction converges in a few terms for every shape.
+ * series needs O(sqrt(a)) terms, so the iteration budget grows with sqrt(a).
+ * The continued fraction usually converges in a few terms, but for shapes of 2^53
+ * or more near x = a it breaks down (a + 1 rounds to a; known issue R28 of the
+ * 0.7.0 review).
  *
  * @param a Shape parameter (must be positive)
  * @param x Evaluation point (must be positive)

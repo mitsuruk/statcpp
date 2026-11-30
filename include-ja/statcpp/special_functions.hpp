@@ -207,7 +207,8 @@ inline double lbeta(double a, double b)
  * @param x 積分上限 (upper limit of integration, must be in [0, 1])
  * @param recursion_depth 再帰深さ (recursion depth for tracking)
  * @return I_x(a, b)
- * @throws std::runtime_error 再帰深さが上限を超えた場合 (if recursion depth is exceeded)
+ * @throws std::runtime_error 再帰の深さを超えた場合、または連分数が 200 + 20 sqrt(max(a, b)) 回
+ *         (上限 1e7)以内に収束しない場合
  *
  * @note Reference: Numerical Recipes, Press et al.
  * @note Lentz's algorithm を使用 (Uses Lentz's algorithm)
@@ -232,7 +233,15 @@ inline double betainc_impl(double a, double b, double x, int recursion_depth)
     // Continued fraction (Lentz's algorithm)
     const double eps = std::numeric_limits<double>::epsilon();
     const double tiny = std::numeric_limits<double>::min();
-    const int max_iter = 200;
+    // 切り替え点の近くで連分数は O(sqrt(max(a, b))) 項を要する(a = b = 1e6 で 626、(5e7, 0.5) で約
+    // 16500)。固定の上限 200 では途中の値を返し、beta_cdf(0.5, 1e8, 1e8) が 1.31 になった（レビュー R30）。
+    // 予算は gammainc_tails() と同じく増やす
+    // NaN の引数は予算を使い切らず、以前どおり NaN を伝える
+    if (std::isnan(a) || std::isnan(b) || std::isnan(x)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
+    const double budget = std::min(200.0 + 20.0 * std::sqrt(std::max(a, b)), 1e7);
+    const long long max_iter = static_cast<long long>(budget);
 
     double qab = a + b;
     double qap = a + 1.0;
@@ -244,8 +253,10 @@ inline double betainc_impl(double a, double b, double x, int recursion_depth)
     d = 1.0 / d;
     double h = d;
 
-    for (int m = 1; m <= max_iter; ++m) {
-        int m2 = 2 * m;
+    bool converged = false;
+    for (long long mi = 1; mi <= max_iter; ++mi) {
+        const double m = static_cast<double>(mi);
+        const double m2 = 2.0 * m;
 
         // Even step
         double aa = m * (b - m) * x / ((qam + m2) * (a + m2));
@@ -267,8 +278,12 @@ inline double betainc_impl(double a, double b, double x, int recursion_depth)
         h *= del;
 
         if (std::abs(del - 1.0) < eps) {
+            converged = true;
             break;
         }
+    }
+    if (!converged) {
+        throw std::runtime_error("statcpp::betainc: continued fraction did not converge");
     }
 
     double front = std::exp(a * std::log(x) + b * std::log(1.0 - x) - lbeta(a, b)) / a;
@@ -289,6 +304,11 @@ inline double betainc_impl(double a, double b, double x, int recursion_depth)
  *
  * @note ベータ分布、F分布、t分布の累積分布関数の計算に使用されます。
  * Used for computing CDFs of beta, F, and t distributions.
+ * @throws std::runtime_error 連分数が 200 + 20 sqrt(max(a, b)) 回(上限 1e7)以内に収束しない場合
+ *
+ * @note v0.8.0 から反復の予算を sqrt(max(a, b)) に比例させた。固定の 200 回では大きい形状で途中の値を
+ *       返していた(beta_cdf(0.5, 1e8, 1e8) が 1.31)。大きい形状では前因子の対数ガンマ関数の項の
+ *       桁落ちで精度が落ちる: I_0.5(a, a) の相対誤差は a = 1e6 で約 3e-9、1e8 で 2e-7、1e10 で 3e-5。
  */
 inline double betainc(double a, double b, double x)
 {
@@ -726,7 +746,8 @@ inline double gammainc_log_prefactor(double a, double x)
  * Numerical Recipes と同じく, x < a + 1 では級数, それ以外では連分数を使う.
  * 選んだ展開が直接計算する側の確率は完全な相対精度を保ち, 他方はその補数になる.
  * x = a のすぐ下では級数が O(sqrt(a)) 項を要するため, 反復回数の上限を sqrt(a) に比例して増やす.
- * 連分数はどの形状でも数項で収束する.
+ * 連分数は通常数項で収束するが, 2^53 以上の形状で x ≈ a では破綻する(a + 1 が a に丸められる.
+ * 0.7.0 レビューの既知の課題 R28).
  *
  * @param a 形状パラメータ(正であること)
  * @param x 評価点(正であること)

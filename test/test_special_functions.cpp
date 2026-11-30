@@ -498,3 +498,25 @@ TEST(ErfcPrecisionTest, TailArguments) {
     // erfc(8.0) - NIST 参照値
     check_relative(statcpp::erfc(8.0), 1.1224297172983e-29, "erfc(8.0)");
 }
+
+// ============================================================================
+// v0.8.0: iteration budget of the incomplete beta function (review R30)
+// ============================================================================
+
+/**
+ * @brief Tests the incomplete beta function at large shapes
+ * @test The continued fraction stopped after 200 iterations and returned the partial result:
+ *       betainc(1e6, 1e6, 0.5) was 0.500313 instead of 0.5 (by symmetry)
+ */
+TEST(BetaincV080Test, LargeShapes) {
+    EXPECT_NEAR(statcpp::betainc(1e6, 1e6, 0.5), 0.5, 1e-8);
+    EXPECT_NEAR(statcpp::betainc(1e7, 1e7, 0.5), 0.5, 1e-6);
+}
+
+/**
+ * @brief Tests that a NaN argument still gives NaN rather than exhausting the iteration budget
+ */
+TEST(BetaincV080Test, NaNArgumentPropagates) {
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    EXPECT_TRUE(std::isnan(statcpp::betainc_impl(nan, 2.0, 0.3, 0)));
+}
