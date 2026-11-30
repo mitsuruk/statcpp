@@ -438,6 +438,19 @@ bootstrap_result bootstrap_bca(Iterator first, Iterator last, Statistic stat_fun
 // Permutation Test Result
 // ============================================================================
 
+namespace detail {
+
+/**
+ * @brief 置換後の統計量が観測値と同点かを判定する相対許容差
+ *
+ * 観測統計量は入力順、置換後は並べ替えた順で総和を取るため、数学的に同点の置換でも数 ulp 小さく
+ * なり数えられなかった。{0.2, 0.3, 0.1} 対 {0.4, 0.5, 0.6} の p 値は厳密値 0.100 ではなく 0.034
+ * だった（レビュー R32）。観測値からこの相対距離以内の統計量を同点として数える。
+ */
+inline constexpr double kPermutationTieTolerance = 1e-12;
+
+} // namespace detail
+
 /**
  * @brief 置換検定の結果を格納する構造体
  *
@@ -478,6 +491,8 @@ struct permutation_result {
  * @throws std::invalid_argument いずれかのサンプルが空の場合
  *
  * @note R の既定と同じく、NaN を除去してから計算する(docs-ja/NAN_POLICY.md)。
+ * @note 観測値から相対 1e-12 以内の置換統計量を同点として数えるため、丸め誤差だけで異なる同点を
+ *       取りこぼさない（v0.8.0 から）。
  */
 template <typename Iterator1, typename Iterator2, typename Engine = default_random_engine>
 permutation_result permutation_test_two_sample(Iterator1 first1, Iterator1 last1,
@@ -530,7 +545,7 @@ permutation_result permutation_test_two_sample(Iterator1 first1, Iterator1 last1
     double abs_observed = std::abs(observed);
     std::size_t count_extreme = 1;  // Count the observed statistic itself
     for (double stat : perm_stats) {
-        if (std::abs(stat) >= abs_observed) {
+        if (std::abs(stat) >= abs_observed * (1.0 - detail::kPermutationTieTolerance)) {
             ++count_extreme;
         }
     }
@@ -568,6 +583,8 @@ permutation_result permutation_test_two_sample(Iterator1 first1, Iterator1 last1
  * @throws std::invalid_argument サンプルが空の場合
  *
  * @note R の既定と同じく、NaN を含む組を除去してから計算する(docs-ja/NAN_POLICY.md)。
+ * @note 観測値から相対 1e-12 以内の置換統計量を同点として数えるため、丸め誤差だけで異なる同点を
+ *       取りこぼさない（v0.8.0 から）。
  */
 template <typename Iterator1, typename Iterator2, typename Engine = default_random_engine>
 permutation_result permutation_test_paired(Iterator1 first1, Iterator1 last1,
@@ -623,7 +640,7 @@ permutation_result permutation_test_paired(Iterator1 first1, Iterator1 last1,
     double abs_observed = std::abs(observed);
     std::size_t count_extreme = 1;  // Count the observed statistic itself
     for (double stat : perm_stats) {
-        if (std::abs(stat) >= abs_observed) {
+        if (std::abs(stat) >= abs_observed * (1.0 - detail::kPermutationTieTolerance)) {
             ++count_extreme;
         }
     }
@@ -665,6 +682,8 @@ permutation_result permutation_test_paired(Iterator1 first1, Iterator1 last1,
  * @throws std::invalid_argument いずれかの変数の分散が0の場合(相関係数が定義されない)
  *
  * @note R の既定と同じく、NaN を含む組を除去してから計算する(docs-ja/NAN_POLICY.md)。
+ * @note 観測値から相対 1e-12 以内の置換統計量を同点として数えるため、丸め誤差だけで異なる同点を
+ *       取りこぼさない（v0.8.0 から）。
  */
 template <typename Iterator1, typename Iterator2, typename Engine = default_random_engine>
 permutation_result permutation_test_correlation(Iterator1 first1, Iterator1 last1,
@@ -751,7 +770,7 @@ permutation_result permutation_test_correlation(Iterator1 first1, Iterator1 last
     double abs_observed = std::abs(observed);
     std::size_t count_extreme = 1;  // Count the observed statistic itself
     for (double stat : perm_stats) {
-        if (std::abs(stat) >= abs_observed) {
+        if (std::abs(stat) >= abs_observed * (1.0 - detail::kPermutationTieTolerance)) {
             ++count_extreme;
         }
     }

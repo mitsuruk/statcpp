@@ -618,3 +618,32 @@ TEST(PermutationCorrelationV060Test, ConstantVariableThrows) {
     EXPECT_THROW(statcpp::permutation_test_correlation(c.begin(), c.end(), c.begin(), c.end(), 99),
                  std::invalid_argument);
 }
+
+// ============================================================================
+// v0.8.0: permuted statistics that tie with the observed one (review R32)
+// ============================================================================
+
+/**
+ * @brief Tests that permutations tying with the observed statistic are counted
+ * @test Exact p-values come from full enumeration in R (integer arithmetic). Ties came out a few
+ *       ulp smaller and were not counted: two-sample 0.034 (exact 0.100), correlation 0.00173
+ *       (exact 0.003571), paired 0.2495 (exact 0.296875). Tolerances are about 4 Monte Carlo SE
+ */
+TEST(PermutationV080Test, FloatingPointTiesAreCounted) {
+    const std::size_t B = 20000;
+    statcpp::set_seed(42);
+    const std::vector<double> x{0.2, 0.3, 0.1};
+    const std::vector<double> y{0.4, 0.5, 0.6};
+    EXPECT_NEAR(statcpp::permutation_test_two_sample(x.begin(), x.end(), y.begin(), y.end(), B).p_value,
+                0.1, 0.01);
+
+    const std::vector<double> cx{0.1, 0.3, 0.2, 0.1, 0.3, 0.2, 0.3, 0.1};
+    const std::vector<double> cy{1.2, 2.9, 2.1, 1.4, 2.2, 1.9, 3.1, 1.3};
+    EXPECT_NEAR(statcpp::permutation_test_correlation(cx.begin(), cx.end(), cy.begin(), cy.end(), B).p_value,
+                0.0035714285714285713, 0.0015);
+
+    const std::vector<double> a{5.5, 3.2, 3.0, 4.6, 3.5, 4.3, 5.4};
+    const std::vector<double> b{5.7, 3.5, 2.9, 3.8, 3.3, 3.5, 5.2};
+    EXPECT_NEAR(statcpp::permutation_test_paired(a.begin(), a.end(), b.begin(), b.end(), B).p_value,
+                0.296875, 0.015);
+}

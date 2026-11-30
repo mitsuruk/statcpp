@@ -44,6 +44,14 @@ inputs below; each case was checked against R 4.4.2 or exact arithmetic.
   weights 1/n gave the wrong median for 436 of the 500 even n up to 1000, and
   {0.3, 0.4, 0.4, 0.3} on 1..4 gave 3 instead of 2.5. The hit is now tested first, with a
   tolerance of n eps times the total weight. Unit weights were not affected.
+- **`permutation_test_two_sample()`, `permutation_test_paired()`,
+  `permutation_test_correlation()`**: The observed statistic was summed in input order and each
+  permuted statistic in shuffled order, so permutations that tie mathematically came out a few
+  ulp smaller and were not counted. p-values were too small for ordinary decimal data:
+  {0.2, 0.3, 0.1} against {0.4, 0.5, 0.6} gave 0.034 instead of the exact 0.100, and a
+  10-versus-10 example gave 0.048 instead of 0.066, flipping the decision at 0.05. Permuted
+  statistics within a relative 1e-12 of the observed one now count as ties. Integer data were
+  not affected.
 - **Invalid inputs that were read out of bounds or hung** now throw `std::invalid_argument`:
   `cv_ridge()` / `cv_lasso()` with an empty lambda grid, a `y` of another length than `X` or rows
   of different widths (the 0.5.1 checks covered the training rows only);

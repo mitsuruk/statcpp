@@ -443,6 +443,20 @@ bootstrap_result bootstrap_bca(Iterator first, Iterator last, Statistic stat_fun
 // Permutation Test Result
 // ============================================================================
 
+namespace detail {
+
+/**
+ * @brief Relative tolerance for counting permuted statistics that tie with the observed one
+ *
+ * The observed statistic is summed in input order and each permuted one in shuffled order, so a
+ * permutation that ties mathematically can come out a few ulp smaller and was not counted; the
+ * p-value of {0.2, 0.3, 0.1} against {0.4, 0.5, 0.6} was 0.034 instead of the exact 0.100
+ * (review R32). Statistics within this relative distance of the observed one count as ties.
+ */
+inline constexpr double kPermutationTieTolerance = 1e-12;
+
+} // namespace detail
+
 /**
  * @brief Structure to store permutation test results
  *
@@ -484,6 +498,8 @@ struct permutation_result {
  * @throws std::invalid_argument If either sample is empty
  *
  * @note NaN values are removed before computing, as R does by default (docs/NAN_POLICY.md).
+ * @note Permuted statistics within a relative 1e-12 of the observed one count as ties, so ties
+ *       that differ only by rounding are not lost (since v0.8.0).
  */
 template <typename Iterator1, typename Iterator2, typename Engine = default_random_engine>
 permutation_result permutation_test_two_sample(Iterator1 first1, Iterator1 last1,
@@ -536,7 +552,7 @@ permutation_result permutation_test_two_sample(Iterator1 first1, Iterator1 last1
     double abs_observed = std::abs(observed);
     std::size_t count_extreme = 1;  // Count the observed statistic itself
     for (double stat : perm_stats) {
-        if (std::abs(stat) >= abs_observed) {
+        if (std::abs(stat) >= abs_observed * (1.0 - detail::kPermutationTieTolerance)) {
             ++count_extreme;
         }
     }
@@ -574,6 +590,8 @@ permutation_result permutation_test_two_sample(Iterator1 first1, Iterator1 last1
  * @throws std::invalid_argument If samples are empty
  *
  * @note Pairs containing NaN are removed before computing, as R does by default (docs/NAN_POLICY.md).
+ * @note Permuted statistics within a relative 1e-12 of the observed one count as ties, so ties
+ *       that differ only by rounding are not lost (since v0.8.0).
  */
 template <typename Iterator1, typename Iterator2, typename Engine = default_random_engine>
 permutation_result permutation_test_paired(Iterator1 first1, Iterator1 last1,
@@ -629,7 +647,7 @@ permutation_result permutation_test_paired(Iterator1 first1, Iterator1 last1,
     double abs_observed = std::abs(observed);
     std::size_t count_extreme = 1;  // Count the observed statistic itself
     for (double stat : perm_stats) {
-        if (std::abs(stat) >= abs_observed) {
+        if (std::abs(stat) >= abs_observed * (1.0 - detail::kPermutationTieTolerance)) {
             ++count_extreme;
         }
     }
@@ -671,6 +689,8 @@ permutation_result permutation_test_paired(Iterator1 first1, Iterator1 last1,
  * @throws std::invalid_argument If either variable has zero variance (the correlation is undefined)
  *
  * @note Pairs containing NaN are removed before computing, as R does by default (docs/NAN_POLICY.md).
+ * @note Permuted statistics within a relative 1e-12 of the observed one count as ties, so ties
+ *       that differ only by rounding are not lost (since v0.8.0).
  */
 template <typename Iterator1, typename Iterator2, typename Engine = default_random_engine>
 permutation_result permutation_test_correlation(Iterator1 first1, Iterator1 last1,
@@ -758,7 +778,7 @@ permutation_result permutation_test_correlation(Iterator1 first1, Iterator1 last
     double abs_observed = std::abs(observed);
     std::size_t count_extreme = 1;  // Count the observed statistic itself
     for (double stat : perm_stats) {
-        if (std::abs(stat) >= abs_observed) {
+        if (std::abs(stat) >= abs_observed * (1.0 - detail::kPermutationTieTolerance)) {
             ++count_extreme;
         }
     }
