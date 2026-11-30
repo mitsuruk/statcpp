@@ -1155,6 +1155,9 @@ inline std::vector<std::size_t> bin_equal_width(const std::vector<double>& data,
  * @param n_bins Number of bins
  * @return Vector of bin numbers
  * @throws std::invalid_argument If the data contain NaN (docs/NAN_POLICY.md)
+ * @note The element of rank i (ties in the order of argsort()) goes to bin floor(i * n_bins / n),
+ *       so bin sizes differ by at most one (since v0.8.0). R's cut(rank(x, ties.method = "first"),
+ *       n_bins) also balances the bins but may place the larger ones elsewhere.
  */
 inline std::vector<std::size_t> bin_equal_freq(const std::vector<double>& data, std::size_t n_bins)
 {
@@ -1170,18 +1173,24 @@ inline std::vector<std::size_t> bin_equal_freq(const std::vector<double>& data, 
     detail::require_no_nan(data.begin(), data.end(), "bin_equal_freq");
     auto sorted_idx = argsort(data);
     std::size_t n = data.size();
-    // Ceiling of n / n_bins, written so that it cannot wrap around: (n + n_bins - 1)
-    // overflowed for a huge n_bins and gave bin_size = 0, then a division by zero
-    std::size_t bin_size = n / n_bins + (n % n_bins != 0 ? 1 : 0);
+    // The element of rank i goes to bin floor(i * n_bins / n), so bin sizes differ by at most one.
+    // The old rule i / ceil(n / n_bins) put all the shortfall in the last bins, leaving some
+    // empty (n = 9, 4 bins gave 3 3 3 0; review R36). The quotient is tracked incrementally so
+    // that i * n_bins cannot overflow.
+    const std::size_t step_quotient = n_bins / n;
+    const std::size_t step_remainder = n_bins % n;
 
     std::vector<std::size_t> result(n);
-
+    std::size_t bin = 0;
+    std::size_t remainder = 0;
     for (std::size_t i = 0; i < n; ++i) {
-        std::size_t bin = i / bin_size;
-        if (bin >= n_bins) {
-            bin = n_bins - 1;
-        }
         result[sorted_idx[i]] = bin;
+        bin += step_quotient;
+        remainder += step_remainder;
+        if (remainder >= n) {
+            remainder -= n;
+            ++bin;
+        }
     }
     return result;
 }

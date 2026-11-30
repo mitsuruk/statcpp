@@ -1152,6 +1152,9 @@ inline std::vector<std::size_t> bin_equal_width(const std::vector<double>& data,
  * @param n_bins ビン数
  * @return ビン番号のベクトル
  * @throws std::invalid_argument データが NaN を含む場合(docs-ja/NAN_POLICY.md)
+ * @note 順位 i の要素(同値は argsort() の順)をビン floor(i * n_bins / n) に入れるため、ビンの度数の
+ *       差は高々 1 になる(v0.8.0 から)。R の cut(rank(x, ties.method = "first"), n_bins) も度数を
+ *       そろえるが、度数の多いビンの位置が異なることがある。
  */
 inline std::vector<std::size_t> bin_equal_freq(const std::vector<double>& data, std::size_t n_bins)
 {
@@ -1167,18 +1170,23 @@ inline std::vector<std::size_t> bin_equal_freq(const std::vector<double>& data, 
     detail::require_no_nan(data.begin(), data.end(), "bin_equal_freq");
     auto sorted_idx = argsort(data);
     std::size_t n = data.size();
-    // n / n_bins の切り上げ。桁あふれしない形で書く: (n + n_bins - 1) は n_bins が巨大なとき
-    // あふれて bin_size = 0 となり、0 除算になっていた
-    std::size_t bin_size = n / n_bins + (n % n_bins != 0 ? 1 : 0);
+    // 順位 i の要素はビン floor(i * n_bins / n) に入れるので、ビンの度数の差は高々 1 になる。
+    // 以前の規則 i / ceil(n / n_bins) は不足分をすべて末尾のビンに寄せ、空のビンが生じた
+    //（n = 9、4 ビンで 3 3 3 0。レビュー R36）。i * n_bins があふれないよう商を逐次求める。
+    const std::size_t step_quotient = n_bins / n;
+    const std::size_t step_remainder = n_bins % n;
 
     std::vector<std::size_t> result(n);
-
+    std::size_t bin = 0;
+    std::size_t remainder = 0;
     for (std::size_t i = 0; i < n; ++i) {
-        std::size_t bin = i / bin_size;
-        if (bin >= n_bins) {
-            bin = n_bins - 1;
-        }
         result[sorted_idx[i]] = bin;
+        bin += step_quotient;
+        remainder += step_remainder;
+        if (remainder >= n) {
+            remainder -= n;
+            ++bin;
+        }
     }
     return result;
 }

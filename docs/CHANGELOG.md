@@ -31,6 +31,12 @@ inputs below; each case was checked against R 4.4.2 or exact arithmetic.
   and tied times were processed twice: with one NaN in group 1 the statistic was 1.501 with
   6 observed events (the group has 4) instead of R's 0.961. NaN pairs are now removed per
   group, as R's `survdiff()` does with `na.omit`.
+- **`bin_equal_freq()`**: Rank i went to bin i / ceil(n / n_bins), so the whole shortfall fell
+  on the last bins and some stayed empty: n = 9 with 4 bins gave sizes 3 3 3 0, and n = 100
+  with 30 bins left five bins empty. Rank i now goes to bin floor(i n_bins / n), so bin sizes
+  differ by at most one (R's `cut(rank(x, ties.method = "first"), 4)` gives 3 2 2 2, as
+  statcpp now does). When `n_bins` exceeds the number of values the bins are spread over
+  0 .. n_bins - 1 instead of being numbered 0 .. n - 1.
 - **Invalid inputs that were read out of bounds or hung** now throw `std::invalid_argument`:
   `cv_ridge()` / `cv_lasso()` with an empty lambda grid, a `y` of another length than `X` or rows
   of different widths (the 0.5.1 checks covered the training rows only);

@@ -4,6 +4,7 @@
 #include <limits>
 #include <vector>
 #include <string>
+#include <utility>
 
 #include "statcpp/data_wrangling.hpp"
 #include "statcpp/numerical_utils.hpp"
@@ -909,9 +910,41 @@ TEST(BinEqualWidthTest, HugeBinCount) {
 
 /**
  * @brief Tests bin_equal_freq with a huge number of bins
- * @test Verifies one value per bin; the ceiling (n + n_bins - 1) / n_bins wrapped to 0 and divided by zero
+ * @test Verifies one value per bin; the ceiling (n + n_bins - 1) / n_bins wrapped to 0 and divided by zero.
+ *       Since v0.8.0 rank i goes to bin floor(i * n_bins / n) without overflow, so rank 1 of 2 is SIZE_MAX / 2
  */
 TEST(BinEqualFreqTest, HugeBinCount) {
-    auto bins = statcpp::bin_equal_freq({2.0, 1.0}, std::numeric_limits<std::size_t>::max());
-    EXPECT_EQ(bins, (std::vector<std::size_t>{1, 0}));
+    const std::size_t max_bins = std::numeric_limits<std::size_t>::max();
+    auto bins = statcpp::bin_equal_freq({2.0, 1.0}, max_bins);
+    EXPECT_EQ(bins, (std::vector<std::size_t>{max_bins / 2, 0}));
+}
+
+// ============================================================================
+// v0.8.0: balanced equal-frequency bins (review R36)
+// ============================================================================
+
+/**
+ * @brief Tests that equal-frequency bins differ in size by at most one
+ * @test The old rule i / ceil(n / n_bins) gave 3 3 3 0 for n = 9 and 4 bins, and five empty bins
+ *       for n = 100 and 30 bins; R's cut(rank(x, ties.method = "first"), 4) gives 3 2 2 2
+ */
+TEST(BinEqualFreqV080Test, BalancedBinSizes) {
+    for (const auto& [n, k] : std::vector<std::pair<std::size_t, std::size_t>>{
+             {9, 4}, {10, 4}, {13, 4}, {20, 6}, {50, 8}, {95, 10}, {100, 30}, {7, 7}, {12, 3}}) {
+        std::vector<double> x(n);
+        for (std::size_t i = 0; i < n; ++i) {
+            x[i] = static_cast<double>((i * 7) % n);  // distinct values in shuffled order
+        }
+        const auto bins = statcpp::bin_equal_freq(x, k);
+        std::vector<std::size_t> counts(k, 0);
+        for (std::size_t b : bins) {
+            ASSERT_LT(b, k);
+            ++counts[b];
+        }
+        const auto [lo, hi] = std::minmax_element(counts.begin(), counts.end());
+        EXPECT_LE(*hi - *lo, 1u) << "n = " << n << ", k = " << k;
+        EXPECT_GE(*lo, 1u) << "n = " << n << ", k = " << k;
+    }
+    const auto bins = statcpp::bin_equal_freq({1, 2, 3, 4, 5, 6, 7, 8, 9}, 4);
+    EXPECT_EQ(bins, (std::vector<std::size_t>{0, 0, 0, 1, 1, 2, 2, 3, 3}));
 }
