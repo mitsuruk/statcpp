@@ -940,6 +940,10 @@ double kendall_tau(Iterator1 first1, Iterator1 last1, Iterator2 first2, Iterator
  *
  * 重みを考慮した共分散を計算します。Bessel補正を適用しています。
  *
+ * @note 重みは信頼度重みとして扱います(R の cov.wt(method = "unbiased") と同じ). 結果は
+ *       W / (W^2 - Σw_i^2) * Σw_i (x_i - mx)(y_i - my) です. 頻度重み(繰り返し回数)の推定量ではありません.
+ *       x = {0, 3}, w = {2, 1} は 4.5 で, 展開したデータ {0, 0, 3} の 3 とは異なります.
+ *
  * @tparam Iterator1 1番目のデータのイテレータ型
  * @tparam Iterator2 2番目のデータのイテレータ型
  * @tparam WeightIterator 重みのイテレータ型

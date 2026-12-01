@@ -57,7 +57,7 @@ struct bootstrap_result {
  * 与えられたデータから復元抽出により、元のサンプルサイズと同じ大きさの
  * ブートストラップサンプルを生成します。
  *
- * @tparam Iterator 入力イテレータの型
+ * @tparam Iterator ランダムアクセスイテレータの型
  * @tparam Engine 乱数エンジンの型（デフォルト: default_random_engine）
  * @param first 入力範囲の先頭イテレータ
  * @param last 入力範囲の終端イテレータ
@@ -92,7 +92,7 @@ bootstrap_sample(Iterator first, Iterator last, Engine& engine)
  *
  * グローバルなデフォルト乱数エンジンを使用してブートストラップサンプルを生成します。
  *
- * @tparam Iterator 入力イテレータの型
+ * @tparam Iterator ランダムアクセスイテレータの型
  * @param first 入力範囲の先頭イテレータ
  * @param last 入力範囲の終端イテレータ
  * @return 復元抽出されたブートストラップサンプル
@@ -123,7 +123,7 @@ bootstrap_sample(Iterator first, Iterator last)
  * @note パーセンタイル法は最も単純な信頼区間計算法です。より正確な
  *       信頼区間が必要な場合は bootstrap_bca() を使用してください。
  *
- * @tparam Iterator 入力イテレータの型
+ * @tparam Iterator ランダムアクセスイテレータの型
  * @tparam Statistic 統計関数の型（イテレータペアを受け取りdoubleを返す関数）
  * @tparam Engine 乱数エンジンの型（デフォルト: default_random_engine）
  * @param first 入力範囲の先頭イテレータ
@@ -210,7 +210,7 @@ bootstrap_result bootstrap(Iterator first, Iterator last, Statistic stat_func,
  *
  * サンプル平均に対してブートストラップ法を適用し、標準誤差と信頼区間を計算します。
  *
- * @tparam Iterator 入力イテレータの型
+ * @tparam Iterator ランダムアクセスイテレータの型
  * @tparam Engine 乱数エンジンの型（デフォルト: default_random_engine）
  * @param first 入力範囲の先頭イテレータ
  * @param last 入力範囲の終端イテレータ
@@ -242,7 +242,7 @@ bootstrap_result bootstrap_mean(Iterator first, Iterator last,
  *
  * サンプル中央値に対してブートストラップ法を適用し、標準誤差と信頼区間を計算します。
  *
- * @tparam Iterator 入力イテレータの型
+ * @tparam Iterator ランダムアクセスイテレータの型
  * @tparam Engine 乱数エンジンの型（デフォルト: default_random_engine）
  * @param first 入力範囲の先頭イテレータ
  * @param last 入力範囲の終端イテレータ
@@ -278,7 +278,7 @@ bootstrap_result bootstrap_median(Iterator first, Iterator last,
  *
  * サンプル標準偏差に対してブートストラップ法を適用し、標準誤差と信頼区間を計算します。
  *
- * @tparam Iterator 入力イテレータの型
+ * @tparam Iterator ランダムアクセスイテレータの型
  * @tparam Engine 乱数エンジンの型（デフォルト: default_random_engine）
  * @param first 入力範囲の先頭イテレータ
  * @param last 入力範囲の終端イテレータ
@@ -315,7 +315,7 @@ bootstrap_result bootstrap_stddev(Iterator first, Iterator last,
  * 標準的なパーセンタイル法よりも正確な信頼区間を提供するBCa法を実装しています。
  * ジャックナイフ法を使用して加速係数を推定し、バイアス補正を行います。
  *
- * @tparam Iterator 入力イテレータの型
+ * @tparam Iterator ランダムアクセスイテレータの型
  * @tparam Statistic 統計関数の型（イテレータペアを受け取りdoubleを返す関数）
  * @tparam Engine 乱数エンジンの型（デフォルト: default_random_engine）
  * @param first 入力範囲の先頭イテレータ

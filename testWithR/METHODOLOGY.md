@@ -190,7 +190,7 @@ deterministic: re-running must not change the generated headers.
 |`power_t_test_*`|Documented normal approximation, not the noncentral t distribution R's `power.t.test` uses. Here 0.7819 against R's 0.7540, and a required n of 32 against 34.|
 |`ci_mean_diff`|Delegates to the pooled, equal-variance interval. `ci_mean_diff_welch` is the separate-variance form.|
 |`odds_ratios`, `odds_ratios_ci`, `incidence_rate_ratios`|Exclude the intercept.|
-|`hedges_g`|Uses the `1 - 3/(4 df - 1)` approximation; the effectsize package uses the exact gamma-based factor, differing by about 1e-04.|
+|`hedges_g`|Uses the `1 - 3/(4 df - 1)` approximation; the effectsize package uses the exact gamma-based factor. The relative difference is about 1e-04 at df = 18 but grows as df falls: 1.3% at df = 2 (a one-sample n = 3).|
 |`standardized_residuals`|Divides by sigma alone. `studentized_residuals` is R's `rstandard`; statcpp has no externally studentized residual.|
 |`cross_validate_linear`, `cv_ridge`, `cv_lasso`|Shuffle folds with the global RNG by default. A `shuffle` argument was added so that passing `false` produces contiguous, reproducible folds; the tests use that.|
 |`lasso_regression`|Matches `glmnet` exactly once the penalty is mapped as `s = lambda / n`: glmnet scales the residual sum of squares by 1/(2n) and statcpp by 1/2.|
@@ -205,7 +205,7 @@ deterministic: re-running must not change the generated headers.
 |`odds_ratio`, `relative_risk`, `risk_difference` intervals|Use a hard-coded z = 1.96 rather than the exact 0.975 quantile 1.959964, moving the bounds by about 1.3e-05 relative.|
 |`pca`|Resolved in v0.7.0. Components were obtained by power iteration with deflation, agreeing with `prcomp` to about 1.8e-07 (scores 1.8e-06); a full Jacobi eigendecomposition now agrees to 5e-15. Eigenvector signs are arbitrary and are normalised on both sides.|
 |`mahalanobis_distance`|Supports two dimensions only (documented) and returns the distance, not the squared distance R returns.|
-|logistic `coefficient_se`|Agrees with R to 3.2e-05 only: the IRLS stops on the deviance, which is flat at the optimum, so coefficients settle near sqrt(machine epsilon) and inverting X'WX amplifies that. Poisson reaches 1.1e-10.|
+|logistic `coefficient_se`|Resolved in v0.8.0 (the reference, not statcpp). The reference was built with R's default `epsilon = 1e-8`, which leaves R's own coefficients about 1e-8 from the optimum; the 3.2e-05 difference in the standard errors came from there. With `glm.control(epsilon = 1e-14)` the standard errors agree to 6.2e-11 and every field to 9.7e-10.|
 |`norm_cdf`, `normal_cdf`|Resolved. Previously evaluated as `0.5 (1 + erf(x / sqrt(2)))`, which cancelled catastrophically in the left tail: the result was exactly zero below x = -8.327. Now evaluated as `0.5 erfc(-x / sqrt(2))`, which agrees with R to 1.9e-13 relative down to x = -37.5 and also improves the centre from 2.2e-14 to 1.7e-15.|
 |`normal_quantile`|Agrees with R to 7.1e-08 relative, one tier looser than the 1e-8 default.|
 |`studentized_range_quantile`|Inverted by root finding; agrees with R to 4.3e-07 relative.|

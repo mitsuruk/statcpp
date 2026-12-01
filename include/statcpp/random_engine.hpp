@@ -21,10 +21,11 @@ namespace statcpp {
 using default_random_engine = std::mt19937_64;
 
 /**
- * @brief Singleton accessor for global random engine
+ * @brief Accessor for the per-thread random engine
  *
  * Returns a thread-local random engine.
  * Each thread can generate independent random sequences, making it thread-safe.
+ * Each thread's engine is seeded once from std::random_device (a 32-bit value) on first use.
  *
  * @return Reference to thread-local random engine
  */
@@ -37,8 +38,12 @@ inline default_random_engine& get_random_engine()
 /**
  * @brief Set the seed of the random engine
  *
- * Sets the seed of the global random engine to the specified value.
+ * Sets the seed of the calling thread's random engine to the specified value.
  * Use this when reproducible random sequences are needed.
+ *
+ * @note The engine is thread_local, so the seed affects only the calling thread. Other threads keep
+ *       their own engines, seeded from std::random_device; call set_seed() in each thread that needs a
+ *       reproducible sequence.
  *
  * @param seed Seed value to set
  */
@@ -50,7 +55,7 @@ inline void set_seed(std::uint64_t seed)
 /**
  * @brief Randomly reset the random engine seed
  *
- * Re-initializes the global random engine seed with a value obtained from a random device.
+ * Re-initializes the calling thread's random engine seed with a value obtained from a random device.
  * Use this when unpredictable random sequences are needed.
  */
 inline void randomize_seed()

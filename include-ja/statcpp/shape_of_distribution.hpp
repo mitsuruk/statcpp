@@ -30,7 +30,7 @@ namespace statcpp {
  *
  * 計算式: γ₁ = E[(X - μ)³] / σ³
  *
- * @tparam Iterator 入力イテレータ型
+ * @tparam Iterator ランダムアクセスイテレータ型
  * @param first データ範囲の開始イテレータ
  * @param last データ範囲の終了イテレータ
  * @return 母歪度の値（正の値は右に歪んだ分布、負の値は左に歪んだ分布）
@@ -70,7 +70,7 @@ double population_skewness(Iterator first, Iterator last)
  *
  * 既に平均値が計算済みの場合に使用します。計算効率が向上します。
  *
- * @tparam Iterator 入力イテレータ型
+ * @tparam Iterator ランダムアクセスイテレータ型
  * @param first データ範囲の開始イテレータ
  * @param last データ範囲の終了イテレータ
  * @param precomputed_mean 事前計算済みの平均値
@@ -108,7 +108,7 @@ double population_skewness(Iterator first, Iterator last, double precomputed_mea
  *
  * 射影関数を使用して、データから特定の値を抽出して歪度を計算します。
  *
- * @tparam Iterator 入力イテレータ型
+ * @tparam Iterator ランダムアクセスイテレータ型
  * @tparam Projection 射影関数型
  * @param first データ範囲の開始イテレータ
  * @param last データ範囲の終了イテレータ
@@ -149,7 +149,7 @@ double population_skewness(Iterator first, Iterator last, Projection proj)
 /**
  * @brief 事前計算済み平均を使う射影版の母歪度の計算
  *
- * @tparam Iterator 入力イテレータ型
+ * @tparam Iterator ランダムアクセスイテレータ型
  * @tparam Projection 射影関数型
  * @param first データ範囲の開始イテレータ
  * @param last データ範囲の終了イテレータ
@@ -192,7 +192,7 @@ double population_skewness(Iterator first, Iterator last, Projection proj, doubl
  * 計算式: G₁ = √(n(n-1)) / (n-2) × g₁
  * ここで g₁ は母歪度の推定量
  *
- * @tparam Iterator 入力イテレータ型
+ * @tparam Iterator ランダムアクセスイテレータ型
  * @param first データ範囲の開始イテレータ
  * @param last データ範囲の終了イテレータ
  * @return 標本歪度の値
@@ -214,7 +214,7 @@ double sample_skewness(Iterator first, Iterator last)
 /**
  * @brief 事前計算済み平均を使う標本歪度の計算
  *
- * @tparam Iterator 入力イテレータ型
+ * @tparam Iterator ランダムアクセスイテレータ型
  * @param first データ範囲の開始イテレータ
  * @param last データ範囲の終了イテレータ
  * @param precomputed_mean 事前計算済みの平均値
@@ -237,7 +237,7 @@ double sample_skewness(Iterator first, Iterator last, double precomputed_mean)
 /**
  * @brief 射影版の標本歪度の計算
  *
- * @tparam Iterator 入力イテレータ型
+ * @tparam Iterator ランダムアクセスイテレータ型
  * @tparam Projection 射影関数型
  * @param first データ範囲の開始イテレータ
  * @param last データ範囲の終了イテレータ
@@ -264,7 +264,7 @@ double sample_skewness(Iterator first, Iterator last, Projection proj)
 /**
  * @brief 事前計算済み平均を使う射影版の標本歪度の計算
  *
- * @tparam Iterator 入力イテレータ型
+ * @tparam Iterator ランダムアクセスイテレータ型
  * @tparam Projection 射影関数型
  * @param first データ範囲の開始イテレータ
  * @param last データ範囲の終了イテレータ
@@ -289,7 +289,7 @@ double sample_skewness(Iterator first, Iterator last, Projection proj, double pr
 /**
  * @brief 歪度の計算（sample_skewness のエイリアス）
  *
- * @tparam Iterator 入力イテレータ型
+ * @tparam Iterator ランダムアクセスイテレータ型
  * @param first データ範囲の開始イテレータ
  * @param last データ範囲の終了イテレータ
  * @return 標本歪度の値
@@ -303,7 +303,7 @@ double skewness(Iterator first, Iterator last)
 /**
  * @brief 歪度の計算（事前計算済み平均版）
  *
- * @tparam Iterator 入力イテレータ型
+ * @tparam Iterator ランダムアクセスイテレータ型
  * @param first データ範囲の開始イテレータ
  * @param last データ範囲の終了イテレータ
  * @param precomputed_mean 事前計算済みの平均値
@@ -318,7 +318,7 @@ double skewness(Iterator first, Iterator last, double precomputed_mean)
 /**
  * @brief 歪度の計算（射影版）
  *
- * @tparam Iterator 入力イテレータ型
+ * @tparam Iterator ランダムアクセスイテレータ型
  * @tparam Projection 射影関数型
  * @param first データ範囲の開始イテレータ
  * @param last データ範囲の終了イテレータ
@@ -337,7 +337,7 @@ double skewness(Iterator first, Iterator last, Projection proj)
 /**
  * @brief 歪度の計算（射影版、事前計算済み平均）
  *
- * @tparam Iterator 入力イテレータ型
+ * @tparam Iterator ランダムアクセスイテレータ型
  * @tparam Projection 射影関数型
  * @param first データ範囲の開始イテレータ
  * @param last データ範囲の終了イテレータ
@@ -363,7 +363,7 @@ double skewness(Iterator first, Iterator last, Projection proj, double precomput
  * 計算式: γ₂ = E[(X - μ)⁴] / σ⁴ - 3
  * 正規分布の尖度が0になるよう -3 します（超過尖度）
  *
- * @tparam Iterator 入力イテレータ型
+ * @tparam Iterator ランダムアクセスイテレータ型
  * @param first データ範囲の開始イテレータ
  * @param last データ範囲の終了イテレータ
  * @return 母尖度の値（正の値は裾が重い、負の値は裾が軽い）
@@ -402,7 +402,7 @@ double population_kurtosis(Iterator first, Iterator last)
 /**
  * @brief 事前計算済み平均を使う母尖度の計算
  *
- * @tparam Iterator 入力イテレータ型
+ * @tparam Iterator ランダムアクセスイテレータ型
  * @param first データ範囲の開始イテレータ
  * @param last データ範囲の終了イテレータ
  * @param precomputed_mean 事前計算済みの平均値
@@ -439,7 +439,7 @@ double population_kurtosis(Iterator first, Iterator last, double precomputed_mea
 /**
  * @brief 射影版の母尖度の計算
  *
- * @tparam Iterator 入力イテレータ型
+ * @tparam Iterator ランダムアクセスイテレータ型
  * @tparam Projection 射影関数型
  * @param first データ範囲の開始イテレータ
  * @param last データ範囲の終了イテレータ
@@ -481,7 +481,7 @@ double population_kurtosis(Iterator first, Iterator last, Projection proj)
 /**
  * @brief 事前計算済み平均を使う射影版の母尖度の計算
  *
- * @tparam Iterator 入力イテレータ型
+ * @tparam Iterator ランダムアクセスイテレータ型
  * @tparam Projection 射影関数型
  * @param first データ範囲の開始イテレータ
  * @param last データ範囲の終了イテレータ
@@ -525,7 +525,7 @@ double population_kurtosis(Iterator first, Iterator last, Projection proj, doubl
  * 計算式: G₂ = ((n+1) × g₂ + 6) × (n-1) / ((n-2)(n-3))
  * ここで g₂ は母尖度の推定量（超過尖度）
  *
- * @tparam Iterator 入力イテレータ型
+ * @tparam Iterator ランダムアクセスイテレータ型
  * @param first データ範囲の開始イテレータ
  * @param last データ範囲の終了イテレータ
  * @return 標本尖度の値
@@ -548,7 +548,7 @@ double sample_kurtosis(Iterator first, Iterator last)
 /**
  * @brief 事前計算済み平均を使う標本尖度の計算
  *
- * @tparam Iterator 入力イテレータ型
+ * @tparam Iterator ランダムアクセスイテレータ型
  * @param first データ範囲の開始イテレータ
  * @param last データ範囲の終了イテレータ
  * @param precomputed_mean 事前計算済みの平均値
@@ -572,7 +572,7 @@ double sample_kurtosis(Iterator first, Iterator last, double precomputed_mean)
 /**
  * @brief 射影版の標本尖度の計算
  *
- * @tparam Iterator 入力イテレータ型
+ * @tparam Iterator ランダムアクセスイテレータ型
  * @tparam Projection 射影関数型
  * @param first データ範囲の開始イテレータ
  * @param last データ範囲の終了イテレータ
@@ -600,7 +600,7 @@ double sample_kurtosis(Iterator first, Iterator last, Projection proj)
 /**
  * @brief 事前計算済み平均を使う射影版の標本尖度の計算
  *
- * @tparam Iterator 入力イテレータ型
+ * @tparam Iterator ランダムアクセスイテレータ型
  * @tparam Projection 射影関数型
  * @param first データ範囲の開始イテレータ
  * @param last データ範囲の終了イテレータ
@@ -626,7 +626,7 @@ double sample_kurtosis(Iterator first, Iterator last, Projection proj, double pr
 /**
  * @brief 尖度の計算（sample_kurtosis のエイリアス）
  *
- * @tparam Iterator 入力イテレータ型
+ * @tparam Iterator ランダムアクセスイテレータ型
  * @param first データ範囲の開始イテレータ
  * @param last データ範囲の終了イテレータ
  * @return 標本尖度の値
@@ -640,7 +640,7 @@ double kurtosis(Iterator first, Iterator last)
 /**
  * @brief 尖度の計算（事前計算済み平均版）
  *
- * @tparam Iterator 入力イテレータ型
+ * @tparam Iterator ランダムアクセスイテレータ型
  * @param first データ範囲の開始イテレータ
  * @param last データ範囲の終了イテレータ
  * @param precomputed_mean 事前計算済みの平均値
@@ -655,7 +655,7 @@ double kurtosis(Iterator first, Iterator last, double precomputed_mean)
 /**
  * @brief 尖度の計算（射影版）
  *
- * @tparam Iterator 入力イテレータ型
+ * @tparam Iterator ランダムアクセスイテレータ型
  * @tparam Projection 射影関数型
  * @param first データ範囲の開始イテレータ
  * @param last データ範囲の終了イテレータ
@@ -674,7 +674,7 @@ double kurtosis(Iterator first, Iterator last, Projection proj)
 /**
  * @brief 尖度の計算（射影版、事前計算済み平均）
  *
- * @tparam Iterator 入力イテレータ型
+ * @tparam Iterator ランダムアクセスイテレータ型
  * @tparam Projection 射影関数型
  * @param first データ範囲の開始イテレータ
  * @param last データ範囲の終了イテレータ

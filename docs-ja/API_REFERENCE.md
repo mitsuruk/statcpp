@@ -131,9 +131,10 @@ xdg-open doc/html/index.html
 | `kendall_tau` | Kendall の順位相関係数 | + 射影 |
 | `weighted_covariance` | 重み付き共分散 | + 射影 |
 
-> **注意:** `weighted_covariance` は**頻度重み（frequency weights, 観測の繰り返し回数）**を前提としています。Bessel 補正式 `W / (W² − Σwᵢ²)`
-> はこの重みタイプ向けに設計されており、全ての重みが 1 の場合は `n/(n−1)` に帰着します。**精度重み（inverse-variance）**や**信頼性重み（reliability weights）**を使用する場合は、
-> 異なる補正が必要です。
+> **注意:** `weighted_covariance` は重みを**信頼度重み（reliability weights, 相対的な重要度）**として扱います。R の
+> `cov.wt(method = "unbiased")` や `weighted_variance` と同じです。補正 `W / (W² − Σwᵢ²)` は重みがすべて等しいと
+> `n/(n−1)` に帰着しますが、**頻度重み（frequency weights, 繰り返し回数）**の補正ではありません。x = {0, 3}, w = {2, 1}
+> の結果は 4.5 で、度数を展開した場合の 3 とは異なります。度数の場合はデータを展開するか、`W/(W − 1)` を使ってください。
 
 ### 6. 度数分布 (`frequency_distribution.hpp`)
 
@@ -379,7 +380,7 @@ statcpp の検定は、上側確率の p 値をすべてこれらで計算しま
 
 | 関数 | 説明 |
 | ---- | ---- |
-| `cohens_d` | Cohen's d（1標本、3 オーバーロード） |
+| `cohens_d` | Cohen's d（1標本、2 オーバーロード） |
 | `cohens_d_two_sample` | Cohen's d（2標本、プール標準偏差） |
 | `hedges_correction_factor` | Hedges' g バイアス補正係数 |
 | `hedges_g` | Hedges' g（1標本、バイアス補正済み） |

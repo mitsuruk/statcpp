@@ -138,43 +138,43 @@ struct MultipleLinearRegression {
 /**
  * @brief R: glm(y ~ x1 + x2, family = binomial())
  *
- * Measured agreement with R: deviance and AIC to 1.5e-16, coefficients to 1.5e-08, odds ratios
- * to 2.4e-09, but standard errors only to 3.2e-05. statcpp's IRLS stops on the deviance, which
- * is flat at the optimum, so the coefficients settle around sqrt(machine epsilon) and
- * inverting X'WX amplifies that into the standard errors. odds_ratios and odds_ratios_ci
- * exclude the intercept, so the reference drops the first coefficient. statcpp inverts X'WX
- * explicitly, which is more sensitive to the conditioning of the design than R's QR-based
- * covariance.
+ * Measured agreement with R (both converged, epsilon = 1e-14): coefficients to 1.3e-15,
+ * standard errors to 6.2e-11, p-values to 4.1e-10 and the odds-ratio interval to 9.7e-10. The
+ * standard errors come from statcpp's explicit inverse of X'WX, which is more sensitive to the
+ * conditioning of the design than R's QR-based covariance. With R's default epsilon = 1e-8 the
+ * reference itself is about 1e-8 from the optimum, which earlier showed up as a 3.2e-05
+ * difference in the standard errors. odds_ratios and odds_ratios_ci exclude the intercept, so
+ * the reference drops the first coefficient.
  */
 struct LogisticRegression {
-    static constexpr double kRtol = 1e-07;
+    static constexpr double kRtol = 1e-12;
     static constexpr double kAtol = 0.0;
-    static constexpr double kPRtol = 0.0001;
+    static constexpr double kPRtol = 2e-09;
     static constexpr double kXFlat[] = {-0x1.ep+2, -0x1.999999999999ap+0, -0x1.ap+2, -0x1.2666666666666p+1, -0x1.6p+2, -0x1.999999999999ap-3, -0x1.2p+2, -0x1.e666666666666p+0, -0x1.cp+1, 0x1p-1, -0x1.4p+1, -0x1p+0, -0x1.8p+0, 0x1.4cccccccccccdp+0, -0x1p-1, -0x1.999999999999ap-4, 0x1p-1, 0x1.0cccccccccccdp+1, 0x1.8p+0, 0x1p+0, 0x1.4p+1, 0x1.999999999999ap+1, 0x1.cp+1, 0x1.e666666666666p+0, 0x1.2p+2, 0x1.3333333333333p-2, 0x1.6p+2, 0x1.ccccccccccccdp+0, 0x1.ap+2, -0x1p-1, 0x1.ep+2, 0x1.599999999999ap+1};
     static constexpr std::size_t kXRows = 16;
     static constexpr std::size_t kXCols = 2;
     static constexpr double kY[] = {0x0p+0, 0x0p+0, 0x1p+0, 0x0p+0, 0x0p+0, 0x1p+0, 0x0p+0, 0x1p+0, 0x1p+0, 0x0p+0, 0x1p+0, 0x1p+0, 0x0p+0, 0x1p+0, 0x1p+0, 0x1p+0};
     static constexpr double kXNew[] = {0x1.ap+2, 0x1.0cccccccccccdp+2};
-    static constexpr double kCoefficients[] = {0x1.14b9098c393fp-3, 0x1.43f94667e3016p-3, 0x1.8cfbe8dba304p-2};
-    static constexpr double kCoefficientSe[] = {0x1.40d2b48108593p-1, 0x1.6001990d7423p-3, 0x1.03eb8fd063ffep-1};
-    static constexpr double kZStatistics[] = {0x1.b99edf823da1fp-3, 0x1.d739e5b6ea648p-1, 0x1.86ff23946f8abp-1};
-    static constexpr double kPValues[] = {0x1.a8965e8975381p-1, 0x1.6df5c0be55807p-2, 0x1.c7bf920a880fp-2};
+    static constexpr double kCoefficients[] = {0x1.14b909cfa8edcp-3, 0x1.43f9467788a44p-3, 0x1.8cfbe90474211p-2};
+    static constexpr double kCoefficientSe[] = {0x1.40d47dc92c9adp-1, 0x1.6003b0bc96af4p-3, 0x1.03edac8cf01c1p-1};
+    static constexpr double kZStatistics[] = {0x1.b99c6a7bc87adp-3, 0x1.d73718b4ebe4ap-1, 0x1.86fbf655db109p-1};
+    static constexpr double kPValues[] = {0x1.a896d9203ad4bp-1, 0x1.6df8ade09f51p-2, 0x1.c7c35b907d1e3p-2};
     static constexpr double kNullDeviance = 0x1.5ee180f7791d8p+4;
-    static constexpr double kResidualDeviance = 0x1.15f9bd404cab9p+4;
+    static constexpr double kResidualDeviance = 0x1.15f9bd404cabap+4;
     static constexpr std::size_t kDfNull = 15;
     static constexpr std::size_t kDfResidual = 13;
     static constexpr double kAic = 0x1.75f9bd404cabap+4;
     static constexpr double kLogLikelihood = -0x1.15f9bd404cabap+3;
-    static constexpr double kNullLogLikelihood = -0x1.5ee180f7791d8p+3;
-    static constexpr double kOddsRatios[] = {0x1.2be027ba07638p+0, 0x1.793b14834da07p+0};
-    static constexpr double kOrCiLower[] = {0x1.ac38a7bb9942dp-1, 0x1.16f1ffdda9d45p-1};
-    static constexpr double kOrCiUpper[] = {0x1.a3feb0984f851p+0, 0x1.fe2595e7f8d7p+1};
-    static constexpr double kPredictProbability = 0x1.e26ac2cf1b4fcp-1;
-    static constexpr double kMcfadden = 0x1.a987849160dc4p-3;
-    static constexpr double kNagelkerke = 0x1.5427785980763p-2;
-    static constexpr double kDevianceResiduals[] = {-0x1.2c7e4d7730889p-1, -0x1.1d35381e4b74ap-1, 0x1.893a3eaf82fe1p+0, -0x1.615e3a3cce132p-1, -0x1.1566a6100e7bcp+0, 0x1.76479a9dad546p+0, -0x1.5a24017f2d649p+0, 0x1.2b8b1869b27b3p+0, 0x1.905af6c0b7b01p-1, -0x1.832efaa51992dp+0, 0x1.1f02c2bfb05e9p-1, 0x1.50173fc33dce6p-1, -0x1.9aa5881117c13p+0, 0x1.282fc1b18791dp-1, 0x1.9a979189ae307p-1, 0x1.b144f7ed05c34p-2};
-    static constexpr double kPearsonResiduals[] = {-0x1.bbeeda7d9eb72p-2, -0x1.a381df03c13ccp-2, 0x1.804b6b3197907p+0, -0x1.098311ee89525p-1, -0x1.c996b6ec0a9b3p-1, 0x1.61f6d87e9b7ffp+0, -0x1.38f69854a202cp+0, 0x1.fb9a03194852cp-1, 0x1.322c95825488cp-1, -0x1.765c4b48b41abp+0, 0x1.a65f4e2d3c56p-2, 0x1.f6179ae541f0ep-2, -0x1.9e64d355ad4ffp+0, 0x1.b504f406b73c6p-2, 0x1.3b50359faf426p-1, 0x1.395a71c37bc7ap-2};
-    static constexpr double kResponseResiduals[] = {-0x1.4404612017ed3p-3, -0x1.26535d600dbccp-3, 0x1.62a0f7583fd1cp-1, -0x1.b208802ceb4a6p-3, -0x1.c6b7370e01809p-2, 0x1.5029ac7f48bdep-1, -0x1.32c063e35b29ap-1, 0x1.fb952d02e4d6ap-2, 0x1.0dba42f9c25a6p-2, -0x1.5cdcc75c7d6d2p-1, 0x1.29c5e287ecb9p-3, 0x1.8cf1972e8aa6cp-3, -0x1.729300df43775p-1, 0x1.3b8bd8c9e21e4p-3, 0x1.199395dd618ecp-2, 0x1.5eb6e17e3e1p-4};
+    static constexpr double kNullLogLikelihood = -0x1.5ee180f7791d7p+3;
+    static constexpr double kOddsRatios[] = {0x1.2be027bc51e89p+0, 0x1.793b149256f84p+0};
+    static constexpr double kOrCiLower[] = {0x1.ac37cc373d9e6p-1, 0x1.16efbe82a2e34p-1};
+    static constexpr double kOrCiUpper[] = {0x1.a3ff87ebf2515p+0, 0x1.fe29b5fd85436p+1};
+    static constexpr double kPredictProbability = 0x1.e26ac2d6133d4p-1;
+    static constexpr double kMcfadden = 0x1.a987849160dcp-3;
+    static constexpr double kNagelkerke = 0x1.542778598076p-2;
+    static constexpr double kDevianceResiduals[] = {-0x1.2c7e4d6b05ed8p-1, -0x1.1d35380ff9758p-1, 0x1.893a3eb17b49dp+0, -0x1.615e3a30ab6f9p-1, -0x1.1566a612cbe94p+0, 0x1.76479aa0ab7ecp+0, -0x1.5a2401877d8dfp+0, 0x1.2b8b1866f9063p+0, 0x1.905af6abf145dp-1, -0x1.832efaaed0fd3p+0, 0x1.1f02c2a7d7355p-1, 0x1.50173faec5955p-1, -0x1.9aa5881a3fb29p+0, 0x1.282fc19d8666fp-1, 0x1.9a97917eae184p-1, 0x1.b144f7c405fb4p-2};
+    static constexpr double kPearsonResiduals[] = {-0x1.bbeeda6a0dc17p-2, -0x1.a381deed03de9p-2, 0x1.804b6b34defc4p+0, -0x1.098311e44a12ep-1, -0x1.c996b6f204576p-1, 0x1.61f6d88336f97p+0, -0x1.38f6986019cbp+0, 0x1.fb9a0312e816p-1, 0x1.322c956fe3e47p-1, -0x1.765c4b5879204p+0, 0x1.a65f4e074f89bp-2, 0x1.f6179ac343e72p-2, -0x1.9e64d36619cd8p+0, 0x1.b504f3e6a93a5p-2, 0x1.3b503595ce58fp-1, 0x1.395a71a47c1c1p-2};
+    static constexpr double kResponseResiduals[] = {-0x1.440461080ce27p-3, -0x1.26535d44bb244p-3, 0x1.62a0f75a1c00ep-1, -0x1.b208801284712p-3, -0x1.c6b737149bb5bp-2, 0x1.5029ac824a232p-1, -0x1.32c063ec5e36bp-1, 0x1.fb952cfc76948p-2, 0x1.0dba42e1d3cdp-2, -0x1.5cdcc765dad1dp-1, 0x1.29c5e25a39b1cp-3, 0x1.8cf19703362ep-3, -0x1.729300e76098dp-1, 0x1.3b8bd8a2b9c5cp-3, 0x1.199395d096df6p-2, 0x1.5eb6e13ecb6p-4};
 };
 
 /**

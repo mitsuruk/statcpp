@@ -61,7 +61,7 @@ struct test_result {
  *
  * Tests whether the sample mean equals a specific value when the population variance is known.
  *
- * @tparam Iterator Input iterator type
+ * @tparam Iterator Random access iterator type
  * @param first Beginning iterator of sample data
  * @param last End iterator of sample data
  * @param mu0 Population mean under null hypothesis
@@ -233,7 +233,7 @@ inline test_result z_test_proportion_two_sample(std::size_t successes1, std::siz
  *
  * Tests whether the sample mean equals a specific value (unknown population variance).
  *
- * @tparam Iterator Input iterator type
+ * @tparam Iterator Random access iterator type
  * @param first Beginning iterator of sample data
  * @param last End iterator of sample data
  * @param mu0 Population mean under null hypothesis
@@ -296,8 +296,8 @@ test_result t_test(Iterator first, Iterator last, double mu0,
  * Tests whether the means of two independent samples are equal.
  * Assumes equal variance and uses pooled variance.
  *
- * @tparam Iterator1 Input iterator type for first sample
- * @tparam Iterator2 Input iterator type for second sample
+ * @tparam Iterator1 Random access iterator type for first sample
+ * @tparam Iterator2 Random access iterator type for second sample
  * @param first1 Beginning iterator of first sample
  * @param last1 End iterator of first sample
  * @param first2 Beginning iterator of second sample
@@ -368,8 +368,8 @@ test_result t_test_two_sample(Iterator1 first1, Iterator1 last1,
  * Tests whether the means of two independent samples are equal.
  * Does not assume equal variance; uses Welch-Satterthwaite approximation for degrees of freedom.
  *
- * @tparam Iterator1 Input iterator type for first sample
- * @tparam Iterator2 Input iterator type for second sample
+ * @tparam Iterator1 Random access iterator type for first sample
+ * @tparam Iterator2 Random access iterator type for second sample
  * @param first1 Beginning iterator of first sample
  * @param last1 End iterator of first sample
  * @param first2 Beginning iterator of second sample
@@ -449,8 +449,8 @@ test_result t_test_welch(Iterator1 first1, Iterator1 last1,
  *
  * Tests whether the mean of differences between two paired samples equals zero.
  *
- * @tparam Iterator1 Input iterator type for first sample
- * @tparam Iterator2 Input iterator type for second sample
+ * @tparam Iterator1 Random access iterator type for first sample
+ * @tparam Iterator2 Random access iterator type for second sample
  * @param first1 Beginning iterator of first sample
  * @param last1 End iterator of first sample
  * @param first2 Beginning iterator of second sample
@@ -507,8 +507,8 @@ test_result t_test_paired(Iterator1 first1, Iterator1 last1,
  *
  * Tests whether observed frequencies match expected frequencies.
  *
- * @tparam Iterator1 Input iterator type for observed frequencies
- * @tparam Iterator2 Input iterator type for expected frequencies
+ * @tparam Iterator1 Random access iterator type for observed frequencies
+ * @tparam Iterator2 Random access iterator type for expected frequencies
  * @param observed_first Beginning iterator of observed frequencies
  * @param observed_last End iterator of observed frequencies
  * @param expected_first Beginning iterator of expected frequencies
@@ -564,7 +564,7 @@ test_result chisq_test_gof(Iterator1 observed_first, Iterator1 observed_last,
  *
  * Tests whether observed frequencies follow a uniform distribution.
  *
- * @tparam Iterator Input iterator type for observed frequencies
+ * @tparam Iterator Random access iterator type for observed frequencies
  * @param observed_first Beginning iterator of observed frequencies
  * @param observed_last End iterator of observed frequencies
  * @return test_result Test result (chi-square statistic, p-value, degrees of freedom)
@@ -703,8 +703,8 @@ inline test_result chisq_test_independence(const std::vector<std::vector<double>
  *
  * Tests whether the variances of two samples are equal.
  *
- * @tparam Iterator1 Input iterator type for first sample
- * @tparam Iterator2 Input iterator type for second sample
+ * @tparam Iterator1 Random access iterator type for first sample
+ * @tparam Iterator2 Random access iterator type for second sample
  * @param first1 Beginning iterator of first sample
  * @param last1 End iterator of first sample
  * @param first2 Beginning iterator of second sample

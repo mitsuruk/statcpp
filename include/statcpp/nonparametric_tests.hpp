@@ -46,7 +46,7 @@ namespace statcpp {
  * Assigns ranks to input data. Elements with the same value are assigned
  * average ranks.
  *
- * @tparam Iterator Input iterator type
+ * @tparam Iterator Random access iterator type
  * @param first Beginning iterator of range
  * @param last Ending iterator of range
  * @return std::vector<double> Vector of ranks corresponding to each element
@@ -142,7 +142,7 @@ inline std::vector<std::size_t> compute_tie_groups(const std::vector<double>& so
  * Uses Royston's algorithm for approximation.
  * Optimized for sample sizes n <= 50, but supports up to n <= 5000.
  *
- * @tparam Iterator Input iterator type
+ * @tparam Iterator Random access iterator type
  * @param first Beginning iterator of range
  * @param last Ending iterator of range
  * @return test_result Test result containing W statistic, p-value, and sample size
@@ -322,7 +322,7 @@ test_result shapiro_wilk_test(Iterator first, Iterator last)
  * (not a standard KS test): parameters (mean, variance) are estimated from data,
  * and the Lilliefors correction is applied to the p-value.
  *
- * @tparam Iterator Input iterator type
+ * @tparam Iterator Random access iterator type
  * @param first Beginning iterator of range
  * @param last Ending iterator of range
  * @return test_result Test result containing D statistic, p-value, and sample size
@@ -617,7 +617,7 @@ inline test_result bartlett_test(const std::vector<std::vector<double>>& groups)
  * A nonparametric test that does not assume normal distribution.
  * Uses normal approximation (with continuity correction) for p-value calculation.
  *
- * @tparam Iterator Input iterator type
+ * @tparam Iterator Random access iterator type
  * @param first Beginning iterator of range
  * @param last Ending iterator of range
  * @param mu0 Median under null hypothesis (default: 0.0)

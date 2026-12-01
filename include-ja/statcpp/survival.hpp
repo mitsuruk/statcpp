@@ -53,6 +53,10 @@ struct kaplan_meier_result {
  * @throws std::invalid_argument timesとeventsのサイズが異なる場合、またはデータが空の場合
  *
  * @note R の既定と同じく、NaN を含む組を除去してから計算する(docs-ja/NAN_POLICY.md)。
+ * @note 区間は対数区間 exp(log S ± z se/S) で, z は 1.96(両側95%)に固定. R の survfit の既定
+ *       conf.type = "log" と同じで, 信頼水準は変えられない. S = 0 または S = 1 では区間が [S, S] になる.
+ *       S = 0 で R は NA を返す.
+ * @note 結果は原点 t = 0, S = 1 から始まる. 時間は正を想定する. t <= 0 の事象があると時間軸が増加列にならない.
  */
 inline kaplan_meier_result kaplan_meier(
     const std::vector<double>& times,
@@ -354,6 +358,7 @@ struct hazard_rate_result {
  * @throws std::invalid_argument timesとeventsのサイズが異なる場合、またはデータが空の場合
  *
  * @note R の既定と同じく、NaN を含む組を除去してから計算する(docs-ja/NAN_POLICY.md)。
+ * @note 結果は原点 t = 0, H = 0 から始まる. 時間は正を想定する. t <= 0 の事象があると時間軸が増加列にならない.
  */
 inline hazard_rate_result nelson_aalen(
     const std::vector<double>& times,

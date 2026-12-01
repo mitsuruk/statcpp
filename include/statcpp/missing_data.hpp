@@ -375,7 +375,10 @@ struct multiple_imputation_result {
     std::vector<double> pooled_vars;                                 ///< Total variance of each pooled mean (Rubin's T)
     std::vector<double> within_vars;                                 ///< Within-imputation variance, mean of s^2 / n
     std::vector<double> between_vars;                                ///< Between-imputation variance of each mean
-    std::vector<double> fraction_missing_info;                       ///< Fraction of missing information (FMI)
+    /// Proportion of the variance due to the missing data, lambda = (1 + 1/m) B / T (mice::pool's lambda).
+    /// Despite the name this is not Rubin's FMI, gamma = (r + 2 / (df + 3)) / (r + 1) with r = (1 + 1/m) B / W
+    /// (mice::pool's fmi), which also accounts for the finite number of imputations; the two agree as m grows.
+    std::vector<double> fraction_missing_info;
 };
 
 /**
@@ -673,10 +676,8 @@ inline multiple_imputation_result multiple_imputation_pmm(
         result.pooled_vars[j] = result.within_vars[j] +
                                 (1.0 + 1.0 / static_cast<double>(m)) * result.between_vars[j];
 
-        // Fraction of missing information (FMI)
-        // Rubin (1987) definition: FMI = (r + 2/(df+3)) / (r+1)
-        // where r = (1 + 1/m) * B / W
-        // Simplified version: FMI ≈ (1 + 1/m) * B / T
+        // Proportion of the variance due to the missing data, lambda = (1 + 1/m) * B / T.
+        // Rubin's FMI (r + 2/(df+3)) / (r+1), r = (1 + 1/m) * B / W, is not computed (see the struct)
         if (result.pooled_vars[j] > 1e-10) {
             result.fraction_missing_info[j] =
                 (1.0 + 1.0 / static_cast<double>(m)) * result.between_vars[j] /
@@ -835,7 +836,7 @@ inline multiple_imputation_result multiple_imputation_bootstrap(
         result.pooled_vars[j] = result.within_vars[j] +
                                 (1.0 + 1.0 / static_cast<double>(m)) * result.between_vars[j];
 
-        // Fraction of missing information (FMI): Rubin (1987)
+        // Proportion of the variance due to the missing data, lambda = (1 + 1/m) * B / T (not Rubin's FMI)
         if (result.pooled_vars[j] > 1e-10) {
             result.fraction_missing_info[j] =
                 (1.0 + 1.0 / static_cast<double>(m)) * result.between_vars[j] /

@@ -1372,9 +1372,12 @@ local({
     x2 <- c(-1.6, -2.3, -0.2, -1.9, 0.5, -1.0, 1.3, -0.1, 2.1, 1.0, 3.2, 1.9, 0.3, 1.8, -0.5, 2.7)
     yb <- c(0, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 1)
     X  <- cbind(x1, x2)
-    fit <- glm(yb ~ x1 + x2, family = binomial())
+    # R's default epsilon = 1e-8 leaves R's own coefficients about 1e-8 from the optimum; a tight
+    # epsilon makes the reference converged, so the comparison measures statcpp alone.
+    ctl <- glm.control(epsilon = 1e-14, maxit = 100)
+    fit <- glm(yb ~ x1 + x2, family = binomial(), control = ctl)
     s   <- summary(fit)
-    nul <- glm(yb ~ 1, family = binomial())
+    nul <- glm(yb ~ 1, family = binomial(), control = ctl)
     ci  <- exp(confint.default(fit, level = 0.95))
     xn  <- data.frame(x1 = 6.5, x2 = 4.2)
     emit("LogisticRegression", "R: glm(y ~ x1 + x2, family = binomial())",
@@ -1397,8 +1400,8 @@ local({
              deviance_residuals = unname(residuals(fit, type = "deviance")),
              pearson_residuals = unname(residuals(fit, type = "pearson")),
              response_residuals = unname(residuals(fit, type = "response"))),
-         rtol = 1e-7, prtol = 1e-4,
-         caveat = "Measured agreement with R: deviance and AIC to 1.5e-16, coefficients to 1.5e-08, odds ratios to 2.4e-09, but standard errors only to 3.2e-05. statcpp's IRLS stops on the deviance, which is flat at the optimum, so the coefficients settle around sqrt(machine epsilon) and inverting X'WX amplifies that into the standard errors. odds_ratios and odds_ratios_ci exclude the intercept, so the reference drops the first coefficient. statcpp inverts X'WX explicitly, which is more sensitive to the conditioning of the design than R's QR-based covariance.")
+         rtol = 1e-12, prtol = 2e-9,
+         caveat = "Measured agreement with R (both converged, epsilon = 1e-14): coefficients to 1.3e-15, standard errors to 6.2e-11, p-values to 4.1e-10 and the odds-ratio interval to 9.7e-10. The standard errors come from statcpp's explicit inverse of X'WX, which is more sensitive to the conditioning of the design than R's QR-based covariance. With R's default epsilon = 1e-8 the reference itself is about 1e-8 from the optimum, which earlier showed up as a 3.2e-05 difference in the standard errors. odds_ratios and odds_ratios_ci exclude the intercept, so the reference drops the first coefficient.")
 })
 
 local({
@@ -1767,7 +1770,7 @@ local({
              n_events = c(0, as.double(fit$n.event[ev])),
              median = unname(summary(fit)$table["median"])),
          prtol = 1e-9,
-         caveat = "R's survfit stores std.err on the log scale, so it is multiplied by the survival estimate to obtain the standard error of S(t) that statcpp reports. conf.type = \"plain\" matches the linear interval statcpp builds.")
+         caveat = "R's survfit stores std.err on the log scale, so it is multiplied by the survival estimate to obtain the standard error of S(t) that statcpp reports. The confidence interval is not compared: statcpp builds the log interval (R's default conf.type = \"log\"), and conf.type here only affects fields that are not used.")
 
     # statcpp accumulates d_i / n_i directly. R's type = "fh" applies the
     # Fleming-Harrington tie correction, sum_{j<d} 1/(n-j), which differs whenever

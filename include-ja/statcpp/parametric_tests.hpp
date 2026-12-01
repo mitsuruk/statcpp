@@ -61,7 +61,7 @@ struct test_result {
  *
  * 母分散が既知の場合に、標本平均が特定の値と等しいかどうかを検定します。
  *
- * @tparam Iterator 入力イテレータ型
+ * @tparam Iterator ランダムアクセスイテレータ型
  * @param first 標本データの開始イテレータ
  * @param last 標本データの終了イテレータ
  * @param mu0 帰無仮説の母平均
@@ -233,7 +233,7 @@ inline test_result z_test_proportion_two_sample(std::size_t successes1, std::siz
  *
  * 標本平均が特定の値と等しいかどうかを検定します（母分散未知）。
  *
- * @tparam Iterator 入力イテレータ型
+ * @tparam Iterator ランダムアクセスイテレータ型
  * @param first 標本データの開始イテレータ
  * @param last 標本データの終了イテレータ
  * @param mu0 帰無仮説の母平均
@@ -296,8 +296,8 @@ test_result t_test(Iterator first, Iterator last, double mu0,
  * 2つの独立した標本の平均が等しいかどうかを検定します。
  * 等分散を仮定し、プール分散を使用します。
  *
- * @tparam Iterator1 第1標本の入力イテレータ型
- * @tparam Iterator2 第2標本の入力イテレータ型
+ * @tparam Iterator1 第1標本のランダムアクセスイテレータ型
+ * @tparam Iterator2 第2標本のランダムアクセスイテレータ型
  * @param first1 第1標本の開始イテレータ
  * @param last1 第1標本の終了イテレータ
  * @param first2 第2標本の開始イテレータ
@@ -368,8 +368,8 @@ test_result t_test_two_sample(Iterator1 first1, Iterator1 last1,
  * 2つの独立した標本の平均が等しいかどうかを検定します。
  * 等分散を仮定せず、Welch-Satterthwaite近似で自由度を計算します。
  *
- * @tparam Iterator1 第1標本の入力イテレータ型
- * @tparam Iterator2 第2標本の入力イテレータ型
+ * @tparam Iterator1 第1標本のランダムアクセスイテレータ型
+ * @tparam Iterator2 第2標本のランダムアクセスイテレータ型
  * @param first1 第1標本の開始イテレータ
  * @param last1 第1標本の終了イテレータ
  * @param first2 第2標本の開始イテレータ
@@ -449,8 +449,8 @@ test_result t_test_welch(Iterator1 first1, Iterator1 last1,
  *
  * 対応のある2つの標本の差の平均が0と等しいかどうかを検定します。
  *
- * @tparam Iterator1 第1標本の入力イテレータ型
- * @tparam Iterator2 第2標本の入力イテレータ型
+ * @tparam Iterator1 第1標本のランダムアクセスイテレータ型
+ * @tparam Iterator2 第2標本のランダムアクセスイテレータ型
  * @param first1 第1標本の開始イテレータ
  * @param last1 第1標本の終了イテレータ
  * @param first2 第2標本の開始イテレータ
@@ -507,8 +507,8 @@ test_result t_test_paired(Iterator1 first1, Iterator1 last1,
  *
  * 観測度数が期待度数と一致するかどうかを検定します。
  *
- * @tparam Iterator1 観測度数の入力イテレータ型
- * @tparam Iterator2 期待度数の入力イテレータ型
+ * @tparam Iterator1 観測度数のランダムアクセスイテレータ型
+ * @tparam Iterator2 期待度数のランダムアクセスイテレータ型
  * @param observed_first 観測度数の開始イテレータ
  * @param observed_last 観測度数の終了イテレータ
  * @param expected_first 期待度数の開始イテレータ
@@ -564,7 +564,7 @@ test_result chisq_test_gof(Iterator1 observed_first, Iterator1 observed_last,
  *
  * 観測度数が均等分布に従うかどうかを検定します。
  *
- * @tparam Iterator 観測度数の入力イテレータ型
+ * @tparam Iterator 観測度数のランダムアクセスイテレータ型
  * @param observed_first 観測度数の開始イテレータ
  * @param observed_last 観測度数の終了イテレータ
  * @return test_result 検定結果（カイ二乗統計量、p値、自由度）
@@ -702,8 +702,8 @@ inline test_result chisq_test_independence(const std::vector<std::vector<double>
  *
  * 2つの標本の分散が等しいかどうかを検定します。
  *
- * @tparam Iterator1 第1標本の入力イテレータ型
- * @tparam Iterator2 第2標本の入力イテレータ型
+ * @tparam Iterator1 第1標本のランダムアクセスイテレータ型
+ * @tparam Iterator2 第2標本のランダムアクセスイテレータ型
  * @param first1 第1標本の開始イテレータ
  * @param last1 第1標本の終了イテレータ
  * @param first2 第2標本の開始イテレータ

@@ -44,7 +44,7 @@ namespace statcpp {
  * 入力データに対して順位を割り当てます。同じ値を持つ要素には
  * 平均順位（average rank）が割り当てられます。
  *
- * @tparam Iterator 入力イテレータの型
+ * @tparam Iterator ランダムアクセスイテレータの型
  * @param first 範囲の先頭イテレータ
  * @param last 範囲の終端イテレータ
  * @return std::vector<double> 各要素に対応する順位のベクトル
@@ -139,7 +139,7 @@ inline std::vector<std::size_t> compute_tie_groups(const std::vector<double>& so
  * Roystonのアルゴリズムによる近似を使用しています。
  * サンプルサイズ n <= 50 に最適化されていますが、n <= 5000 まで対応可能です。
  *
- * @tparam Iterator 入力イテレータの型
+ * @tparam Iterator ランダムアクセスイテレータの型
  * @param first 範囲の先頭イテレータ
  * @param last 範囲の終端イテレータ
  * @return test_result 検定統計量W、p値、サンプルサイズを含む検定結果
@@ -319,7 +319,7 @@ test_result shapiro_wilk_test(Iterator first, Iterator last)
  * 標準KS検定ではありません。パラメータ（平均、分散）はデータから推定され、
  * Lilliefors補正がp値に適用されます。
  *
- * @tparam Iterator 入力イテレータの型
+ * @tparam Iterator ランダムアクセスイテレータの型
  * @param first 範囲の先頭イテレータ
  * @param last 範囲の終端イテレータ
  * @return test_result 検定統計量D、p値、サンプルサイズを含む検定結果
@@ -614,7 +614,7 @@ inline test_result bartlett_test(const std::vector<std::vector<double>>& groups)
  * 正規分布を仮定しないノンパラメトリック検定です。
  * 正規近似（連続性補正付き）を使用してp値を計算します。
  *
- * @tparam Iterator 入力イテレータの型
+ * @tparam Iterator ランダムアクセスイテレータの型
  * @param first 範囲の先頭イテレータ
  * @param last 範囲の終端イテレータ
  * @param mu0 帰無仮説における中央値（デフォルト: 0.0）

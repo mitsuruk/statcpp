@@ -58,7 +58,7 @@ struct bootstrap_result {
  * Generates a bootstrap sample of the same size as the original sample
  * by sampling with replacement from the given data.
  *
- * @tparam Iterator Input iterator type
+ * @tparam Iterator Random access iterator type
  * @tparam Engine Random engine type (default: default_random_engine)
  * @param first Beginning iterator of input range
  * @param last End iterator of input range
@@ -93,7 +93,7 @@ bootstrap_sample(Iterator first, Iterator last, Engine& engine)
  *
  * Generates a bootstrap sample using the global default random engine.
  *
- * @tparam Iterator Input iterator type
+ * @tparam Iterator Random access iterator type
  * @param first Beginning iterator of input range
  * @param last End iterator of input range
  * @return Bootstrap sample obtained by sampling with replacement
@@ -124,7 +124,7 @@ bootstrap_sample(Iterator first, Iterator last)
  * @note The percentile method is the simplest confidence interval calculation method.
  *       For more accurate confidence intervals, use bootstrap_bca().
  *
- * @tparam Iterator Input iterator type
+ * @tparam Iterator Random access iterator type
  * @tparam Statistic Statistical function type (function taking iterator pair and returning double)
  * @tparam Engine Random engine type (default: default_random_engine)
  * @param first Beginning iterator of input range
@@ -212,7 +212,7 @@ bootstrap_result bootstrap(Iterator first, Iterator last, Statistic stat_func,
  * Applies the bootstrap method to the sample mean and computes standard error
  * and confidence interval.
  *
- * @tparam Iterator Input iterator type
+ * @tparam Iterator Random access iterator type
  * @tparam Engine Random engine type (default: default_random_engine)
  * @param first Beginning iterator of input range
  * @param last End iterator of input range
@@ -245,7 +245,7 @@ bootstrap_result bootstrap_mean(Iterator first, Iterator last,
  * Applies the bootstrap method to the sample median and computes standard error
  * and confidence interval.
  *
- * @tparam Iterator Input iterator type
+ * @tparam Iterator Random access iterator type
  * @tparam Engine Random engine type (default: default_random_engine)
  * @param first Beginning iterator of input range
  * @param last End iterator of input range
@@ -282,7 +282,7 @@ bootstrap_result bootstrap_median(Iterator first, Iterator last,
  * Applies the bootstrap method to the sample standard deviation and computes
  * standard error and confidence interval.
  *
- * @tparam Iterator Input iterator type
+ * @tparam Iterator Random access iterator type
  * @tparam Engine Random engine type (default: default_random_engine)
  * @param first Beginning iterator of input range
  * @param last End iterator of input range
@@ -320,7 +320,7 @@ bootstrap_result bootstrap_stddev(Iterator first, Iterator last,
  * than the standard percentile method. Uses jackknife to estimate the acceleration
  * factor and applies bias correction.
  *
- * @tparam Iterator Input iterator type
+ * @tparam Iterator Random access iterator type
  * @tparam Statistic Statistical function type (function taking iterator pair and returning double)
  * @tparam Engine Random engine type (default: default_random_engine)
  * @param first Beginning iterator of input range

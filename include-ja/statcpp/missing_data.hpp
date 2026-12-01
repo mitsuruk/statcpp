@@ -382,7 +382,10 @@ struct multiple_imputation_result {
     std::vector<double> pooled_vars;                                 ///< 統合した平均の総分散(Rubin 則の T)
     std::vector<double> within_vars;                                 ///< 平均の代入内分散(s^2 / n の平均)
     std::vector<double> between_vars;                                ///< 平均の代入間分散
-    std::vector<double> fraction_missing_info;                       ///< 欠損情報割合 (FMI)
+    /// 欠損データによる分散の割合 λ = (1 + 1/m) B / T(mice::pool の lambda).
+    /// 名前に反して Rubin の FMI γ = (r + 2 / (df + 3)) / (r + 1), r = (1 + 1/m) B / W(mice::pool の fmi)ではない.
+    /// FMI は代入回数が有限であることも考慮する. m が大きくなると両者は一致する.
+    std::vector<double> fraction_missing_info;
 };
 
 /**
@@ -677,10 +680,8 @@ inline multiple_imputation_result multiple_imputation_pmm(
         result.pooled_vars[j] = result.within_vars[j] +
                                 (1.0 + 1.0 / static_cast<double>(m)) * result.between_vars[j];
 
-        // 欠損情報割合 (FMI)
-        // Rubin (1987) の定義: FMI = (r + 2/(df+3)) / (r+1)
-        // ここで r = (1 + 1/m) * B / W
-        // 簡易版として FMI ≈ (1 + 1/m) * B / T を使用
+        // 欠損データによる分散の割合 λ = (1 + 1/m) * B / T.
+        // Rubin の FMI (r + 2/(df+3)) / (r+1), r = (1 + 1/m) * B / W は計算しない(構造体の説明を参照)
         if (result.pooled_vars[j] > 1e-10) {
             result.fraction_missing_info[j] =
                 (1.0 + 1.0 / static_cast<double>(m)) * result.between_vars[j] /
@@ -834,7 +835,7 @@ inline multiple_imputation_result multiple_imputation_bootstrap(
         result.pooled_vars[j] = result.within_vars[j] +
                                 (1.0 + 1.0 / static_cast<double>(m)) * result.between_vars[j];
 
-        // 欠損情報割合 (FMI): Rubin (1987)
+        // 欠損データによる分散の割合 λ = (1 + 1/m) * B / T(Rubin の FMI ではない)
         if (result.pooled_vars[j] > 1e-10) {
             result.fraction_missing_info[j] =
                 (1.0 + 1.0 / static_cast<double>(m)) * result.between_vars[j] /

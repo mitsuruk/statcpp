@@ -133,9 +133,10 @@ Functions for measuring relationships between two variables.
 | `kendall_tau` | Kendall's rank correlation | + projection |
 | `weighted_covariance` | Weighted covariance | + projection |
 
-> **Note:** `weighted_covariance` assumes **frequency weights** (repeat counts). The Bessel correction formula
-> `W / (W² − Σwᵢ²)` is designed for this weight type and reduces to `n/(n−1)` when all weights equal 1. For **precision
-> weights** (inverse-variance) or **reliability weights**, a different correction is required.
+> **Note:** `weighted_covariance` treats the weights as **reliability weights** (relative importance), as R's
+> `cov.wt(method = "unbiased")` and `weighted_variance` do. The correction `W / (W² − Σwᵢ²)` reduces to `n/(n−1)` when all
+> weights are equal, but it is not the correction for **frequency weights** (repeat counts): for x = {0, 3} with
+> w = {2, 1} the result is 4.5, whereas expanding the counts gives 3. Expand the data, or use `W/(W − 1)`, for counts.
 
 ### 6. Frequency Distribution (`frequency_distribution.hpp`)
 
@@ -388,7 +389,7 @@ Effect size calculations.
 
 | Function | Description |
 | -------- | ----------- |
-| `cohens_d` | Cohen's d (one-sample, 3 overloads) |
+| `cohens_d` | Cohen's d (one-sample, 2 overloads) |
 | `cohens_d_two_sample` | Cohen's d (two-sample, pooled SD) |
 | `hedges_correction_factor` | Hedges' g bias correction factor |
 | `hedges_g` | Hedges' g (one-sample, bias-corrected) |

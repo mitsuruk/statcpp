@@ -21,8 +21,9 @@ namespace statcpp_test::r_ref {
  * @brief R: survfit(Surv(time, event) ~ 1, conf.type = "plain"), with the origin prepended
  *
  * R's survfit stores std.err on the log scale, so it is multiplied by the survival estimate to
- * obtain the standard error of S(t) that statcpp reports. conf.type = "plain" matches the
- * linear interval statcpp builds.
+ * obtain the standard error of S(t) that statcpp reports. The confidence interval is not
+ * compared: statcpp builds the log interval (R's default conf.type = "log"), and conf.type
+ * here only affects fields that are not used.
  */
 struct KaplanMeier {
     static constexpr double kRtol = 1e-12;

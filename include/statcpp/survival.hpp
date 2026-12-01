@@ -53,6 +53,11 @@ struct kaplan_meier_result {
  * @throws std::invalid_argument If times and events have different sizes or data is empty
  *
  * @note Pairs containing NaN are removed before computing, as R does by default (docs/NAN_POLICY.md).
+ * @note The interval is the log interval exp(log S +/- z se/S) with z fixed at 1.96 (two-sided 95%),
+ *       which is R's survfit default conf.type = "log"; the level cannot be changed. Where S = 0 or S = 1
+ *       the interval collapses to [S, S]; R gives NA for S = 0.
+ * @note The result starts with the origin t = 0, S = 1. Times are expected to be positive: an event
+ *       at t <= 0 gives a time axis that is not increasing.
  */
 inline kaplan_meier_result kaplan_meier(
     const std::vector<double>& times,
@@ -354,6 +359,8 @@ struct hazard_rate_result {
  * @throws std::invalid_argument If times and events have different sizes or data is empty
  *
  * @note Pairs containing NaN are removed before computing, as R does by default (docs/NAN_POLICY.md).
+ * @note The result starts with the origin t = 0, H = 0. Times are expected to be positive: an event
+ *       at t <= 0 gives a time axis that is not increasing.
  */
 inline hazard_rate_result nelson_aalen(
     const std::vector<double>& times,

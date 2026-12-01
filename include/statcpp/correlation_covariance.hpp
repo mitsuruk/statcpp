@@ -948,6 +948,10 @@ double kendall_tau(Iterator1 first1, Iterator1 last1, Iterator2 first2, Iterator
  *
  * Computes covariance with weights applied. Applies Bessel correction.
  *
+ * @note The weights are reliability weights, as in R's cov.wt(method = "unbiased"): the result is
+ *       W / (W^2 - sum w_i^2) * sum w_i (x_i - mx)(y_i - my). This is not the frequency-weight (repeat count)
+ *       estimator: x = {0, 3}, w = {2, 1} gives 4.5, whereas the expanded data {0, 0, 3} give 3.
+ *
  * @tparam Iterator1 Iterator type for the first data
  * @tparam Iterator2 Iterator type for the second data
  * @tparam WeightIterator Iterator type for weights

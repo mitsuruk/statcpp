@@ -1090,6 +1090,12 @@ std::vector<std::vector<double>> one_hot_encode(const std::vector<T>& data)
 
 /**
  * @brief ビニング（等幅）
+ *
+ * [min, max] を n_bins 個の等幅区間に分け, 各値の 0 始まりのビン番号を返す.
+ *
+ * @note ビンは左閉じ [a, b) で, 最大値は最後のビンに入る. R の cut(x, n_bins) は右閉じ (a, b] で,
+ *       範囲も 0.1% 広げるため, 内側の境界上の値はここでは上のビン, R では下のビンに入る. R で最も近い呼び出しは
+ *       区切り seq(min, max, length.out = n_bins + 1) に対する cut(x, n_bins, right = FALSE, include.lowest = TRUE).
  * @param data データベクトル
  * @param n_bins ビン数
  * @return ビン番号のベクトル

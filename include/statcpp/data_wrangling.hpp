@@ -1093,6 +1093,13 @@ std::vector<std::vector<double>> one_hot_encode(const std::vector<T>& data)
 
 /**
  * @brief Binning (equal width)
+ *
+ * Splits [min, max] into n_bins intervals of equal width and returns the 0-based bin of each value.
+ *
+ * @note The bins are closed on the left, [a, b); the maximum goes to the last bin. R's cut(x, n_bins)
+ *       closes them on the right, (a, b], and widens the range by 0.1%, so a value on an inner boundary
+ *       goes to the upper bin here and to the lower bin in R. The closest R call is
+ *       cut(x, n_bins, right = FALSE, include.lowest = TRUE) on breaks seq(min, max, length.out = n_bins + 1).
  * @param data Data vector
  * @param n_bins Number of bins
  * @return Vector of bin numbers

@@ -30,7 +30,7 @@ namespace statcpp {
  *
  * Formula: g1 = E[(X - mu)^3] / sigma^3
  *
- * @tparam Iterator Input iterator type
+ * @tparam Iterator Random access iterator type
  * @param first Beginning iterator of data range
  * @param last End iterator of data range
  * @return Population skewness value (positive = right-skewed, negative = left-skewed)
@@ -70,7 +70,7 @@ double population_skewness(Iterator first, Iterator last)
  *
  * Use when the mean has already been calculated. Improves computational efficiency.
  *
- * @tparam Iterator Input iterator type
+ * @tparam Iterator Random access iterator type
  * @param first Beginning iterator of data range
  * @param last End iterator of data range
  * @param precomputed_mean Precomputed mean value
@@ -108,7 +108,7 @@ double population_skewness(Iterator first, Iterator last, double precomputed_mea
  *
  * Uses a projection function to extract specific values from the data to calculate skewness.
  *
- * @tparam Iterator Input iterator type
+ * @tparam Iterator Random access iterator type
  * @tparam Projection Projection function type
  * @param first Beginning iterator of data range
  * @param last End iterator of data range
@@ -149,7 +149,7 @@ double population_skewness(Iterator first, Iterator last, Projection proj)
 /**
  * @brief Calculate population skewness with projection and precomputed mean
  *
- * @tparam Iterator Input iterator type
+ * @tparam Iterator Random access iterator type
  * @tparam Projection Projection function type
  * @param first Beginning iterator of data range
  * @param last End iterator of data range
@@ -192,7 +192,7 @@ double population_skewness(Iterator first, Iterator last, Projection proj, doubl
  * Formula: G1 = sqrt(n(n-1)) / (n-2) * g1
  * where g1 is the population skewness estimator
  *
- * @tparam Iterator Input iterator type
+ * @tparam Iterator Random access iterator type
  * @param first Beginning iterator of data range
  * @param last End iterator of data range
  * @return Sample skewness value
@@ -214,7 +214,7 @@ double sample_skewness(Iterator first, Iterator last)
 /**
  * @brief Calculate sample skewness with precomputed mean
  *
- * @tparam Iterator Input iterator type
+ * @tparam Iterator Random access iterator type
  * @param first Beginning iterator of data range
  * @param last End iterator of data range
  * @param precomputed_mean Precomputed mean value
@@ -237,7 +237,7 @@ double sample_skewness(Iterator first, Iterator last, double precomputed_mean)
 /**
  * @brief Calculate sample skewness with projection
  *
- * @tparam Iterator Input iterator type
+ * @tparam Iterator Random access iterator type
  * @tparam Projection Projection function type
  * @param first Beginning iterator of data range
  * @param last End iterator of data range
@@ -264,7 +264,7 @@ double sample_skewness(Iterator first, Iterator last, Projection proj)
 /**
  * @brief Calculate sample skewness with projection and precomputed mean
  *
- * @tparam Iterator Input iterator type
+ * @tparam Iterator Random access iterator type
  * @tparam Projection Projection function type
  * @param first Beginning iterator of data range
  * @param last End iterator of data range
@@ -289,7 +289,7 @@ double sample_skewness(Iterator first, Iterator last, Projection proj, double pr
 /**
  * @brief Calculate skewness (alias for sample_skewness)
  *
- * @tparam Iterator Input iterator type
+ * @tparam Iterator Random access iterator type
  * @param first Beginning iterator of data range
  * @param last End iterator of data range
  * @return Sample skewness value
@@ -303,7 +303,7 @@ double skewness(Iterator first, Iterator last)
 /**
  * @brief Calculate skewness (precomputed mean version)
  *
- * @tparam Iterator Input iterator type
+ * @tparam Iterator Random access iterator type
  * @param first Beginning iterator of data range
  * @param last End iterator of data range
  * @param precomputed_mean Precomputed mean value
@@ -318,7 +318,7 @@ double skewness(Iterator first, Iterator last, double precomputed_mean)
 /**
  * @brief Calculate skewness (projection version)
  *
- * @tparam Iterator Input iterator type
+ * @tparam Iterator Random access iterator type
  * @tparam Projection Projection function type
  * @param first Beginning iterator of data range
  * @param last End iterator of data range
@@ -337,7 +337,7 @@ double skewness(Iterator first, Iterator last, Projection proj)
 /**
  * @brief Calculate skewness (projection version, precomputed mean)
  *
- * @tparam Iterator Input iterator type
+ * @tparam Iterator Random access iterator type
  * @tparam Projection Projection function type
  * @param first Beginning iterator of data range
  * @param last End iterator of data range
@@ -363,7 +363,7 @@ double skewness(Iterator first, Iterator last, Projection proj, double precomput
  * Formula: g2 = E[(X - mu)^4] / sigma^4 - 3
  * Subtracts 3 so that normal distribution kurtosis is 0 (excess kurtosis)
  *
- * @tparam Iterator Input iterator type
+ * @tparam Iterator Random access iterator type
  * @param first Beginning iterator of data range
  * @param last End iterator of data range
  * @return Population kurtosis value (positive = heavy tails, negative = light tails)
@@ -402,7 +402,7 @@ double population_kurtosis(Iterator first, Iterator last)
 /**
  * @brief Calculate population kurtosis with precomputed mean
  *
- * @tparam Iterator Input iterator type
+ * @tparam Iterator Random access iterator type
  * @param first Beginning iterator of data range
  * @param last End iterator of data range
  * @param precomputed_mean Precomputed mean value
@@ -439,7 +439,7 @@ double population_kurtosis(Iterator first, Iterator last, double precomputed_mea
 /**
  * @brief Calculate population kurtosis with projection
  *
- * @tparam Iterator Input iterator type
+ * @tparam Iterator Random access iterator type
  * @tparam Projection Projection function type
  * @param first Beginning iterator of data range
  * @param last End iterator of data range
@@ -481,7 +481,7 @@ double population_kurtosis(Iterator first, Iterator last, Projection proj)
 /**
  * @brief Calculate population kurtosis with projection and precomputed mean
  *
- * @tparam Iterator Input iterator type
+ * @tparam Iterator Random access iterator type
  * @tparam Projection Projection function type
  * @param first Beginning iterator of data range
  * @param last End iterator of data range
@@ -525,7 +525,7 @@ double population_kurtosis(Iterator first, Iterator last, Projection proj, doubl
  * Formula: G2 = ((n+1) * g2 + 6) * (n-1) / ((n-2)(n-3))
  * where g2 is the population kurtosis estimator (excess kurtosis)
  *
- * @tparam Iterator Input iterator type
+ * @tparam Iterator Random access iterator type
  * @param first Beginning iterator of data range
  * @param last End iterator of data range
  * @return Sample kurtosis value
@@ -548,7 +548,7 @@ double sample_kurtosis(Iterator first, Iterator last)
 /**
  * @brief Calculate sample kurtosis with precomputed mean
  *
- * @tparam Iterator Input iterator type
+ * @tparam Iterator Random access iterator type
  * @param first Beginning iterator of data range
  * @param last End iterator of data range
  * @param precomputed_mean Precomputed mean value
@@ -572,7 +572,7 @@ double sample_kurtosis(Iterator first, Iterator last, double precomputed_mean)
 /**
  * @brief Calculate sample kurtosis with projection
  *
- * @tparam Iterator Input iterator type
+ * @tparam Iterator Random access iterator type
  * @tparam Projection Projection function type
  * @param first Beginning iterator of data range
  * @param last End iterator of data range
@@ -600,7 +600,7 @@ double sample_kurtosis(Iterator first, Iterator last, Projection proj)
 /**
  * @brief Calculate sample kurtosis with projection and precomputed mean
  *
- * @tparam Iterator Input iterator type
+ * @tparam Iterator Random access iterator type
  * @tparam Projection Projection function type
  * @param first Beginning iterator of data range
  * @param last End iterator of data range
@@ -626,7 +626,7 @@ double sample_kurtosis(Iterator first, Iterator last, Projection proj, double pr
 /**
  * @brief Calculate kurtosis (alias for sample_kurtosis)
  *
- * @tparam Iterator Input iterator type
+ * @tparam Iterator Random access iterator type
  * @param first Beginning iterator of data range
  * @param last End iterator of data range
  * @return Sample kurtosis value
@@ -640,7 +640,7 @@ double kurtosis(Iterator first, Iterator last)
 /**
  * @brief Calculate kurtosis (precomputed mean version)
  *
- * @tparam Iterator Input iterator type
+ * @tparam Iterator Random access iterator type
  * @param first Beginning iterator of data range
  * @param last End iterator of data range
  * @param precomputed_mean Precomputed mean value
@@ -655,7 +655,7 @@ double kurtosis(Iterator first, Iterator last, double precomputed_mean)
 /**
  * @brief Calculate kurtosis (projection version)
  *
- * @tparam Iterator Input iterator type
+ * @tparam Iterator Random access iterator type
  * @tparam Projection Projection function type
  * @param first Beginning iterator of data range
  * @param last End iterator of data range
@@ -674,7 +674,7 @@ double kurtosis(Iterator first, Iterator last, Projection proj)
 /**
  * @brief Calculate kurtosis (projection version, precomputed mean)
  *
- * @tparam Iterator Input iterator type
+ * @tparam Iterator Random access iterator type
  * @tparam Projection Projection function type
  * @param first Beginning iterator of data range
  * @param last End iterator of data range
