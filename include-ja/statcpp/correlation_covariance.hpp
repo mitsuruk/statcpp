@@ -351,6 +351,37 @@ double covariance(Iterator1 first1, Iterator1 last1,
     return sample_covariance(first1, last1, first2, last2, proj1, proj2);
 }
 
+namespace detail {
+
+/**
+ * @brief 中心化した和から Pearson 相関を求める. オーバーフローに強く, [-1, 1] に収める
+ *
+ * 積が有限の正規化数なら sqrt(sxx * syy) を使うため, 通常のデータでは従来とビット単位で同じ結果になる.
+ * 積がオーバーフローやアンダーフローする場合(1e160 や 1e-160 付近のデータ)は sqrt(sxx) * sqrt(syy) を使う.
+ * 丸めで |r| がわずかに 1 を超えることがあるため, R の cor() と同じく切り詰める.
+ *
+ * @param sum_xy 偏差の積の和
+ * @param sum_x_sq x の偏差平方和(正)
+ * @param sum_y_sq y の偏差平方和(正)
+ * @return [-1, 1] の相関係数
+ */
+inline double correlation_from_sums(double sum_xy, double sum_x_sq, double sum_y_sq)
+{
+    const double product = sum_x_sq * sum_y_sq;
+    const bool product_ok = std::isfinite(product) && product >= std::numeric_limits<double>::min();
+    const double denominator = product_ok ? std::sqrt(product) : std::sqrt(sum_x_sq) * std::sqrt(sum_y_sq);
+    const double r = sum_xy / denominator;
+    if (r > 1.0) {
+        return 1.0;
+    }
+    if (r < -1.0) {
+        return -1.0;
+    }
+    return r;
+}
+
+}  // namespace detail
+
 // ============================================================================
 // Pearson Correlation Coefficient (ピアソン相関係数)
 // ============================================================================
@@ -369,6 +400,7 @@ double covariance(Iterator1 first1, Iterator1 last1,
  * @param first2 2番目のデータの開始イテレータ
  * @param last2 2番目のデータの終了イテレータ
  * @return ピアソン相関係数（-1 から 1）
+ * @note 結果は [-1, 1] に切り詰め, sxx * syy がオーバー・アンダーフローしても正確(v0.8.0 から)
  * @throws std::invalid_argument 空の範囲、長さが異なる場合、要素数が2未満の場合、
  *         または片方の分散が0の場合
  */
@@ -410,7 +442,7 @@ double pearson_correlation(Iterator1 first1, Iterator1 last1,
         throw std::invalid_argument("statcpp::pearson_correlation: zero variance in one or both variables");
     }
 
-    return sum_xy / std::sqrt(sum_x_sq * sum_y_sq);
+    return detail::correlation_from_sums(sum_xy, sum_x_sq, sum_y_sq);
 }
 
 /**
@@ -425,6 +457,7 @@ double pearson_correlation(Iterator1 first1, Iterator1 last1,
  * @param mean_x 1番目のデータの平均
  * @param mean_y 2番目のデータの平均
  * @return ピアソン相関係数（-1 から 1）
+ * @note 結果は [-1, 1] に切り詰め, sxx * syy がオーバー・アンダーフローしても正確(v0.8.0 から)
  * @throws std::invalid_argument 空の範囲、長さが異なる場合、要素数が2未満の場合、
  *         または片方の分散が0の場合
  */
@@ -464,7 +497,7 @@ double pearson_correlation(Iterator1 first1, Iterator1 last1,
         throw std::invalid_argument("statcpp::pearson_correlation: zero variance in one or both variables");
     }
 
-    return sum_xy / std::sqrt(sum_x_sq * sum_y_sq);
+    return detail::correlation_from_sums(sum_xy, sum_x_sq, sum_y_sq);
 }
 
 /**
@@ -481,6 +514,7 @@ double pearson_correlation(Iterator1 first1, Iterator1 last1,
  * @param proj1 1番目のデータの射影関数
  * @param proj2 2番目のデータの射影関数
  * @return ピアソン相関係数（-1 から 1）
+ * @note 結果は [-1, 1] に切り詰め, sxx * syy がオーバー・アンダーフローしても正確(v0.8.0 から)
  * @throws std::invalid_argument 空の範囲、長さが異なる場合、要素数が2未満の場合、
  *         または片方の分散が0の場合
  */
@@ -523,7 +557,7 @@ double pearson_correlation(Iterator1 first1, Iterator1 last1,
         throw std::invalid_argument("statcpp::pearson_correlation: zero variance in one or both variables");
     }
 
-    return sum_xy / std::sqrt(sum_x_sq * sum_y_sq);
+    return detail::correlation_from_sums(sum_xy, sum_x_sq, sum_y_sq);
 }
 
 // ============================================================================

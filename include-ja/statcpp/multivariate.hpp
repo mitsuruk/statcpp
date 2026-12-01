@@ -89,6 +89,8 @@ inline std::vector<std::vector<double>> covariance_matrix(
  * @throws std::invalid_argument データが空の場合、行の列数が一致しない場合、観測数が2未満の場合、または分散が0の変数がある場合
  *
  * @note R の cor() と同じく、NaN は要素ごとに伝播し、対角成分は 1 になる(docs-ja/NAN_POLICY.md)。
+ * @note R の cor() と同じく, 対角は厳密に 1, 他の要素は [-1, 1] に切り詰める(v0.8.0 から. それより前は
+ *       丸めで 1.0000000000000002 になることがあった).
  */
 inline std::vector<std::vector<double>> correlation_matrix(
     const std::vector<std::vector<double>>& data)
@@ -120,14 +122,19 @@ inline std::vector<std::vector<double>> correlation_matrix(
     for (std::size_t j1 = 0; j1 < p; ++j1) {
         for (std::size_t j2 = 0; j2 < p; ++j2) {
             corr[j1][j2] = cov[j1][j2] / (stddevs[j1] * stddevs[j2]);
+            if (corr[j1][j2] > 1.0) {
+                corr[j1][j2] = 1.0;
+            } else if (corr[j1][j2] < -1.0) {
+                corr[j1][j2] = -1.0;
+            }
         }
     }
 
-    // R の cor() は NA を含む変数でも対角成分を 1 にする(docs-ja/NAN_POLICY.md)
+    // R の cor() と同じく, 非対角は [-1, 1] に切り詰め, 対角は厳密に 1 とする. var / (sd * sd) は
+    // 1 ulp ずれ, 丸めで |r| がわずかに 1 を超えることがある. NaN は NaN のまま. NA を含む変数でも
+    // 対角は 1(docs-ja/NAN_POLICY.md)
     for (std::size_t j = 0; j < p; ++j) {
-        if (std::isnan(corr[j][j])) {
-            corr[j][j] = 1.0;
-        }
+        corr[j][j] = 1.0;
     }
 
     return corr;

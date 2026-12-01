@@ -89,6 +89,8 @@ inline std::vector<std::vector<double>> covariance_matrix(
  * @throws std::invalid_argument If data is empty, rows have different column counts, there are fewer than 2 observations, or any variable has zero variance
  *
  * @note NaN propagates element-wise and the diagonal is 1, as R's cor() gives (docs/NAN_POLICY.md).
+ * @note The diagonal is exactly 1 and the other entries are clamped to [-1, 1], as in R's cor() (since v0.8.0;
+ *       before, rounding could give 1.0000000000000002).
  */
 inline std::vector<std::vector<double>> correlation_matrix(
     const std::vector<std::vector<double>>& data)
@@ -120,14 +122,19 @@ inline std::vector<std::vector<double>> correlation_matrix(
     for (std::size_t j1 = 0; j1 < p; ++j1) {
         for (std::size_t j2 = 0; j2 < p; ++j2) {
             corr[j1][j2] = cov[j1][j2] / (stddevs[j1] * stddevs[j2]);
+            if (corr[j1][j2] > 1.0) {
+                corr[j1][j2] = 1.0;
+            } else if (corr[j1][j2] < -1.0) {
+                corr[j1][j2] = -1.0;
+            }
         }
     }
 
-    // R's cor() reports 1 on the diagonal even for a variable containing NA (docs/NAN_POLICY.md)
+    // Off-diagonal values are clamped to [-1, 1] and the diagonal is exactly 1, as in R's cor():
+    // var / (sd * sd) is off by an ulp, and rounding can push |r| slightly above 1. NaN stays NaN; the
+    // diagonal is 1 also for a variable containing NA (docs/NAN_POLICY.md)
     for (std::size_t j = 0; j < p; ++j) {
-        if (std::isnan(corr[j][j])) {
-            corr[j][j] = 1.0;
-        }
+        corr[j][j] = 1.0;
     }
 
     return corr;

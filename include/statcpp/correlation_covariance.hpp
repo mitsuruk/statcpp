@@ -352,6 +352,38 @@ double covariance(Iterator1 first1, Iterator1 last1,
     return sample_covariance(first1, last1, first2, last2, proj1, proj2);
 }
 
+namespace detail {
+
+/**
+ * @brief Pearson correlation from the centred sums, robust to overflow and kept within [-1, 1]
+ *
+ * sqrt(sxx * syy) is used whenever the product is a finite normal number, so ordinary data give the
+ * same bits as before. Otherwise (the product overflows or underflows, as for data near 1e160 or
+ * 1e-160) sqrt(sxx) * sqrt(syy) is used. Rounding can put |r| slightly above 1; the result is clamped,
+ * as R's cor() does.
+ *
+ * @param sum_xy Sum of the products of the deviations
+ * @param sum_x_sq Sum of the squared deviations of x (positive)
+ * @param sum_y_sq Sum of the squared deviations of y (positive)
+ * @return Correlation coefficient in [-1, 1]
+ */
+inline double correlation_from_sums(double sum_xy, double sum_x_sq, double sum_y_sq)
+{
+    const double product = sum_x_sq * sum_y_sq;
+    const bool product_ok = std::isfinite(product) && product >= std::numeric_limits<double>::min();
+    const double denominator = product_ok ? std::sqrt(product) : std::sqrt(sum_x_sq) * std::sqrt(sum_y_sq);
+    const double r = sum_xy / denominator;
+    if (r > 1.0) {
+        return 1.0;
+    }
+    if (r < -1.0) {
+        return -1.0;
+    }
+    return r;
+}
+
+}  // namespace detail
+
 // ============================================================================
 // Pearson Correlation Coefficient
 // ============================================================================
@@ -371,6 +403,7 @@ double covariance(Iterator1 first1, Iterator1 last1,
  * @param first2 Begin iterator for the second data
  * @param last2 End iterator for the second data
  * @return Pearson correlation coefficient (-1 to 1)
+ * @note The result is clamped to [-1, 1] and stays accurate when sxx * syy over- or underflows (since v0.8.0)
  * @throws std::invalid_argument If range is empty, lengths differ, number of elements is less than 2,
  *         or variance of either variable is zero
  */
@@ -412,7 +445,7 @@ double pearson_correlation(Iterator1 first1, Iterator1 last1,
         throw std::invalid_argument("statcpp::pearson_correlation: zero variance in one or both variables");
     }
 
-    return sum_xy / std::sqrt(sum_x_sq * sum_y_sq);
+    return detail::correlation_from_sums(sum_xy, sum_x_sq, sum_y_sq);
 }
 
 /**
@@ -427,6 +460,7 @@ double pearson_correlation(Iterator1 first1, Iterator1 last1,
  * @param mean_x Mean of the first data
  * @param mean_y Mean of the second data
  * @return Pearson correlation coefficient (-1 to 1)
+ * @note The result is clamped to [-1, 1] and stays accurate when sxx * syy over- or underflows (since v0.8.0)
  * @throws std::invalid_argument If range is empty, lengths differ, number of elements is less than 2,
  *         or variance of either variable is zero
  */
@@ -466,7 +500,7 @@ double pearson_correlation(Iterator1 first1, Iterator1 last1,
         throw std::invalid_argument("statcpp::pearson_correlation: zero variance in one or both variables");
     }
 
-    return sum_xy / std::sqrt(sum_x_sq * sum_y_sq);
+    return detail::correlation_from_sums(sum_xy, sum_x_sq, sum_y_sq);
 }
 
 /**
@@ -483,6 +517,7 @@ double pearson_correlation(Iterator1 first1, Iterator1 last1,
  * @param proj1 Projection function for the first data
  * @param proj2 Projection function for the second data
  * @return Pearson correlation coefficient (-1 to 1)
+ * @note The result is clamped to [-1, 1] and stays accurate when sxx * syy over- or underflows (since v0.8.0)
  * @throws std::invalid_argument If range is empty, lengths differ, number of elements is less than 2,
  *         or variance of either variable is zero
  */
@@ -525,7 +560,7 @@ double pearson_correlation(Iterator1 first1, Iterator1 last1,
         throw std::invalid_argument("statcpp::pearson_correlation: zero variance in one or both variables");
     }
 
-    return sum_xy / std::sqrt(sum_x_sq * sum_y_sq);
+    return detail::correlation_from_sums(sum_xy, sum_x_sq, sum_y_sq);
 }
 
 // ============================================================================

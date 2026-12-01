@@ -363,3 +363,23 @@ TEST(PCAV080Test, RaggedComponentsThrow) {
     const std::vector<std::vector<double>> data{{1.0, 2.0}, {3.0, 4.0}};
     EXPECT_THROW(statcpp::pca_transform(data, model), std::invalid_argument);
 }
+
+// ============================================================================
+// v0.8.0: correlation matrix within [-1, 1] with an exact diagonal (review R100)
+// ============================================================================
+
+/**
+ * @brief Tests that the correlation matrix has a diagonal of exactly 1 and entries within [-1, 1]
+ * @test var / (sd * sd) gave 1.0000000000000002 on the diagonal and off it for an exact linear relation
+ */
+TEST(CorrelationMatrixV080Test, ExactDiagonalAndClamped) {
+    std::vector<std::vector<double>> m = {{-6.4, -0x1.6d8790881eb09p+5},
+                                          {-0.4, 0x1.18b2a6bc566fap+1},
+                                          {5.5, 0x1.8a3b7353105bfp+5},
+                                          {-2.0, -0x1.526fd9773305bp+3}};
+    const auto c = statcpp::correlation_matrix(m);
+    EXPECT_EQ(c[0][0], 1.0);
+    EXPECT_EQ(c[1][1], 1.0);
+    EXPECT_EQ(c[0][1], 1.0);
+    EXPECT_EQ(c[1][0], 1.0);
+}

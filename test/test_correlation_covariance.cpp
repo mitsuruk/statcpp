@@ -528,3 +528,37 @@ TEST(PearsonV080Test, NonRepresentableConstantThrows) {
     EXPECT_THROW(statcpp::pearson_correlation(c3.begin(), c3.end(), x.begin(), x.end()),
                  std::invalid_argument);
 }
+
+// ============================================================================
+// v0.8.0: overflow of sxx * syy and |r| above 1 (review R100)
+// ============================================================================
+
+/**
+ * @brief Tests that rounding cannot push the Pearson correlation outside [-1, 1]
+ * @test y is an exact linear function of x up to rounding; the coefficient was 1.0000000000000002
+ */
+TEST(PearsonV080Test, ClampedToUnitInterval) {
+    std::vector<double> x = {-6.4, -0.4, 5.5, -2.0};
+    std::vector<double> y = {-0x1.6d8790881eb09p+5, 0x1.18b2a6bc566fap+1, 0x1.8a3b7353105bfp+5, -0x1.526fd9773305bp+3};
+    EXPECT_EQ(statcpp::pearson_correlation(x.begin(), x.end(), y.begin(), y.end()), 1.0);
+}
+
+/**
+ * @brief Tests the Pearson correlation when sxx * syy overflows or underflows
+ * @test Data scaled by 1e100 made sxx * syy overflow to Inf (r = 0); data scaled by 1e-100 made it
+ *       underflow to 0 (r = Inf). The coefficient is scale-invariant
+ */
+TEST(PearsonV080Test, ExtremeScales) {
+    std::vector<double> x = {1.0, 2.0, 4.0, 3.5, 0.5};
+    std::vector<double> y = {1.0, 3.0, 2.0, 5.0, 0.2};
+    const double r = statcpp::pearson_correlation(x.begin(), x.end(), y.begin(), y.end());
+    for (double s : {1e100, 1e-100}) {
+        std::vector<double> xs, ys;
+        for (std::size_t i = 0; i < x.size(); ++i) {
+            xs.push_back(x[i] * s);
+            ys.push_back(y[i] * s);
+        }
+        EXPECT_NEAR(statcpp::pearson_correlation(xs.begin(), xs.end(), ys.begin(), ys.end()), r, 1e-14)
+            << "scale " << s;
+    }
+}
