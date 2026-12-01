@@ -933,6 +933,21 @@ struct GammaincLowerInv {
 };
 
 /**
+ * @brief R: pgamma(a + sqrt(a), a, lower.tail = FALSE) for shapes 1e16 to 1e19
+ *
+ * x = a + sqrt(a) is rounded to a double, which moves Q by up to about 3e-8 relative at a =
+ * 1e16; statcpp and R evaluate the same rounded x and agree to 3e-8.
+ */
+struct GammaincUpperHugeShape {
+    static constexpr double kRtol = 1e-12;
+    static constexpr double kAtol = 0.0;
+    static constexpr double kPRtol = 1e-07;
+    static constexpr double kA[] = {0x1.1c37937e08p+53, 0x1.6345785d8ap+56, 0x1.bc16d674ec8p+59, 0x1.158e460913dp+63};
+    static constexpr double kX[] = {0x1.1c3793adb708p+53, 0x1.634578706340bp+56, 0x1.bc16d67c5fd94p+59, 0x1.158e460a8cc91p+63};
+    static constexpr double kY[] = {0x1.44ed0c0aef192p-3, 0x1.44ed0c7046889p-3, 0x1.44ed0bc01b866p-3, 0x1.44ed09636c3eap-3};
+};
+
+/**
  * @brief R: qbeta(p, shape1, shape2) in the tails
  *
  * Both sides invert the tail probability with full relative precision, so the agreement is far

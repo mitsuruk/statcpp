@@ -922,6 +922,17 @@ local({
     emit_grid("GammaincLowerInv", "R: qgamma(p, a)", list(a = a), ps, qgamma(ps, a), xname = "p")
 })
 
+# v0.8.0 (R28): shapes of 2^53 or more one standard deviation above the mean, where the
+# continued fraction still works. At x = a it breaks down and statcpp throws (unit test).
+local({
+    a <- c(1e16, 1e17, 1e18, 1e19)
+    x <- a + sqrt(a)
+    emit("GammaincUpperHugeShape", "R: pgamma(a + sqrt(a), a, lower.tail = FALSE) for shapes 1e16 to 1e19",
+         data = list(a = a, x = x), expect = list(y = pgamma(x, a, lower.tail = FALSE)),
+         prtol = 1e-7,
+         caveat = "x = a + sqrt(a) is rounded to a double, which moves Q by up to about 3e-8 relative at a = 1e16; statcpp and R evaluate the same rounded x and agree to 3e-8.")
+})
+
 # v0.7.0 (R17): beta and F quantiles in the tails, with small shapes and
 # probabilities down to 1e-200. Before v0.7.0 statcpp stopped the inversion on
 # an absolute tolerance, so these lost all relative precision (or never reached

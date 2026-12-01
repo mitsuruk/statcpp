@@ -738,13 +738,16 @@ inline double gammainc_log_prefactor(double a, double x)
  * relative accuracy; the other one is its complement. Just below x = a the
  * series needs O(sqrt(a)) terms, so the iteration budget grows with sqrt(a).
  * The continued fraction usually converges in a few terms, but for shapes of 2^53
- * or more near x = a it breaks down (a + 1 rounds to a; known issue R28 of the
- * 0.7.0 review).
+ * or more near x = a it breaks down (a + 1 rounds to a; issue R28 of the 0.7.0
+ * review). A non-finite value in either expansion throws instead of returning NaN
+ * (since v0.8.0).
  *
  * @param a Shape parameter (must be positive)
  * @param x Evaluation point (must be positive)
  * @return {P(a, x), Q(a, x)}; both NaN if a or x is NaN or infinite
- * @throws std::runtime_error If the series does not converge (shapes above about 1e12, x near a)
+ * @throws std::runtime_error If the incomplete gamma function cannot be evaluated near x = a: the series does
+ *         not converge (shapes above about 1e12) or the continued fraction breaks down (shapes of 2^53, about
+ *         9e15, or more)
  */
 inline std::pair<double, double> gammainc_tails(double a, double x)
 {
@@ -772,7 +775,8 @@ inline std::pair<double, double> gammainc_tails(double a, double x)
                 break;
             }
         }
-        if (!converged) {
+        if (!converged || !std::isfinite(sum)) {
+            // A non-finite sum cannot be a probability; report it rather than return NaN
             throw std::runtime_error("statcpp::gammainc: series did not converge");
         }
         const double lower = sum * std::exp(log_prefactor);
@@ -797,12 +801,17 @@ inline std::pair<double, double> gammainc_tails(double a, double x)
         d = 1.0 / d;
         const double del = d * c;
         h *= del;
+        // For shapes of 2^53 or more a + 1 rounds to a, b can be 0 and the recurrence produces
+        // Inf or NaN, which the convergence test below would not catch (review R28)
+        if (!std::isfinite(h)) {
+            break;
+        }
         if (std::abs(del - 1.0) < kGammaincCfTol) {
             converged = true;
             break;
         }
     }
-    if (!converged) {
+    if (!converged || !std::isfinite(h)) {
         throw std::runtime_error("statcpp::gammainc: continued fraction did not converge");
     }
     const double upper = std::exp(log_prefactor) * h;
@@ -911,7 +920,9 @@ inline double gammaincinv_tail(double a, double q, bool upper_tail)
  * @param x Upper limit of integration (must be non-negative)
  * @return P(a, x)
  * @throws std::domain_error If parameters are invalid
- * @throws std::runtime_error If the series does not converge (shapes above about 1e12, x near a)
+ * @throws std::runtime_error If the incomplete gamma function cannot be evaluated near x = a: the series does
+ *         not converge (shapes above about 1e12) or the continued fraction breaks down (shapes of 2^53, about
+ *         9e15, or more)
  *
  * @note Uses series expansion for x < a + 1, continued fraction for x >= a + 1
  * @note The iteration budget grows with sqrt(a), and the prefactor is computed without
@@ -939,7 +950,9 @@ inline double gammainc_lower(double a, double x)
  * @param x Lower limit of integration (must be non-negative)
  * @return Q(a, x)
  * @throws std::domain_error If parameters are invalid
- * @throws std::runtime_error If the series does not converge (shapes above about 1e12, x near a)
+ * @throws std::runtime_error If the incomplete gamma function cannot be evaluated near x = a: the series does
+ *         not converge (shapes above about 1e12) or the continued fraction breaks down (shapes of 2^53, about
+ *         9e15, or more)
  * @note Computed directly, not as 1 - P(a, x), so a small Q keeps its relative precision
  *       (Q(1, 50) = 1.9e-22; before v0.7.0 it was 0)
  */

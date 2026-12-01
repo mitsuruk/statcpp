@@ -1,5 +1,7 @@
 #include <gtest/gtest.h>
 #include "statcpp/special_functions.hpp"
+#include "statcpp/continuous_distributions.hpp"
+#include "statcpp/discrete_distributions.hpp"
 #include <cmath>
 #include <limits>
 
@@ -519,4 +521,28 @@ TEST(BetaincV080Test, LargeShapes) {
 TEST(BetaincV080Test, NaNArgumentPropagates) {
     const double nan = std::numeric_limits<double>::quiet_NaN();
     EXPECT_TRUE(std::isnan(statcpp::betainc_impl(nan, 2.0, 0.3, 0)));
+}
+
+// ============================================================================
+// v0.8.0: incomplete gamma for shapes of 2^53 or more (review R28)
+// ============================================================================
+
+/**
+ * @brief Tests that the broken-down continued fraction throws instead of returning NaN
+ * @test For a >= 2^53, a + 1 rounds to a and at x = a the continued fraction starts from b = 0;
+ *       gammainc_upper(a, a) returned NaN without an exception for a = 1e16 to 1e18
+ */
+TEST(GammaincV080Test, HugeShapeAtMeanThrows) {
+    for (double a : {9007199254740992.0, 1e16, 1e17, 1e18, 1e19}) {
+        EXPECT_THROW(statcpp::gammainc_upper(a, a), std::runtime_error) << "a = " << a;
+        EXPECT_THROW(statcpp::gammainc_lower(a, a), std::runtime_error) << "a = " << a;
+        EXPECT_THROW(statcpp::gamma_cdf(a, a, 1.0), std::runtime_error) << "a = " << a;
+    }
+    // The Poisson quantile near the mean evaluates the same function
+    EXPECT_THROW(statcpp::poisson_quantile(0.5, 1.2e19), std::runtime_error);
+    // Away from x = a the result stays a probability; one standard deviation above the mean it is
+    // Phi(-1) up to O(1 / sqrt(a))
+    const double q = statcpp::gammainc_upper(1e17, 1e17 + std::sqrt(1e17));
+    EXPECT_FALSE(std::isnan(q));
+    EXPECT_NEAR(q, statcpp::norm_sf(1.0), 1e-6);
 }

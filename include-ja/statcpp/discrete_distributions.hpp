@@ -289,7 +289,8 @@ inline double poisson_pmf(std::uint64_t k, double lambda)
  * @param lambda 平均発生率
  * @return 累積確率 P(X <= k)
  * @throw std::invalid_argument lambdaが負の場合
- * @throws std::runtime_error 不完全ガンマ関数の級数が収束しない場合(lambda が約 1e12 を超える場合)
+ * @throws std::runtime_error x = a 付近で不完全ガンマ関数を評価できない場合. 級数が収束しない(形状が約 1e12 超)か,
+ *         連分数が破綻する(形状が 2^53 ≈ 9e15 以上)
  */
 inline double poisson_cdf(std::uint64_t k, double lambda)
 {

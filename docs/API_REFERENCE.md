@@ -202,8 +202,11 @@ are not affected. Use `std::lgamma` / `std::tgamma` for negative arguments.
 
 **Convergence (since v0.7.0)**: `betaincinv`, `gammainc_lower`, `gammainc_upper` and
 `gammainc_lower_inv` throw `std::runtime_error` instead of returning an unconverged value.
-For the incomplete gamma function this happens only for shapes above about 1e12 with x near
-the shape, where the series needs more than 1e7 terms; the distribution functions built on
+For the incomplete gamma function this happens only near x = the shape: for shapes above about
+1e12 the series needs more than 1e7 terms, and for shapes of 2^53 (about 9e15) or more the
+continued fraction breaks down because a + 1 rounds to a (before v0.8.0 that case returned NaN
+without an exception). Away from x = a, for example at x = a + sqrt(a), the functions stay accurate
+up to at least a = 1e20. The distribution functions built on
 it (`gamma_cdf`, `chisq_cdf`, `poisson_cdf` and their quantiles) inherit the exception. The
 inverses solve the smaller tail to full relative precision and return 0 for a quantile below
 the smallest positive double.

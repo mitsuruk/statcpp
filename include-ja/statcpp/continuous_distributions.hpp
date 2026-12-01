@@ -428,7 +428,8 @@ inline double gamma_pdf(double x, double shape, double rate = 1.0)
  * @param rate 率パラメータ β（デフォルト: 1.0）
  * @return 累積確率
  * @throws std::invalid_argument shape <= 0 または rate <= 0 の場合
- * @throws std::runtime_error 不完全ガンマ関数の級数が収束しない場合(形状が約 1e12 を超える場合)
+ * @throws std::runtime_error x = a 付近で不完全ガンマ関数を評価できない場合. 級数が収束しない(形状が約 1e12 超)か,
+ *         連分数が破綻する(形状が 2^53 ≈ 9e15 以上)
  * @note R と同じく, 引数が NaN なら NaN を返す(docs-ja/NAN_POLICY.md).
  */
 inline double gamma_cdf(double x, double shape, double rate = 1.0)
@@ -460,7 +461,8 @@ inline double gamma_cdf(double x, double shape, double rate = 1.0)
  * @param rate 率パラメータ β（デフォルト: 1.0）
  * @return 上側確率 P(X > x)
  * @throws std::invalid_argument shape <= 0 または rate <= 0 の場合
- * @throws std::runtime_error 不完全ガンマ関数の級数が収束しない場合(形状が約 1e12 を超える場合)
+ * @throws std::runtime_error x = a 付近で不完全ガンマ関数を評価できない場合. 級数が収束しない(形状が約 1e12 超)か,
+ *         連分数が破綻する(形状が 2^53 ≈ 9e15 以上)
  * @note R と同じく, 引数が NaN なら NaN を返す(docs-ja/NAN_POLICY.md).
  */
 inline double gamma_sf(double x, double shape, double rate = 1.0)
@@ -806,7 +808,8 @@ inline double chisq_pdf(double x, double df)
  * @param df 自由度
  * @return 累積確率
  * @throws std::invalid_argument df <= 0 の場合
- * @throws std::runtime_error 不完全ガンマ関数の級数が収束しない場合(形状が約 1e12 を超える場合)
+ * @throws std::runtime_error x = a 付近で不完全ガンマ関数を評価できない場合. 級数が収束しない(形状が約 1e12 超)か,
+ *         連分数が破綻する(形状が 2^53 ≈ 9e15 以上)
  * @note R と同じく, 引数が NaN なら NaN を返す(docs-ja/NAN_POLICY.md).
  */
 inline double chisq_cdf(double x, double df)
@@ -833,7 +836,8 @@ inline double chisq_cdf(double x, double df)
  * @param df 自由度
  * @return 上側確率 P(X > x)
  * @throws std::invalid_argument df <= 0 の場合
- * @throws std::runtime_error 不完全ガンマ関数の級数が収束しない場合(形状が約 1e12 を超える場合)
+ * @throws std::runtime_error x = a 付近で不完全ガンマ関数を評価できない場合. 級数が収束しない(形状が約 1e12 超)か,
+ *         連分数が破綻する(形状が 2^53 ≈ 9e15 以上)
  * @note R と同じく, 引数が NaN なら NaN を返す(docs-ja/NAN_POLICY.md).
  */
 inline double chisq_sf(double x, double df)

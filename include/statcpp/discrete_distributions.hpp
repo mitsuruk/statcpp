@@ -292,7 +292,9 @@ inline double poisson_pmf(std::uint64_t k, double lambda)
  * @param lambda Mean rate
  * @return Cumulative probability P(X <= k)
  * @throw std::invalid_argument If lambda is negative
- * @throws std::runtime_error If the incomplete gamma series does not converge (lambda above about 1e12)
+ * @throws std::runtime_error If the incomplete gamma function cannot be evaluated near x = a: the series does
+ *         not converge (shapes above about 1e12) or the continued fraction breaks down (shapes of 2^53, about
+ *         9e15, or more)
  */
 inline double poisson_cdf(std::uint64_t k, double lambda)
 {

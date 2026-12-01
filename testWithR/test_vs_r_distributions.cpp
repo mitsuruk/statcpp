@@ -324,4 +324,17 @@ R_SWEEP_TEST(RSpecialFunctions, GammaincUpper, kX, EXPECT_R_PVALUE_RANGE,
 R_SWEEP_TEST(RSpecialFunctions, GammaincLowerInv, kP, EXPECT_R_PVALUE_RANGE,
              statcpp::gammainc_lower_inv(Case::kA, v))
 
+/// @brief Upper incomplete gamma for shapes 1e16 to 1e19 at x = a + sqrt(a) (review R28).
+///
+/// Shapes of 2^53 or more break the continued fraction near x = a, where statcpp throws; one
+/// standard deviation away it still converges.
+TEST(RSpecialFunctions, GammaincUpperHugeShape) {
+    using Case = ref::GammaincUpperHugeShape;
+    std::vector<double> actual;
+    for (std::size_t i = 0; i < std::size(Case::kA); ++i) {
+        actual.push_back(statcpp::gammainc_upper(Case::kA[i], Case::kX[i]));
+    }
+    EXPECT_R_PVALUE_RANGE(actual, Case, kY);
+}
+
 }  // namespace

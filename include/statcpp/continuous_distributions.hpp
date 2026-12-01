@@ -430,7 +430,9 @@ inline double gamma_pdf(double x, double shape, double rate = 1.0)
  * @param rate Rate parameter beta (default: 1.0)
  * @return Cumulative probability
  * @throws std::invalid_argument If shape <= 0 or rate <= 0
- * @throws std::runtime_error If the incomplete gamma series does not converge (shapes above about 1e12)
+ * @throws std::runtime_error If the incomplete gamma function cannot be evaluated near x = a: the series does
+ *         not converge (shapes above about 1e12) or the continued fraction breaks down (shapes of 2^53, about
+ *         9e15, or more)
  * @note Returns NaN if an argument is NaN, as R does (docs/NAN_POLICY.md).
  */
 inline double gamma_cdf(double x, double shape, double rate = 1.0)
@@ -462,7 +464,9 @@ inline double gamma_cdf(double x, double shape, double rate = 1.0)
  * @param rate Rate parameter beta (default: 1.0)
  * @return Upper tail probability P(X > x)
  * @throws std::invalid_argument If shape <= 0 or rate <= 0
- * @throws std::runtime_error If the incomplete gamma series does not converge (shapes above about 1e12)
+ * @throws std::runtime_error If the incomplete gamma function cannot be evaluated near x = a: the series does
+ *         not converge (shapes above about 1e12) or the continued fraction breaks down (shapes of 2^53, about
+ *         9e15, or more)
  * @note Returns NaN if an argument is NaN, as R does (docs/NAN_POLICY.md).
  */
 inline double gamma_sf(double x, double shape, double rate = 1.0)
@@ -811,7 +815,9 @@ inline double chisq_pdf(double x, double df)
  * @param df Degrees of freedom
  * @return Cumulative probability
  * @throws std::invalid_argument If df <= 0
- * @throws std::runtime_error If the incomplete gamma series does not converge (shapes above about 1e12)
+ * @throws std::runtime_error If the incomplete gamma function cannot be evaluated near x = a: the series does
+ *         not converge (shapes above about 1e12) or the continued fraction breaks down (shapes of 2^53, about
+ *         9e15, or more)
  * @note Returns NaN if an argument is NaN, as R does (docs/NAN_POLICY.md).
  */
 inline double chisq_cdf(double x, double df)
@@ -838,7 +844,9 @@ inline double chisq_cdf(double x, double df)
  * @param df Degrees of freedom
  * @return Upper tail probability P(X > x)
  * @throws std::invalid_argument If df <= 0
- * @throws std::runtime_error If the incomplete gamma series does not converge (shapes above about 1e12)
+ * @throws std::runtime_error If the incomplete gamma function cannot be evaluated near x = a: the series does
+ *         not converge (shapes above about 1e12) or the continued fraction breaks down (shapes of 2^53, about
+ *         9e15, or more)
  * @note Returns NaN if an argument is NaN, as R does (docs/NAN_POLICY.md).
  */
 inline double chisq_sf(double x, double df)

@@ -747,12 +747,13 @@ inline double gammainc_log_prefactor(double a, double x)
  * 選んだ展開が直接計算する側の確率は完全な相対精度を保ち, 他方はその補数になる.
  * x = a のすぐ下では級数が O(sqrt(a)) 項を要するため, 反復回数の上限を sqrt(a) に比例して増やす.
  * 連分数は通常数項で収束するが, 2^53 以上の形状で x ≈ a では破綻する(a + 1 が a に丸められる.
- * 0.7.0 レビューの既知の課題 R28).
+ * 0.7.0 レビューの課題 R28). どちらの展開でも非有限値が出たら, NaN を返さずに例外を送出する(v0.8.0 から).
  *
  * @param a 形状パラメータ(正であること)
  * @param x 評価点(正であること)
  * @return {P(a, x), Q(a, x)}. a か x が NaN または無限大なら両方 NaN
- * @throws std::runtime_error 級数が収束しない場合(形状が約 1e12 を超え, x が a に近い場合)
+ * @throws std::runtime_error x = a 付近で不完全ガンマ関数を評価できない場合. 級数が収束しない(形状が約 1e12 超)か,
+ *         連分数が破綻する(形状が 2^53 ≈ 9e15 以上)
  */
 inline std::pair<double, double> gammainc_tails(double a, double x)
 {
@@ -780,7 +781,8 @@ inline std::pair<double, double> gammainc_tails(double a, double x)
                 break;
             }
         }
-        if (!converged) {
+        if (!converged || !std::isfinite(sum)) {
+            // 非有限の和は確率になりえない. NaN を返さずに報告する
             throw std::runtime_error("statcpp::gammainc: series did not converge");
         }
         const double lower = sum * std::exp(log_prefactor);
@@ -805,12 +807,17 @@ inline std::pair<double, double> gammainc_tails(double a, double x)
         d = 1.0 / d;
         const double del = d * c;
         h *= del;
+        // 形状が 2^53 以上では a + 1 が a に丸められ, b が 0 になって漸化式が Inf や NaN を生む.
+        // 下の収束判定ではそれを検出できない(レビュー R28)
+        if (!std::isfinite(h)) {
+            break;
+        }
         if (std::abs(del - 1.0) < kGammaincCfTol) {
             converged = true;
             break;
         }
     }
-    if (!converged) {
+    if (!converged || !std::isfinite(h)) {
         throw std::runtime_error("statcpp::gammainc: continued fraction did not converge");
     }
     const double upper = std::exp(log_prefactor) * h;
@@ -918,7 +925,8 @@ inline double gammaincinv_tail(double a, double q, bool upper_tail)
  * @param x 積分上限 (upper limit of integration, must be non-negative)
  * @return P(a, x)
  * @throws std::domain_error パラメータが無効な場合 (if parameters are invalid)
- * @throws std::runtime_error 級数が収束しない場合(形状が約 1e12 を超え, x が a に近い場合)
+ * @throws std::runtime_error x = a 付近で不完全ガンマ関数を評価できない場合. 級数が収束しない(形状が約 1e12 超)か,
+ *         連分数が破綻する(形状が 2^53 ≈ 9e15 以上)
  *
  * @note x < a + 1 の場合は級数展開、x ≥ a + 1 の場合は連分数展開を使用
  * Uses series expansion for x < a + 1, continued fraction for x ≥ a + 1
@@ -948,7 +956,8 @@ inline double gammainc_lower(double a, double x)
  * @param x 積分下限 (lower limit of integration, must be non-negative)
  * @return Q(a, x)
  * @throws std::domain_error パラメータが無効な場合 (if parameters are invalid)
- * @throws std::runtime_error 級数が収束しない場合(形状が約 1e12 を超え, x が a に近い場合)
+ * @throws std::runtime_error x = a 付近で不完全ガンマ関数を評価できない場合. 級数が収束しない(形状が約 1e12 超)か,
+ *         連分数が破綻する(形状が 2^53 ≈ 9e15 以上)
  * @note 1 - P(a, x) ではなく直接計算するため, 小さい Q も相対精度を保つ
  *       (Q(1, 50) = 1.9e-22. v0.7.0 より前は 0)
  */
