@@ -1208,6 +1208,12 @@ local({
              population_covariance = cov(xa, ya) * (n - 1) / n),
          caveat = "kendall_tau counts ties in x, y and both, so it is tau-b, matching R's default.")
 
+    # Ties between infinite values: R compares values, so Inf and Inf are tied
+    xi <- c(1, 2, 3, Inf, Inf, -Inf)
+    yi <- c(1, 3, 2, 4, 5, -Inf)
+    emit("KendallInfinite", "R: cor(x, y, method = \"kendall\") with tied infinite values",
+         data = list(x = xi, y = yi), expect = list(kendall_tau = cor(xi, yi, method = "kendall")))
+
     ww <- c(3, 1, 4, 2, 5, 2, 3, 1, 4, 2)
     cw <- cov.wt(cbind(xa, ya), wt = ww, method = "unbiased")
     emit("WeightedCovariance", "R: cov.wt(cbind(x, y), wt, method = \"unbiased\")",

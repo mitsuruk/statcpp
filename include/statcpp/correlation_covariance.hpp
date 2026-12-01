@@ -802,16 +802,22 @@ double kendall_tau(Iterator1 first1, Iterator1 last1, Iterator2 first2, Iterator
 
     for (std::size_t i = 0; i < n; ++i) {
         for (std::size_t j = i + 1; j < n; ++j) {
-            double x_diff = pairs[i].first - pairs[j].first;
-            double y_diff = pairs[i].second - pairs[j].second;
+            // Compare the values, not their difference: Inf - Inf is NaN, which made a tie of two
+            // infinite values discordant
+            const double xi = pairs[i].first;
+            const double xj = pairs[j].first;
+            const double yi = pairs[i].second;
+            const double yj = pairs[j].second;
+            const int x_sign = (xi > xj) - (xi < xj);
+            const int y_sign = (yi > yj) - (yi < yj);
 
-            if (x_diff == 0.0 && y_diff == 0.0) {
+            if (x_sign == 0 && y_sign == 0) {
                 tie_xy++;
-            } else if (x_diff == 0.0) {
+            } else if (x_sign == 0) {
                 tie_x++;
-            } else if (y_diff == 0.0) {
+            } else if (y_sign == 0) {
                 tie_y++;
-            } else if ((x_diff > 0.0 && y_diff > 0.0) || (x_diff < 0.0 && y_diff < 0.0)) {
+            } else if (x_sign == y_sign) {
                 concordant++;
             } else {
                 discordant++;
@@ -906,16 +912,22 @@ double kendall_tau(Iterator1 first1, Iterator1 last1, Iterator2 first2, Iterator
 
     for (std::size_t i = 0; i < n; ++i) {
         for (std::size_t j = i + 1; j < n; ++j) {
-            double x_diff = pairs[i].first - pairs[j].first;
-            double y_diff = pairs[i].second - pairs[j].second;
+            // Compare the values, not their difference: Inf - Inf is NaN, which made a tie of two
+            // infinite values discordant
+            const double xi = pairs[i].first;
+            const double xj = pairs[j].first;
+            const double yi = pairs[i].second;
+            const double yj = pairs[j].second;
+            const int x_sign = (xi > xj) - (xi < xj);
+            const int y_sign = (yi > yj) - (yi < yj);
 
-            if (x_diff == 0.0 && y_diff == 0.0) {
+            if (x_sign == 0 && y_sign == 0) {
                 tie_xy++;
-            } else if (x_diff == 0.0) {
+            } else if (x_sign == 0) {
                 tie_x++;
-            } else if (y_diff == 0.0) {
+            } else if (y_sign == 0) {
                 tie_y++;
-            } else if ((x_diff > 0.0 && y_diff > 0.0) || (x_diff < 0.0 && y_diff < 0.0)) {
+            } else if (x_sign == y_sign) {
                 concordant++;
             } else {
                 discordant++;

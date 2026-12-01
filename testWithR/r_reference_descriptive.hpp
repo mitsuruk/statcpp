@@ -254,6 +254,18 @@ struct Correlation {
 };
 
 /**
+ * @brief R: cor(x, y, method = "kendall") with tied infinite values
+ */
+struct KendallInfinite {
+    static constexpr double kRtol = 1e-12;
+    static constexpr double kAtol = 0.0;
+    static constexpr double kPRtol = 1e-08;
+    static constexpr double kX[] = {0x1p+0, 0x1p+1, 0x1.8p+1, ::statcpp_test::kInf, ::statcpp_test::kInf, -::statcpp_test::kInf};
+    static constexpr double kY[] = {0x1p+0, 0x1.8p+1, 0x1p+1, 0x1p+2, 0x1.4p+2, -::statcpp_test::kInf};
+    static constexpr double kKendallTau = 0x1.a7f9ed76bb33ep-1;
+};
+
+/**
  * @brief R: cov.wt(cbind(x, y), wt, method = "unbiased")
  */
 struct WeightedCovariance {

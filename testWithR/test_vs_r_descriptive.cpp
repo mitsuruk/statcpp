@@ -274,6 +274,18 @@ TEST(RCorrelation, CorrelationAndCovariance) {
     EXPECT_R_FIELD(statcpp::population_covariance(xb, xe, yb, ye), Case, kPopulationCovariance);
 }
 
+/// @brief Kendall's tau with tied infinite values (review R58).
+///
+/// Before v0.8.0 ties were found by a zero difference, and Inf - Inf = NaN made them discordant.
+TEST(RCorrelation, KendallInfinite) {
+    using Case = ref::KendallInfinite;
+    const auto x = AsVector(Case::kX);
+    const auto y = AsVector(Case::kY);
+    EXPECT_R_FIELD(statcpp::kendall_tau(x.begin(), x.end(), y.begin(), y.end()), Case, kKendallTau);
+    auto id = [](double v) { return v; };
+    EXPECT_R_FIELD(statcpp::kendall_tau(x.begin(), x.end(), y.begin(), y.end(), id, id), Case, kKendallTau);
+}
+
 /// @brief Weighted covariance against cov.wt.
 TEST(RCorrelation, WeightedCovariance) {
     using Case = ref::WeightedCovariance;
