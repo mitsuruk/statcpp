@@ -79,6 +79,18 @@ struct WeightedBasicStatistics {
 };
 
 /**
+ * @brief R: weighted.mean(x, w) with infinite values at zero weight
+ */
+struct WeightedMeanZeroWeight {
+    static constexpr double kRtol = 1e-12;
+    static constexpr double kAtol = 0.0;
+    static constexpr double kPRtol = 1e-08;
+    static constexpr double kX[] = {::statcpp_test::kInf, 0x1p+0, 0x1p+1, -::statcpp_test::kInf, 0x1p+2};
+    static constexpr double kW[] = {0x0p+0, 0x1p+0, 0x1p+0, 0x0p+0, 0x1p+1};
+    static constexpr double kWeightedMean = 0x1.6p+1;
+};
+
+/**
  * @brief R: (b - a) / (log(b) - log(a))
  */
 struct LogarithmicMean {

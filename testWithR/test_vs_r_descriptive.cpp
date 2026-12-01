@@ -91,6 +91,18 @@ TEST(RBasicStatistics, WeightedMeans) {
                    kWeightedHarmonicMean);
 }
 
+/// @brief Weighted mean with infinite values at zero weight (review R45).
+///
+/// Before v0.8.0 the term 0 * Inf made the result NaN.
+TEST(RBasicStatistics, WeightedMeanZeroWeight) {
+    using Case = ref::WeightedMeanZeroWeight;
+    const auto x = AsVector(Case::kX);
+    const auto w = AsVector(Case::kW);
+    EXPECT_R_FIELD(statcpp::weighted_mean(x.begin(), x.end(), w.begin(), w.end()), Case, kWeightedMean);
+    EXPECT_R_FIELD(statcpp::weighted_mean(x.begin(), x.end(), w.begin(), w.end(), [](double v) { return v; }), Case,
+                   kWeightedMean);
+}
+
 /// @brief Logarithmic mean of two values.
 TEST(RBasicStatistics, LogarithmicMean) {
     using Case = ref::LogarithmicMean;

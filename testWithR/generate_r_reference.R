@@ -1070,6 +1070,11 @@ emit("WeightedBasicStatistics", "R: weighted.mean(x, w) and sum(w) / sum(w / x)"
      expect = list(weighted_mean = weighted.mean(dv, wv),
                    weighted_harmonic_mean = sum(wv) / sum(wv / dv)))
 
+# weighted.mean() drops the terms with zero weight, so infinite values there do not matter
+emit("WeightedMeanZeroWeight", "R: weighted.mean(x, w) with infinite values at zero weight",
+     data   = list(x = c(Inf, 1, 2, -Inf, 4), w = c(0, 1, 1, 0, 2)),
+     expect = list(weighted_mean = weighted.mean(c(Inf, 1, 2, -Inf, 4), c(0, 1, 1, 0, 2))))
+
 local({
     a <- 3.5; b <- 8.2
     emit("LogarithmicMean", "R: (b - a) / (log(b) - log(a))",

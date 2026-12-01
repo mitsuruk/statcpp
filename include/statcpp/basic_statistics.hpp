@@ -757,6 +757,8 @@ double trimmed_mean(Iterator first, Iterator last, double proportion, Projection
  * @param weight_first Begin iterator for weights
  * @return Weighted mean
  * @throws std::invalid_argument If range is empty, if negative weight exists, or if sum of weights is zero
+ * @note Observations with zero weight are left out of the sum, as in R's weighted.mean(), so an infinite or
+ *       NaN value with zero weight does not make the result NaN (since v0.8.0).
  */
 template <typename Iterator, typename WeightIterator>
 double weighted_mean(Iterator first, Iterator last, WeightIterator weight_first, WeightIterator weight_last)
@@ -781,7 +783,10 @@ double weighted_mean(Iterator first, Iterator last, WeightIterator weight_first,
             throw std::invalid_argument("statcpp::weighted_mean: negative weight");
         }
 
-        sum_weighted += value * weight;
+        // A zero weight drops the term, as R's weighted.mean() does: 0 * Inf or 0 * NaN would be NaN
+        if (weight != 0.0) {
+            sum_weighted += value * weight;
+        }
         sum_weights += weight;
     }
 
@@ -813,7 +818,10 @@ double weighted_mean(Iterator first, Iterator last, WeightIterator weight_first)
             throw std::invalid_argument("statcpp::weighted_mean: negative weight");
         }
 
-        sum_weighted += value * weight;
+        // A zero weight drops the term, as R's weighted.mean() does: 0 * Inf or 0 * NaN would be NaN
+        if (weight != 0.0) {
+            sum_weighted += value * weight;
+        }
         sum_weights += weight;
     }
 
@@ -838,6 +846,8 @@ double weighted_mean(Iterator first, Iterator last, WeightIterator weight_first)
  * @param proj Projection function
  * @return Weighted mean of projected values
  * @throws std::invalid_argument If range is empty, if negative weight exists, or if sum of weights is zero
+ * @note Observations with zero weight are left out of the sum, as in R's weighted.mean(), so an infinite or
+ *       NaN value with zero weight does not make the result NaN (since v0.8.0).
  */
 template <typename Iterator, typename WeightIterator, typename Projection>
 double weighted_mean(Iterator first, Iterator last, WeightIterator weight_first, WeightIterator weight_last, Projection proj)
@@ -862,7 +872,10 @@ double weighted_mean(Iterator first, Iterator last, WeightIterator weight_first,
             throw std::invalid_argument("statcpp::weighted_mean: negative weight");
         }
 
-        sum_weighted += value * weight;
+        // A zero weight drops the term, as R's weighted.mean() does: 0 * Inf or 0 * NaN would be NaN
+        if (weight != 0.0) {
+            sum_weighted += value * weight;
+        }
         sum_weights += weight;
     }
 
@@ -894,7 +907,10 @@ double weighted_mean(Iterator first, Iterator last, WeightIterator weight_first,
             throw std::invalid_argument("statcpp::weighted_mean: negative weight");
         }
 
-        sum_weighted += value * weight;
+        // A zero weight drops the term, as R's weighted.mean() does: 0 * Inf or 0 * NaN would be NaN
+        if (weight != 0.0) {
+            sum_weighted += value * weight;
+        }
         sum_weights += weight;
     }
 

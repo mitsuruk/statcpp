@@ -753,6 +753,8 @@ double trimmed_mean(Iterator first, Iterator last, double proportion, Projection
  * @param weight_first 重みの開始イテレータ
  * @return 重み付き平均
  * @throws std::invalid_argument 空の範囲の場合、負の重みがある場合、または重みの合計が0の場合
+ * @note R の weighted.mean() と同じく, 重み 0 の観測は和から除く. 重み 0 の無限大や NaN で結果が NaN にならない
+ *       (v0.8.0 から).
  */
 template <typename Iterator, typename WeightIterator>
 double weighted_mean(Iterator first, Iterator last, WeightIterator weight_first, WeightIterator weight_last)
@@ -777,7 +779,10 @@ double weighted_mean(Iterator first, Iterator last, WeightIterator weight_first,
             throw std::invalid_argument("statcpp::weighted_mean: negative weight");
         }
 
-        sum_weighted += value * weight;
+        // R の weighted.mean() と同じく, 重み 0 の項は除く. 0 * Inf や 0 * NaN は NaN になるため
+        if (weight != 0.0) {
+            sum_weighted += value * weight;
+        }
         sum_weights += weight;
     }
 
@@ -809,7 +814,10 @@ double weighted_mean(Iterator first, Iterator last, WeightIterator weight_first)
             throw std::invalid_argument("statcpp::weighted_mean: negative weight");
         }
 
-        sum_weighted += value * weight;
+        // R の weighted.mean() と同じく, 重み 0 の項は除く. 0 * Inf や 0 * NaN は NaN になるため
+        if (weight != 0.0) {
+            sum_weighted += value * weight;
+        }
         sum_weights += weight;
     }
 
@@ -834,6 +842,8 @@ double weighted_mean(Iterator first, Iterator last, WeightIterator weight_first)
  * @param proj 射影関数
  * @return 射影後の重み付き平均
  * @throws std::invalid_argument 空の範囲の場合、負の重みがある場合、または重みの合計が0の場合
+ * @note R の weighted.mean() と同じく, 重み 0 の観測は和から除く. 重み 0 の無限大や NaN で結果が NaN にならない
+ *       (v0.8.0 から).
  */
 template <typename Iterator, typename WeightIterator, typename Projection>
 double weighted_mean(Iterator first, Iterator last, WeightIterator weight_first, WeightIterator weight_last, Projection proj)
@@ -858,7 +868,10 @@ double weighted_mean(Iterator first, Iterator last, WeightIterator weight_first,
             throw std::invalid_argument("statcpp::weighted_mean: negative weight");
         }
 
-        sum_weighted += value * weight;
+        // R の weighted.mean() と同じく, 重み 0 の項は除く. 0 * Inf や 0 * NaN は NaN になるため
+        if (weight != 0.0) {
+            sum_weighted += value * weight;
+        }
         sum_weights += weight;
     }
 
@@ -890,7 +903,10 @@ double weighted_mean(Iterator first, Iterator last, WeightIterator weight_first,
             throw std::invalid_argument("statcpp::weighted_mean: negative weight");
         }
 
-        sum_weighted += value * weight;
+        // R の weighted.mean() と同じく, 重み 0 の項は除く. 0 * Inf や 0 * NaN は NaN になるため
+        if (weight != 0.0) {
+            sum_weighted += value * weight;
+        }
         sum_weights += weight;
     }
 
