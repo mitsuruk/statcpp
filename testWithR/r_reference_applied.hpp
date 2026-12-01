@@ -40,6 +40,27 @@ struct KaplanMeier {
 };
 
 /**
+ * @brief R: summary(survfit(Surv(time, event) ~ 1))$table["median"] on a flat at S = 0.5
+ */
+struct MedianSurvivalFlat {
+    static constexpr double kRtol = 1e-12;
+    static constexpr double kAtol = 0.0;
+    static constexpr double kPRtol = 1e-08;
+    static constexpr double kTa[] = {0x1p+0, 0x1p+1, 0x1.8p+1, 0x1p+2};
+    static constexpr double kEa[] = {0x1p+0, 0x1p+0, 0x1p+0, 0x1p+0};
+    static constexpr double kTb[] = {0x1p+0, 0x1p+1, 0x1.8p+1, 0x1p+2, 0x1.4p+2, 0x1.8p+2, 0x1.cp+2, 0x1p+3, 0x1.2p+3, 0x1.4p+3, 0x1.6p+3, 0x1.8p+3, 0x1.ap+3, 0x1.cp+3, 0x1.ep+3, 0x1p+4, 0x1.1p+4, 0x1.2p+4, 0x1.3p+4, 0x1.4p+4, 0x1.5p+4, 0x1.6p+4, 0x1.7p+4, 0x1.8p+4};
+    static constexpr double kEb[] = {0x1p+0, 0x1p+0, 0x1p+0, 0x1p+0, 0x1p+0, 0x1p+0, 0x1p+0, 0x1p+0, 0x1p+0, 0x1p+0, 0x1p+0, 0x1p+0, 0x1p+0, 0x1p+0, 0x1p+0, 0x1p+0, 0x1p+0, 0x1p+0, 0x1p+0, 0x1p+0, 0x1p+0, 0x1p+0, 0x1p+0, 0x1p+0};
+    static constexpr double kTc[] = {0x1p+0, 0x1p+1, 0x1.8p+1, 0x1p+2, 0x1.4p+2, 0x1.8p+2};
+    static constexpr double kEc[] = {0x1p+0, 0x1p+0, 0x1p+0, 0x0p+0, 0x1p+0, 0x1p+0};
+    static constexpr double kTd[] = {0x1p+0, 0x1p+1, 0x1.8p+1, 0x1p+2};
+    static constexpr double kEd[] = {0x1p+0, 0x1p+0, 0x0p+0, 0x0p+0};
+    static constexpr double kMedianA = 0x1.4p+1;
+    static constexpr double kMedianB = 0x1.9p+3;
+    static constexpr double kMedianC = 0x1p+2;
+    static constexpr double kMedianD = 0x1p+1;
+};
+
+/**
  * @brief R: cumulative sum of d_i / n_i over the event times, with the origin prepended
  *
  * fh_check records R's Fleming-Harrington cumulative hazard. It differs from statcpp wherever

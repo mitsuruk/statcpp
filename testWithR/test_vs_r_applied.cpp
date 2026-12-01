@@ -60,7 +60,7 @@ std::vector<double> Flatten(const std::vector<std::vector<double>>& m)
 // survival.hpp
 // ============================================================================
 
-/// @brief Kaplan-Meier estimator against survfit(conf.type = "plain").
+/// @brief Kaplan-Meier estimator against survfit (the confidence interval is not compared).
 TEST(RSurvival, KaplanMeier) {
     using Case = ref::KaplanMeier;
     const auto km = statcpp::kaplan_meier(AsVector(Case::kTimes), AsEvents(Case::kEvents));
@@ -73,6 +73,20 @@ TEST(RSurvival, KaplanMeier) {
     EXPECT_R_RANGE(risk, Case, kNAtRisk);
     EXPECT_R_RANGE(events, Case, kNEvents);
     EXPECT_R_FIELD(statcpp::median_survival_time(km), Case, kMedian);
+}
+
+/// @brief Median survival time on a flat at S = 0.5 (review R65).
+///
+/// Before v0.8.0 the first time with S <= 0.5 was returned, without survfit's midpoint rule.
+TEST(RSurvival, MedianSurvivalFlat) {
+    using Case = ref::MedianSurvivalFlat;
+    auto median = [](const auto& t, const auto& e) {
+        return statcpp::median_survival_time(statcpp::kaplan_meier(AsVector(t), AsEvents(e)));
+    };
+    EXPECT_R_FIELD(median(Case::kTa, Case::kEa), Case, kMedianA);
+    EXPECT_R_FIELD(median(Case::kTb, Case::kEb), Case, kMedianB);
+    EXPECT_R_FIELD(median(Case::kTc, Case::kEc), Case, kMedianC);
+    EXPECT_R_FIELD(median(Case::kTd, Case::kEd), Case, kMedianD);
 }
 
 /// @brief Nelson-Aalen cumulative hazard against survfit(type = "fh").

@@ -1790,6 +1790,18 @@ local({
          prtol = 1e-9,
          caveat = "R's survfit stores std.err on the log scale, so it is multiplied by the survival estimate to obtain the standard error of S(t) that statcpp reports. The confidence interval is not compared: statcpp builds the log interval (R's default conf.type = \"log\"), and conf.type here only affects fields that are not used.")
 
+    # Median survival on a flat at S = 0.5: survfit takes the midpoint to the next event time,
+    # or the last time when no event follows.
+    med <- function(t, e) unname(summary(survfit(Surv(t, e) ~ 1))$table["median"])
+    ta <- as.double(1:4);  ea <- rep(1, 4)
+    tb <- as.double(1:24); eb <- rep(1, 24)
+    tc <- c(1, 2, 3, 4, 5, 6); ec <- c(1, 1, 1, 0, 1, 1)
+    td <- c(1, 2, 3, 4); ed <- c(1, 1, 0, 0)
+    emit("MedianSurvivalFlat", "R: summary(survfit(Surv(time, event) ~ 1))$table[\"median\"] on a flat at S = 0.5",
+         data   = list(ta = ta, ea = ea, tb = tb, eb = eb, tc = tc, ec = ec, td = td, ed = ed),
+         expect = list(median_a = med(ta, ea), median_b = med(tb, eb), median_c = med(tc, ec),
+                       median_d = med(td, ed)))
+
     # statcpp accumulates d_i / n_i directly. R's type = "fh" applies the
     # Fleming-Harrington tie correction, sum_{j<d} 1/(n-j), which differs whenever
     # events are tied, so the reference uses the plain increments statcpp defines.

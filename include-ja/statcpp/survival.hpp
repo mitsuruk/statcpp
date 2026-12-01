@@ -305,12 +305,24 @@ inline logrank_result logrank_test(
  *
  * @param km Kaplan-Meier推定の結果
  * @return 中央生存時間（50%に達しない場合はNaN）
+ * @note R の survfit に従う(v0.8.0 から). S(t) がある区間でちょうど 0.5 なら, その区間の中点
+ *       (t_i + t_{i+1}) / 2(t_{i+1} は次の事象時刻)を返す. 後に事象がなければ t_i を返す.
+ *       一致の判定には R と同じく許容差 sqrt(機械イプシロン) を使う.
  */
 inline double median_survival_time(const kaplan_meier_result& km)
 {
-    // S(t) が最初に 0.5 以下になる時刻を探す
+    // R の survfit と同じく, S(t) が最初に 0.5 を下回る時刻を返す. S(t) が 0.5 にとどまる場合は
+    // (積の丸めを許すため sqrt(eps) の許容差で判定), その時刻と次の事象時刻の中点を返す.
+    // 後に事象がなければその時刻を返す
+    const double tolerance = std::sqrt(std::numeric_limits<double>::epsilon());
     for (std::size_t i = 0; i < km.survival.size(); ++i) {
-        if (km.survival[i] <= 0.5) {
+        if (std::abs(km.survival[i] - 0.5) < tolerance) {
+            if (i + 1 < km.survival.size()) {
+                return (km.times[i] + km.times[i + 1]) / 2.0;
+            }
+            return km.times[i];
+        }
+        if (km.survival[i] < 0.5) {
             return km.times[i];
         }
     }

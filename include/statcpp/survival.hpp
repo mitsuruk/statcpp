@@ -306,12 +306,24 @@ inline logrank_result logrank_test(
  *
  * @param km Kaplan-Meier estimation result
  * @return Median survival time (NaN if 50% is not reached)
+ * @note Follows R's survfit (since v0.8.0): if S(t) equals 0.5 on an interval, the median is the midpoint
+ *       of that interval, (t_i + t_{i+1}) / 2 with t_{i+1} the next event time; if no event follows, t_i.
+ *       Equality uses the tolerance sqrt(machine epsilon), as R does.
  */
 inline double median_survival_time(const kaplan_meier_result& km)
 {
-    // Find the first time where S(t) becomes <= 0.5
+    // As R's survfit does: the first time where S(t) drops below 0.5; where S(t) stays at 0.5
+    // (within sqrt(eps), so 1 - 1/2 computed as a product still counts), the midpoint between that time
+    // and the next event time, or that time itself if no event follows
+    const double tolerance = std::sqrt(std::numeric_limits<double>::epsilon());
     for (std::size_t i = 0; i < km.survival.size(); ++i) {
-        if (km.survival[i] <= 0.5) {
+        if (std::abs(km.survival[i] - 0.5) < tolerance) {
+            if (i + 1 < km.survival.size()) {
+                return (km.times[i] + km.times[i + 1]) / 2.0;
+            }
+            return km.times[i];
+        }
+        if (km.survival[i] < 0.5) {
             return km.times[i];
         }
     }
