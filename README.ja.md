@@ -8,7 +8,7 @@ C++17 ヘッダーオンリー統計ライブラリ
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-blue.svg)](https://isocpp.org/)
 [![Header Only](https://img.shields.io/badge/header--only-yes-green.svg)](https://github.com/mitsuruk/statcpp)
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Linux-lightgrey.svg)](https://github.com/mitsuruk/statcpp/actions/workflows/ci.yml)
-[![Tests](https://img.shields.io/badge/tests-1293-brightgreen.svg)](https://github.com/mitsuruk/statcpp/actions/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/tests-1334-brightgreen.svg)](https://github.com/mitsuruk/statcpp/actions/workflows/ci.yml)
 [![R Verified](https://img.shields.io/badge/R%20verified-167%20checks-blue.svg)](testWithR/VERIFIED_FUNCTIONS.md)
 
 [English](README.md)
@@ -24,7 +24,7 @@ C++17 ヘッダーオンリー統計ライブラリ
 ## 概要
 
 statcpp は C++17 で書かれたヘッダーオンリーの統計ライブラリです。31 個のヘッダーファイルに 390 個の公開関数（オーバーロードを含めると 542 個）を提供し、基本的な統計量から高度な統計的検定、回帰分析まで、
-幅広い統計機能をカバーします。1079 件の単体テストと、R と照合可能な 325 関数すべてを R 4.4.2 と突き合わせる 214 件の検証テスト(欠損値を含む入力の 24 ケースを含む)を含みます。
+幅広い統計機能をカバーします。1107 件の単体テストと、R と照合可能な 325 関数すべてを R 4.4.2 と突き合わせる 227 件の検証テスト(欠損値を含む入力の 24 ケースを含む)を含みます。
 
 ### 主な特徴
 
@@ -33,7 +33,7 @@ statcpp は C++17 で書かれたヘッダーオンリーの統計ライブラ�
 - **C++17 標準準拠**: モダンな C++ の機能を活用
 - **STL スタイル**: イテレータベースの直感的な API
 - **射影対応**: 構造体のメンバーなどを直接処理
-- **包括的なテスト**: Google Test による 1079 件の単体テストに加え、R と照合可能な 325 関数すべてを R 4.4.2 と検証する 214 件の照合テスト
+- **包括的なテスト**: Google Test による 1107 件の単体テストに加え、R と照合可能な 325 関数すべてを R 4.4.2 と検証する 227 件の照合テスト
 - **R 互換の欠損値処理**: すべての関数が、対応する R の関数の既定と同じように NaN を扱う([docs-ja/NAN_POLICY.md](docs-ja/NAN_POLICY.md))
 - **クロスプラットフォーム**: macOS、Linux で動作確認済み
 - **バイリンガル対応**: 英語版・日本語版のコメント付きヘッダーを提供

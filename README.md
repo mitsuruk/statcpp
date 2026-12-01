@@ -8,7 +8,7 @@ C++17 Header-only Statistics Library
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-blue.svg)](https://isocpp.org/)
 [![Header Only](https://img.shields.io/badge/header--only-yes-green.svg)](https://github.com/mitsuruk/statcpp)
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Linux-lightgrey.svg)](https://github.com/mitsuruk/statcpp/actions/workflows/ci.yml)
-[![Tests](https://img.shields.io/badge/tests-1293-brightgreen.svg)](https://github.com/mitsuruk/statcpp/actions/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/tests-1334-brightgreen.svg)](https://github.com/mitsuruk/statcpp/actions/workflows/ci.yml)
 [![R Verified](https://img.shields.io/badge/R%20verified-167%20checks-blue.svg)](testWithR/VERIFIED_FUNCTIONS.md)
 
 [日本語版 / Japanese](README.ja.md)
@@ -25,7 +25,7 @@ C++17 Header-only Statistics Library
 
 statcpp is a header-only statistics library written in C++17. It provides 390 public functions (542 including overloads)
 across 31 header files, covering a wide range of statistical functionality from basic statistics to advanced hypothesis
-testing and regression analysis. The library includes 1079 unit tests and 214 verification tests that compare every one
+testing and regression analysis. The library includes 1107 unit tests and 227 verification tests that compare every one
 of the 325 R-comparable functions against R 4.4.2, including 24 cases on inputs with missing values.
 
 ### Key Features
@@ -35,7 +35,7 @@ of the 325 R-comparable functions against R 4.4.2, including 24 cases on inputs 
 - **C++17 compliant**: Leverages modern C++ features
 - **STL-style**: Intuitive random access iterator-based API
 - **Projection support**: Directly process struct members and other data
-- **Comprehensive testing**: 1079 unit tests with Google Test, plus 214 verification tests covering all 325 R-comparable
+- **Comprehensive testing**: 1107 unit tests with Google Test, plus 227 verification tests covering all 325 R-comparable
   functions against R 4.4.2
 - **R-compatible missing values**: every function handles NaN as its R counterpart does with default arguments
   ([docs/NAN_POLICY.md](docs/NAN_POLICY.md))

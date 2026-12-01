@@ -148,6 +148,33 @@ agreed only to 3.1e-7 because Q was formed as 1 - P. `Multivariate`, `PcaTransfo
 `PcaTransformNewData` were tightened from 1e-6 and 1e-5 to 1e-12 once PCA used a full
 eigendecomposition.
 
+### Statistical corrections (v0.8.0)
+
+The corrections from the full review of v0.7.0 added these cases:
+
+|Case|R reference|Disagreement before the fix|Review item|
+|---|---|---|---|
+|`StudentizedRangeQuantileK20Df1000`, `K50Df100`|`ptukey` inverted by `uniroot`|Newton iteration returned unconverged values|R31|
+|`GlmGammaStartThroughLink`|`glm(family = Gamma)` with `epsilon = 1e-16`|start not passed through the link; the fit diverged|R37|
+|`NaLogrank`|`survdiff` with NA times|NaN not removed before sorting|R35|
+|`TQuantileTails`|`qt`|inversion stopped on an absolute tolerance of 1e-10|R40|
+|`NbinomQuantileLarge`|`qnbinom`|search of single steps stopped after 1e6 steps|R42|
+|`LillieforsTestLargeN`|`nortest::lillie.test`, n = 300 and 1000|no (n / 100)^0.49 scaling for n > 100|R47|
+|`PercentileInfinite`|`quantile(type = 7)` with -Inf and Inf|Inf * 0 = NaN at exact order statistics|R46|
+|`WeightedMeanZeroWeight`|`weighted.mean`|0 * Inf at zero weight|R45|
+|`KendallInfinite`|`cor(method = "kendall")`|ties of infinite values counted as discordant|R58|
+|`RollingInfinite`|`zoo::rollapply` with `sum` and `mean`|Inf - Inf spread NaN through the running sum|R63|
+|`MedianSurvivalFlat`|`summary(survfit)$table["median"]`|no midpoint on a flat at S = 0.5|R65|
+|`PairwiseCorrelationConstant`|`cor(use = "pairwise.complete.obs")`|a constant pair threw for the whole matrix|R68|
+|`ArgsortTies`|`order`, `order(decreasing = TRUE)`|unspecified order of ties|R102|
+|`MahalanobisSmallScale`|`mahalanobis`|absolute singularity threshold 1e-10|R60|
+|`LassoConstantColumn`|`glmnet`, `glmnet(...)$lambda[1]`|NaN coefficient of a constant predictor; lambda_max on the raw X|R51, R53|
+|`GammaincUpperHugeShape`|`pgamma(lower.tail = FALSE)` for shapes 1e16 to 1e19|none (it checks that the R28 fix keeps these values)|R28|
+
+Run against the v0.7.0 headers every case fails except `GammaincUpperHugeShape`, which records
+values that v0.7.0 already computed correctly. The existing `LogisticRegression` case was rebuilt with
+`glm.control(epsilon = 1e-14)` and tightened from 1e-7 / 1e-4 to 1e-12 / 2e-9 (see the table of known differences).
+
 R's own `qbeta` and `qf` are wrong for some extreme arguments (for example
 `qf(0.025, 0.2, 0.2)` misses its probability by 4e-7, and `qbeta(1e-300, 1e4, 30)`
 returns 1.1e-308 with an underflow warning). The tail cases therefore use only points

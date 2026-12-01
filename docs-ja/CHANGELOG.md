@@ -6,8 +6,10 @@ statcpp ライブラリの変更履歴を記録します.
 
 ## [0.8.0] - 2026-11-30
 
-0.7.0 の全体レビュー(指摘 R29-R39)による修正. 以下の入力で結果が変わる. 各事例は R 4.4.2 または
-厳密な計算で確認した. **API の変更**: `sum()` は `double` を返す(アップグレード時の注意を参照).
+0.7.0 の全体レビューによる修正. 対象は重要度「高」の R29-R39,「中」の R40,R42,R45-R49,R51-R53,R55-R63,
+R65-R68,「低」の R72,R78,R81,R92,R98,R100,R102,R103,R106,R109-R111 と既知の課題 R28. 以下の入力で
+結果が変わる. 各事例は R 4.4.2,mpmath または厳密な計算で確認した. **API の変更**: `sum()` は `double` を
+返し,`kmeans()` と正則化回帰の `tol` は相対値になった(アップグレード時の注意を参照). シグネチャは変えていない.
 
 ### Fixed (修正)
 
@@ -83,6 +85,97 @@ statcpp ライブラリの変更履歴を記録します.
   できない `poisson_rand()`,`geometric_rand()`,`nbinom_rand()`(黙って `UINT64_MAX` に飽和していた).
   `binomial_rand()`,`geometric_rand()`,`nbinom_rand()` は p = 0, 1 で 0 または `n` を直接返す.
 
+- **`t_quantile()`**(それを使う信頼区間,臨界値,検出力の計算すべて): CDF に対する Newton 法が確率の
+  絶対誤差 1e-10 で止まり,裾に相対精度がなかった. `t_quantile(1e-12, 10)` は -40.53 ではなく -26.33,
+  df = 30 の p = 2.5e-8 は相対 1.9e-4 ずれた. `f_quantile()` と同じく,不完全ベータ関数の逆関数
+  P(T <= -t) = I_x(df / 2, 1 / 2) / 2 から求め,両方の裾で完全な相対精度を持つ. 中央部も末尾の桁が変わる
+  ことがある.
+- **`nbinom_quantile()`**: 正規近似から1歩ずつ進む探索が 1e6 歩で止まり,未収束の値を返した.
+  (0.001, 10, 10 / (10 + 1e7)) は R の 2960517 ではなく 1227822. 倍々の歩幅で挟んで二分法で求める.
+- **`lilliefors_test()`**: n > 100 では Dallal と Wilkinson は D を (n / 100)^0.49 倍して n = 100 で式を
+  評価する(`nortest::lillie.test` と同じ). statcpp は n をそのまま使い,大標本の p 値が小さすぎた
+  (n = 1000 で 5% 水準の第1種の誤りが 5.95%).
+- **`shapiro_wilk_test()`,`lilliefors_test()`**: 無限大の値やオーバーフローする平方和で統計量が NaN に
+  なり,切り詰めで W = 1, p = 1(または D = 0, p = 1)となって正規と報告していた. 無限大を含むデータは
+  `std::invalid_argument` を送出する. データは先に 2 のべき乗で尺度を変えるため,W と D はビット単位で
+  変わらず,1e300 や 1e-200 付近のデータでもオーバー・アンダーフローしない.
+- **`levene_test()`**: 絶対偏差に群内変動がない場合(例: 全群が2値)は,群がどれほど違っても F = 0, p = 1
+  を返した. 偏差の群平均が異なれば `one_way_anova()` と同じく F = Inf, p = 0 を返す.
+- **`percentile()`,`quartiles()`,`iqr()`,`five_number_summary()`,`detect_outliers_iqr()`,
+  `interpolate_at()`**: 無限大の隣の順序統計量ちょうどの位置で Inf * 0 = NaN になった.
+  `percentile({1, 2, Inf}, 0.5)` は 2 ではなく NaN. R の `quantile()` と同じく,順序統計量ちょうどの位置と
+  等しい両隣はその値を返す.
+- **`weighted_mean()`**: 重み 0 の無限大や NaN が 0 * Inf で結果を NaN にした. R の `weighted.mean()` と
+  同じく重み 0 の項を除く.
+- **`kendall_tau()`**: 同順位を差が 0 かで判定したため,等しい無限大同士(Inf - Inf = NaN)を不一致と数えた.
+  {1, 2, 3, Inf, Inf} は 0.9487 ではなく 0.8.
+- **`rolling_sum()`,`rolling_mean()`**: 無限大が窓から出るときに累積和から Inf - Inf = NaN を引き,以後の
+  窓がすべて NaN になった. {1, Inf, 2, 3, 4, 5},窓 2 は Inf Inf 5 7 9 ではなく Inf Inf NaN NaN NaN.
+  NaN,+Inf,-Inf は加算せず個数で数える(`zoo::rollsum` 自体も累積和の差で計算し,+Inf と -Inf の
+  両方が現れた後はすべて NaN になる. statcpp は `zoo::rollapply` と一致する).
+- **`median_survival_time()`**: S(t) がある区間でちょうど 0.5 のとき,R の `survfit` は次の事象時刻との
+  中点を取る. statcpp は S(t) <= 0.5 となる最初の時刻を返した. 1..4 の全事象 n = 4 は 2.5 ではなく 2.
+- **`correlation_matrix_pairwise()`**: 共通ケースで一方の変数が定数の組があると全体が例外になった.
+  `cor(use = "pairwise.complete.obs")` と同じく,そのセルだけを NA にする.
+- **`pearson_correlation()`,`correlation_matrix()`**: sxx * syy がオーバー・アンダーフローし(1e100 付近の
+  データで r = 0),丸めで |r| = 1.0000000000000002 になり,行列の対角が厳密に 1 でなかった. 必要なときだけ
+  積を安全に求め,R の `cor()` と同じく r を [-1, 1] に切り詰め,対角を 1 にする. 通常のデータは従来と
+  ビット単位で同じ.
+- **`mad()`,`hodges_lehmann()`**: 偏差や Walsh 平均を NaN にする無限大で,NaN を `std::sort` に渡していた
+  (未定義動作). R と同じく結果を NaN にする.
+- **パラメータが NaN の分布関数**(`uniform_cdf`,`normal_quantile`,指数・ガンマ・ベータ・カイ二乗・F・
+  対数正規・Weibull の各関数,`binomial_pmf/cdf`,`bernoulli_pmf/cdf`): x が台の外(または p が 0 か 1)だと,
+  パラメータを見る前に固定値 0,1,Inf を返した. R と同じく NaN のパラメータは NaN を返す.
+- **`compute_glm_residuals()`**: 当てはめ値が y と丸め誤差の範囲で等しいと単位逸脱度がわずかに負になり,
+  逸脱度残差が NaN になった(Poisson の 40 例中 24 例). R の `residuals.glm` と同じく sqrt(max(d, 0)) とする.
+- **`minkowski_distance()`** の p = Inf は入力によらず 1 を返した(pow(sum, 1 / Inf)). 極限 p -> Inf の
+  Chebyshev 距離を返す(R の `dist()` は p = Inf を拒否する).
+- **`mahalanobis_distance()`**: 特異性の判定が絶対値 det < 1e-10 で diag(1e-6, 1e-6) を拒否し,不定値の
+  行列では負の二次形式を 0 にしていた. 行列は正定値でなければならず,特異性は尺度に相対的に判定する.
+- **`hierarchical_clustering()`**: 無限大やオーバーフローする距離では初期の最小値を下回る組がなく,
+  クラスタ 0 を自分自身と併合して不正な樹形図を返した. `std::invalid_argument` を送出する.
+- **`silhouette_score()`**: クラスタ数を最大ラベル + 1 としたため,全ラベルが 1 なら 1,0 なら 0 を返し,
+  大きなラベルでは O(n^2 x ラベル) かかった. クラスタは異なるラベルで決まり,2 種類未満は
+  `std::invalid_argument` を送出する(R は NA).
+- **`kmeans()`**: 重心の移動量の許容差が絶対値で,1e-7 倍したデータは 1 回の反復で止まり劣った分割を
+  返した. 割り当てが変わらなくなったとき,または移動量がデータの広がりの `tol` 倍以下になったときに止める.
+- **`ridge_regression()`,`lasso_regression()`,`elastic_net_regression()`,`cv_ridge()`,`cv_lasso()`,
+  `generate_lambda_grid()`**: 定数の説明変数で 0 / 0 = NaN の係数を収束扱いで返した. glmnet と同じく係数を
+  0 とする. 収束判定は係数の変化の絶対値 1e-6 で,y を 1e-5 倍すると 2 回の走査で誤った係数のまま止まった.
+  y の広がりに対する相対判定にした. `generate_lambda_grid()` は元の X と 1/n で lambda_max を求め,最初の
+  lambda で係数が 0 にならなかった(n = 200 で 283 倍小さい). 係数を 0 にする lambda(glmnet の lambda.max
+  の n 倍)にし,(0, 1) の外の `lambda_min_ratio` は例外にする. `cv_ridge()` と `cv_lasso()` は lambda ごとに
+  分割を作り直し,選ばれる lambda が乱数に依存した. cv.glmnet の `foldid` と同じく分割を共有する.
+- **`impute_conditional_mean()`,`multiple_imputation_pmm()`,`multiple_imputation_bootstrap()`,
+  `test_mcar_simple()`**: 絶対しきい値 1e-10 のため,小さい単位の説明変数の傾きを 0 にし,プールした分散が
+  小さいと `fraction_missing_info` を 0 に固定し,標準誤差が小さい検定を飛ばしていた. 退化はちょうど 0 の
+  場合だけとする.
+- **`argsort()`**: 同値の順序が未規定だった(`std::sort`). R の `order()` と同じく,昇順・降順とも元の順序を
+  保つ. `bin_equal_freq()` の同値の割り当てもこれに従う.
+- **`ci_proportion_diff()`,`margin_of_error_proportion()`,`margin_of_error_proportion_worst_case()`,
+  `odds_ratios_ci()`,`exponential_moving_average()`**: NaN の信頼水準や平滑化パラメータが範囲の検査を
+  通過した(`ci_proportion_diff()` は 0.6.0 の切り詰め以降 [-1, 1] を返した). NAN_POLICY 第5節のとおり
+  `std::invalid_argument` を送出する.
+- **`gammainc_lower()`,`gammainc_upper()` と,それを使うガンマ・カイ二乗・Poisson の関数**(0.7.0 の既知の
+  課題 R28): 形状が 2^53 以上では a + 1 が a に丸められ,x が a に近いと連分数が破綻して例外なしに NaN を
+  返した(a = 1e16 から 1e18). どちらの展開でも非有限値は `std::runtime_error` を送出する. 平均から標準偏差
+  1 つ分離れていれば,少なくとも a = 1e20 まで R と一致する.
+
+### Documentation (文書)
+
+- `weighted_covariance()` は信頼度重み(R の `cov.wt(method = "unbiased")`)を使う. API_REFERENCE の
+  頻度重みという記述は誤り.
+- `bin_equal_width()` のビンは左閉じ [a, b). 0.5.1 の項と NAN_INVENTORY は,右閉じの R の `cut()` と同じと
+  していた.
+- `set_seed()` と `randomize_seed()` は大域ではなく,呼び出したスレッドのエンジンに作用する.
+- イテレータ引数は USAGE のとおりランダムアクセスイテレータを要求する. 形状・検定・再標本化の関数の
+  Doxygen は「入力イテレータ」としていた.
+- 多重代入の結果の `fraction_missing_info` は lambda = (1 + 1/m) B / T で,Rubin の FMI ではない.
+- Kaplan-Meier の区間は z = 1.96 の対数区間. testWithR の注記は plain としていた.
+- METHODOLOGY: ロジスティック回帰の標準誤差の差 3.2e-05 は未収束の R 参照値によるもの(`epsilon = 1e-14`
+  で作り直し,6.2e-11). Hedges の g の差 1e-4 は df = 18 のときだけ(df = 2 で 1.3%). API_REFERENCE は
+  `cohens_d()` のオーバーロードを 3 つとしていたが 2 つ.
+
 ### アップグレード時の注意
 
 - `sum()` は要素の型ではなく `double` を返す. 結果を整数に格納するコードや,`double` に変換できない型を
@@ -90,6 +183,18 @@ statcpp ライブラリの変更履歴を記録します.
 - `mean()` と上記の関数は,通常のデータでも末尾の桁が変わることがある.
 - 厳密に表せない値の定数データは,厳密な定数で例外を送出していた関数で `std::invalid_argument` を
   送出するようになった.
+- `kmeans()`,`ridge_regression()`,`lasso_regression()`,`elastic_net_regression()` の `tol` は,データ
+  または y の広がりに対する相対値になった. 既定値 1e-6 は単位程度の尺度のデータで同程度の精度を保つが,
+  反復回数と結果の末尾の桁は変わる.
+- `generate_lambda_grid()` は別のグリッドを返し(最初の値で lasso の係数が 0 になる),`cv_ridge()` と
+  `cv_lasso()` は共有した分割の誤差から選ぶため,選ばれる lambda が変わることがある.
+- 新しい例外: 単一クラスタの `silhouette_score()`,正定値でない行列の `mahalanobis_distance()`,
+  非有限の距離の `hierarchical_clustering()`,無限大を含むデータの `shapiro_wilk_test()` /
+  `lilliefors_test()`,上記の関数での NaN の信頼水準や `alpha`,(0, 1) の外の `lambda_min_ratio` の
+  `generate_lambda_grid()`,x = a 付近で形状 2^53 以上の不完全ガンマ関数(`std::runtime_error`.
+  例: `poisson_quantile(0.5, 1.2e19)`).
+- `argsort()`(と `bin_equal_freq()` の同値の割り当て)は決定的になった. `t_quantile()` とそれを使う関数は
+  末尾の桁が変わることがある.
 
 ## [0.7.0] - 2026-11-27
 

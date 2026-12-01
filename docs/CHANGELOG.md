@@ -6,9 +6,12 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [0.8.0] - 2026-11-30
 
-Corrections from the full review of 0.7.0 (review items R29-R39). Results change for the
-inputs below; each case was checked against R 4.4.2 or exact arithmetic. **API change**: `sum()`
-returns `double` (see the upgrade notes).
+Corrections from the full review of 0.7.0: the high-priority items R29-R39, the medium items
+R40, R42, R45-R49, R51-R53, R55-R63 and R65-R68, the low items R72, R78, R81, R92, R98, R100,
+R102, R103, R106 and R109-R111, and the known issue R28. Results change for the inputs
+below; each case was checked against R 4.4.2, mpmath or exact arithmetic. **API change**: `sum()`
+returns `double`, and the `tol` of `kmeans()` and of the regularized regressions is now relative
+(see the upgrade notes). No signature changed.
 
 ### Fixed
 
@@ -104,6 +107,114 @@ returns `double` (see the upgrade notes).
   represented (they saturated silently at `UINT64_MAX`). `binomial_rand()`, `geometric_rand()`
   and `nbinom_rand()` now return 0 or `n` directly for p = 0 or 1.
 
+- **`t_quantile()`** (and every confidence interval, critical value and power calculation that
+  uses it): Newton's method on the CDF stopped at an absolute error of 1e-10 in the probability,
+  so the tails had no relative accuracy: `t_quantile(1e-12, 10)` was -26.33 instead of -40.53, and
+  p = 2.5e-8 with df = 30 was off by 1.9e-4 relative. The quantile is now obtained from the
+  incomplete beta inverse, P(T <= -t) = I_x(df / 2, 1 / 2) / 2, as `f_quantile()` does, with full
+  relative precision in both tails. Central values may change in the last digits.
+- **`nbinom_quantile()`**: A search of single steps from a normal approximation stopped after 1e6
+  steps and returned the unconverged value: (0.001, 10, 10 / (10 + 1e7)) gave 1227822 instead of
+  R's 2960517. The quantile is now bracketed with doubling steps and bisected.
+- **`lilliefors_test()`**: For n > 100 Dallal and Wilkinson evaluate their formula at n = 100 with
+  D scaled by (n / 100)^0.49, as `nortest::lillie.test` does; statcpp used n itself, so the
+  p-values of large samples were too small (the type I error at 5% was 5.95% for n = 1000).
+- **`shapiro_wilk_test()`, `lilliefors_test()`**: An infinite value, or a sum of squares that
+  overflowed, made the statistic NaN, which the clamping turned into W = 1, p = 1 (or D = 0, p = 1):
+  such data were reported as normal. Infinite data now throw `std::invalid_argument`, and the data
+  are rescaled by a power of two first, which leaves W and D bit-for-bit unchanged but keeps data
+  near 1e300 or 1e-200 from overflowing or underflowing.
+- **`levene_test()`**: Without within-group spread of the absolute deviations (for example, when
+  every group has two values) the test returned F = 0, p = 1 however different the groups were. It
+  now returns F = Inf, p = 0 when the group means of the deviations differ, as `one_way_anova()`
+  does.
+- **`percentile()`, `quartiles()`, `iqr()`, `five_number_summary()`, `detect_outliers_iqr()`,
+  `interpolate_at()`**: A position exactly on an order statistic next to an infinite value gave
+  Inf * 0 = NaN: `percentile({1, 2, Inf}, 0.5)` was NaN instead of 2. As in R's `quantile()`, an
+  exact order statistic or two equal neighbours are now returned as is.
+- **`weighted_mean()`**: An infinite or NaN value with zero weight made the result NaN through
+  0 * Inf; terms with zero weight are now left out, as in R's `weighted.mean()`.
+- **`kendall_tau()`**: Ties were detected by a zero difference, so two equal infinite values
+  (Inf - Inf = NaN) counted as discordant: {1, 2, 3, Inf, Inf} gave 0.8 instead of 0.9487.
+- **`rolling_sum()`, `rolling_mean()`**: An infinite value leaving the window subtracted
+  Inf - Inf = NaN from the running sum, so every later window was NaN: {1, Inf, 2, 3, 4, 5} with
+  window 2 gave Inf Inf NaN NaN NaN instead of Inf Inf 5 7 9. NaN, +Inf and -Inf are now counted
+  instead of summed. (`zoo::rollsum` itself differences a cumulative sum and also turns every
+  window into NaN once both +Inf and -Inf have appeared; statcpp matches `zoo::rollapply`.)
+- **`median_survival_time()`**: Where S(t) is exactly 0.5 on an interval, R's `survfit` takes the
+  midpoint to the next event time; statcpp returned the first time with S(t) <= 0.5: n = 4 events
+  at 1..4 gave 2 instead of 2.5.
+- **`correlation_matrix_pairwise()`**: A pair whose common cases are constant in one variable made
+  the whole call throw; that cell alone is now NA, as with `cor(use = "pairwise.complete.obs")`.
+- **`pearson_correlation()`, `correlation_matrix()`**: sxx * syy could overflow or underflow (data
+  near 1e100 gave r = 0), rounding could give |r| = 1.0000000000000002, and the diagonal of the
+  matrix was not exactly 1. The product is now formed safely when needed, r is clamped to
+  [-1, 1] and the diagonal is 1, as in R's `cor()`. Ordinary data give the same bits as before.
+- **`mad()`, `hodges_lehmann()`**: Infinite values that made a deviation or a Walsh average NaN
+  passed NaN to `std::sort` (undefined behaviour); the result is now NaN, as in R.
+- **Distribution functions with a NaN parameter** (`uniform_cdf`, `normal_quantile`, the
+  exponential, gamma, beta, chi-square, F, lognormal and Weibull functions, `binomial_pmf/cdf`,
+  `bernoulli_pmf/cdf`): Where x lay outside the support (or p was 0 or 1) a fixed value 0, 1 or Inf
+  was returned before the parameters were looked at; NaN parameters now give NaN, as in R.
+- **`compute_glm_residuals()`**: Where the fitted mean equals y up to rounding the unit deviance
+  came out slightly negative and the deviance residual was NaN (24 of 40 Poisson cases); it is now
+  sqrt(max(d, 0)), as in R's `residuals.glm`.
+- **`minkowski_distance()`** with p = Inf returned 1 for any input (pow(sum, 1 / Inf)); it now
+  returns the Chebyshev distance, the limit p -> Inf (R's `dist()` rejects p = Inf).
+- **`mahalanobis_distance()`**: Singularity was an absolute det < 1e-10, which rejected
+  diag(1e-6, 1e-6), and an indefinite matrix gave a negative quadratic form that was set to 0. The
+  matrix must now be positive definite, and singularity is judged relative to its scale.
+- **`hierarchical_clustering()`**: Infinite or overflowing distances left no pair below the initial
+  minimum, and cluster 0 was merged with itself into an invalid dendrogram; they now throw
+  `std::invalid_argument`.
+- **`silhouette_score()`**: The number of clusters was taken as the largest label + 1, so labels
+  all equal to 1 gave 1, labels all 0 gave 0 and large labels cost O(n^2 x label). The clusters are
+  now the distinct labels, and fewer than two throw `std::invalid_argument` (R gives NA).
+- **`kmeans()`**: The tolerance on the centroid shift was absolute, so data scaled by 1e-7 stopped
+  after one iteration with a poorer partition. The iteration now stops when no assignment changes,
+  or when the shift is at most `tol` times the spread of the data.
+- **`ridge_regression()`, `lasso_regression()`, `elastic_net_regression()`, `cv_ridge()`,
+  `cv_lasso()`, `generate_lambda_grid()`**: A constant predictor gave 0 / 0 = NaN coefficients
+  reported as converged; it now gets coefficient 0, as in glmnet. Convergence was an absolute change
+  of 1e-6 in the coefficients, so y scaled by 1e-5 stopped after two sweeps with wrong coefficients;
+  it is now relative to the spread of y. `generate_lambda_grid()` computed lambda_max on the raw X
+  with a factor 1/n, so its first lambda did not zero the coefficients (283 times too small for
+  n = 200); it is now the lambda that does (n times glmnet's lambda.max), and `lambda_min_ratio`
+  outside (0, 1) throws. `cv_ridge()` and `cv_lasso()` drew new folds for every lambda, so the
+  chosen lambda depended on the draw; the folds are now shared, as with cv.glmnet's `foldid`.
+- **`impute_conditional_mean()`, `multiple_imputation_pmm()`, `multiple_imputation_bootstrap()`,
+  `test_mcar_simple()`**: Absolute thresholds of 1e-10 set the slope of a predictor in small units
+  to 0, fixed `fraction_missing_info` at 0 when the pooled variance was small, and skipped tests
+  with a small standard error; only exact zeros are degenerate now.
+- **`argsort()`**: Ties were left in an unspecified order (`std::sort`); they now keep their original
+  order in both directions, as R's `order()` does. `bin_equal_freq()` assigns ties accordingly.
+- **`ci_proportion_diff()`, `margin_of_error_proportion()`,
+  `margin_of_error_proportion_worst_case()`, `odds_ratios_ci()`, `exponential_moving_average()`**:
+  A NaN confidence level or smoothing parameter passed the range checks (`ci_proportion_diff()`
+  returned [-1, 1] since the 0.6.0 clipping); it now throws `std::invalid_argument`, as NAN_POLICY
+  section 5 requires.
+- **`gammainc_lower()`, `gammainc_upper()` and the gamma, chi-square and Poisson functions built on
+  them** (known issue R28 of 0.7.0): For shapes of 2^53 or more, a + 1 rounds to a and at x near a
+  the continued fraction broke down and returned NaN without an exception (a = 1e16 to 1e18). A
+  non-finite value in either expansion now throws `std::runtime_error`. One standard deviation away
+  from the mean the functions still agree with R up to at least a = 1e20.
+
+### Documentation
+
+- `weighted_covariance()` uses reliability weights (R's `cov.wt(method = "unbiased")`), not
+  frequency weights as API_REFERENCE stated.
+- `bin_equal_width()` closes its bins on the left, [a, b); the 0.5.1 entry and NAN_INVENTORY
+  described it as R's `cut()`, which closes them on the right.
+- `set_seed()` and `randomize_seed()` act on the calling thread's engine, not a global one.
+- The iterator parameters require random access iterators, as USAGE states; the Doxygen of the
+  shape, test and resampling functions said "input iterator".
+- `fraction_missing_info` of the multiple imputation results is lambda = (1 + 1/m) B / T, not
+  Rubin's FMI.
+- The Kaplan-Meier interval is the log interval with z = 1.96; the testWithR note called it plain.
+- METHODOLOGY: the 3.2e-05 gap of the logistic standard errors came from the unconverged R
+  reference (now built with `epsilon = 1e-14`; 6.2e-11); the Hedges g difference is 1e-4 only at
+  df = 18 (1.3% at df = 2). API_REFERENCE listed three overloads of `cohens_d()`; there are two.
+
 ### Upgrade notes
 
 - `sum()` now returns `double` instead of the element type. Code that stored the result in an
@@ -111,6 +222,20 @@ returns `double` (see the upgrade notes).
 - `mean()` and the functions above may change in the last digits for ordinary data.
 - Constant data that are not exactly representable now throw `std::invalid_argument` in the
   functions that already threw for exactly constant data.
+- `tol` of `kmeans()`, `ridge_regression()`, `lasso_regression()` and `elastic_net_regression()` is
+  now relative to the spread of the data or of y. The default 1e-6 keeps a similar accuracy for data
+  of unit scale; the iteration counts and the last digits of the results change.
+- `generate_lambda_grid()` returns a different grid (its first value now zeroes the lasso
+  coefficients), and `cv_ridge()` / `cv_lasso()` choose from errors on shared folds, so the selected
+  lambda can change.
+- New exceptions: `silhouette_score()` with a single cluster, `mahalanobis_distance()` with a matrix
+  that is not positive definite, `hierarchical_clustering()` with non-finite distances,
+  `shapiro_wilk_test()` / `lilliefors_test()` with infinite data, a NaN confidence level or `alpha`
+  in the functions listed above, `generate_lambda_grid()` with `lambda_min_ratio` outside (0, 1), and
+  the incomplete gamma function for shapes of 2^53 or more near x = a (`std::runtime_error`; for
+  example `poisson_quantile(0.5, 1.2e19)`).
+- `argsort()` (and the tie assignment of `bin_equal_freq()`) is now deterministic; `t_quantile()` and
+  the functions built on it may change in the last digits.
 
 ## [0.7.0] - 2026-11-27
 
