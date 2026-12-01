@@ -372,9 +372,12 @@ test_result shapiro_wilk_test(Iterator first, Iterator last)
  * @note Null hypothesis: Data follows a normal distribution
  * @note Larger D statistic indicates greater deviation from normal distribution
  * @note The p-value uses the Dallal & Wilkinson (1986) analytic approximation. It is published
- *       for p <= 0.10 and calibrated for n >= 5; within that range it reproduces R's
- *       nortest::lillie.test exactly. Above 0.10 the returned value only indicates that the
- *       sample is consistent with normality and should not be read as an accurate p-value.
+ *       for p <= 0.10 and calibrated for n >= 5; for n > 100 it is evaluated at n = 100 with D
+ *       scaled by (n / 100)^0.49, as the authors prescribe (since v0.8.0; before, the p-values of
+ *       large samples were too small). For p <= 0.10 the result agrees with R's
+ *       nortest::lillie.test to rounding. Above 0.10 the returned value only indicates that the
+ *       sample is consistent with normality and should not be read as an accurate p-value:
+ *       nortest switches to a different approximation there and the two differ.
  * @note All conventional significance levels (0.10, 0.05, 0.01) lie inside the published range.
  * @note For small samples, consider using the Shapiro-Wilk test as an alternative.
  *
@@ -433,14 +436,23 @@ test_result lilliefors_test(Iterator first, Iterator last)
     // Every conventional significance level (0.10, 0.05, 0.01) falls inside that
     // range; above 0.10 the returned value only indicates that the sample is
     // consistent with normality and should not be read as an accurate p-value.
-    const double n_d = static_cast<double>(n);
+    //
+    // For n > 100 Dallal and Wilkinson evaluate the formula at n = 100 with D scaled by
+    // (n / 100)^0.49 (review R47: without the scaling the p-value was too small, and the type I
+    // error at the 5% level was 5.95% for n = 1000).
+    constexpr std::size_t kLargeSampleSize = 100;
+    constexpr double kLargeSampleExponent = 0.49;
+    const bool large_sample = n > kLargeSampleSize;
+    const double n_d = large_sample ? static_cast<double>(kLargeSampleSize) : static_cast<double>(n);
+    const double d_scaled =
+        large_sample ? d * std::pow(static_cast<double>(n) / n_d, kLargeSampleExponent) : d;
     const double a = n_d + 2.78019;
 
     // As a function of d the exponent is a downward parabola, so to the left of
     // its vertex the approximation would increase with d. Clamping at the vertex
     // keeps the p-value monotonically non-increasing in d over the whole domain.
     const double d_vertex = 2.99587 / (2.0 * 7.01256 * std::sqrt(a));
-    const double d_eff = std::max(d, d_vertex);
+    const double d_eff = std::max(d_scaled, d_vertex);
 
     double p_value = std::exp(-7.01256 * d_eff * d_eff * a + 2.99587 * d_eff * std::sqrt(a) -
                               0.122119 + 0.974598 / std::sqrt(n_d) + 1.67997 / n_d);

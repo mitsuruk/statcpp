@@ -278,6 +278,22 @@ TEST(RNonparametricTests, LillieforsTestNearAlpha) {
     EXPECT_R_PVALUE(r.p_value, Case, kPValue);
 }
 
+/// @brief Lilliefors test for n > 100 (review R47).
+///
+/// Before v0.8.0 the approximation was evaluated at n itself instead of n = 100 with D scaled by
+/// (n / 100)^0.49, so the p-values of large samples were too small.
+TEST(RNonparametricTests, LillieforsTestLargeN) {
+    using Case = ref::LillieforsTestLargeN;
+    const auto x300 = AsVector(Case::kX300);
+    const auto r300 = statcpp::lilliefors_test(x300.begin(), x300.end());
+    EXPECT_R_FIELD(r300.statistic, Case, kStatistic300);
+    EXPECT_R_PVALUE(r300.p_value, Case, kPValue300);
+    const auto x1000 = AsVector(Case::kX1000);
+    const auto r1000 = statcpp::lilliefors_test(x1000.begin(), x1000.end());
+    EXPECT_R_FIELD(r1000.statistic, Case, kStatistic1000);
+    EXPECT_R_PVALUE(r1000.p_value, Case, kPValue1000);
+}
+
 /// @brief Above the published range only the D statistic is compared.
 ///
 /// The Dallal-Wilkinson approximation is defined for p <= 0.10. statcpp still

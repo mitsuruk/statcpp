@@ -370,7 +370,9 @@ test_result shapiro_wilk_test(Iterator first, Iterator last)
  * @note D統計量が大きいほど正規分布からの乖離が大きいことを示します
  * @note p値は Dallal & Wilkinson (1986) の解析的近似を使用しています。この近似は
  *       p <= 0.10 の範囲で公表されており、n >= 5 で校正されています。この範囲内では
- *       R の nortest::lillie.test と完全に一致します。0.10 を超える領域の値は正規性と
+ *       R の nortest::lillie.test と丸め誤差の範囲で一致します(n > 100 では著者の指定どおり D を
+ *       (n / 100)^0.49 倍して n = 100 で評価する. v0.8.0 より前は大標本の p 値が小さすぎた)。
+ *       0.10 を超えると nortest は別の近似に切り替えるため両者は一致しない。0.10 を超える領域の値は正規性と
  *       矛盾しないことを示すのみで、正確なp値として読むべきではありません。
  * @note 慣用的な有意水準（0.10, 0.05, 0.01）はすべて公表された有効範囲内にあります。
  * @note 小標本ではShapiro-Wilk検定の使用を検討してください。
@@ -430,14 +432,22 @@ test_result lilliefors_test(Iterator first, Iterator last)
     // Every conventional significance level (0.10, 0.05, 0.01) falls inside that
     // range; above 0.10 the returned value only indicates that the sample is
     // consistent with normality and should not be read as an accurate p-value.
-    const double n_d = static_cast<double>(n);
+    //
+    // n > 100 では, Dallal と Wilkinson は D を (n / 100)^0.49 倍して n = 100 で式を評価する
+    // (レビュー R47: この変換がないと p 値が小さすぎ, n = 1000 で 5% 水準の第 1 種の誤りが 5.95% だった).
+    constexpr std::size_t kLargeSampleSize = 100;
+    constexpr double kLargeSampleExponent = 0.49;
+    const bool large_sample = n > kLargeSampleSize;
+    const double n_d = large_sample ? static_cast<double>(kLargeSampleSize) : static_cast<double>(n);
+    const double d_scaled =
+        large_sample ? d * std::pow(static_cast<double>(n) / n_d, kLargeSampleExponent) : d;
     const double a = n_d + 2.78019;
 
     // As a function of d the exponent is a downward parabola, so to the left of
     // its vertex the approximation would increase with d. Clamping at the vertex
     // keeps the p-value monotonically non-increasing in d over the whole domain.
     const double d_vertex = 2.99587 / (2.0 * 7.01256 * std::sqrt(a));
-    const double d_eff = std::max(d, d_vertex);
+    const double d_eff = std::max(d_scaled, d_vertex);
 
     double p_value = std::exp(-7.01256 * d_eff * d_eff * a + 2.99587 * d_eff * std::sqrt(a) -
                               0.122119 + 0.974598 / std::sqrt(n_d) + 1.67997 / n_d);

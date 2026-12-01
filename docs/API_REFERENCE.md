@@ -376,9 +376,10 @@ Nonparametric hypothesis tests.
 > with R's behavior. If input values are the result of floating-point arithmetic, they may not be recognized as ties.
 > Round or quantize such data before passing it to these functions.
 >
-> **Note (Lilliefors test):** `lilliefors_test` uses an asymptotic approximation for p-value calculation, which may be
-> imprecise for small samples (n < 20) or in extreme tail regions. For small samples, consider using `shapiro_wilk_test`
-> as an alternative.
+> **Note (Lilliefors test):** `lilliefors_test` computes the p-value with the Dallal and Wilkinson (1986) approximation,
+> which is published for p <= 0.10 and n >= 5 (for n > 100 it is evaluated at n = 100 with D scaled by (n / 100)^0.49).
+> In that range it agrees with `nortest::lillie.test`. Above p = 0.10 the value only indicates consistency with
+> normality; `nortest` uses another approximation there. For very small samples, consider `shapiro_wilk_test`.
 
 ### 14. Effect Size (`effect_size.hpp`)
 

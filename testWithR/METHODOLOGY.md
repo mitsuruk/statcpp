@@ -176,7 +176,7 @@ deterministic: re-running must not change the generated headers.
 
 |Function|Difference|
 |---|---|
-|`lilliefors_test`, `ks_test_normal`|Resolved. statcpp now uses the Dallal and Wilkinson (1986) approximation and reproduces `nortest::lillie.test` exactly for p <= 0.10. Above that level the approximation is out of its published range, so that case asserts only that the p-value stays above every conventional significance level.|
+|`lilliefors_test`, `ks_test_normal`|Resolved. statcpp now uses the Dallal and Wilkinson (1986) approximation and reproduces `nortest::lillie.test` for p <= 0.10; since v0.8.0 also for n > 100, where the authors scale D by (n / 100)^0.49 (`LillieforsTestLargeN`). Above that level the approximation is out of its published range, so that case asserts only that the p-value stays above every conventional significance level.|
 |`one_way_ancova`|statcpp reports partial (type II) sums of squares, so the reference is `car::Anova(type = 2)`, not R's sequential `summary(aov(y ~ x + g))`.|
 |`scheffe_posthoc`|`posthoc_comparison::statistic` holds the signed t statistic; `F = t^2 / df_between` is used only for the p-value.|
 |`dunnett_posthoc`|Applies a Bonferroni approximation rather than the classical Dunnett procedure, so it does not match `multcomp::glht(..., mcp(g = "Dunnett"))`.|

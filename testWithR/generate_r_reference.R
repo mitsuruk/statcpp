@@ -385,6 +385,19 @@ emit("LillieforsTestUpperRange",
          "an accurate p-value. Only the D statistic is compared here. Every conventional",
          "significance level lies inside the published range, which the two cases above cover."))
 
+# v0.8.0 (R47): for n > 100 Dallal and Wilkinson evaluate the formula at n = 100 with D scaled by
+# (n / 100)^0.49. Before v0.8.0 statcpp used n itself, so the p-values of large samples were too
+# small. The samples are t quantiles at ppoints(n), with p ~ 0.0008 (n = 300) and p ~ 0.042 (n = 1000).
+lil_n300  <- qt(ppoints(300), 3)
+lil_n1000 <- qt(ppoints(1000), 6)
+r300  <- lillie.test(lil_n300)
+r1000 <- lillie.test(lil_n1000)
+stopifnot(r300$p.value < 0.1, r1000$p.value < 0.1)
+emit("LillieforsTestLargeN", "R: nortest::lillie.test(x) for n = 300 and n = 1000",
+     data   = list(x300 = lil_n300, x1000 = lil_n1000),
+     expect = list(statistic300 = unname(r300$statistic), p_value300 = r300$p.value,
+                   statistic1000 = unname(r1000$statistic), p_value1000 = r1000$p.value))
+
 # statcpp's ks_test_normal forwards to lilliefors_test, so it shares the reference.
 r <- lillie.test(lil_low)
 emit("KsTestNormal",
