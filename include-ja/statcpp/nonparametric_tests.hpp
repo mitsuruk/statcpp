@@ -29,6 +29,7 @@
 #include <cstdint>
 #include <limits>
 #include <stdexcept>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -128,6 +129,45 @@ inline std::vector<std::size_t> compute_tie_groups(const std::vector<double>& so
     return tie_groups;
 }
 
+namespace detail {
+
+/**
+ * @brief 尺度に依存しない正規性検定のデータを複製し, 2 のべき乗で尺度を変える
+ *
+ * 2 のべき乗の乗算は厳密なので, 尺度を変えた複製から求めた尺度不変の統計量(W, D)は元のデータから
+ * 求めたものとビット単位で一致する. 違いは, 平方和がオーバーフロー(|x| が約 1e154 超)や
+ * 0 へのアンダーフロー(|x| が約 1e-162 未満)を起こさなくなることだけ.
+ *
+ * @param first 開始イテレータ
+ * @param last 終了イテレータ
+ * @param function_name 公開関数名(メッセージに使う)
+ * @return 最大の絶対値が [1, 2) に入るデータの複製
+ * @throws std::invalid_argument データが +Inf または -Inf を含む場合
+ */
+template <typename Iterator>
+std::vector<double> copy_rescaled_finite(Iterator first, Iterator last, const char* function_name)
+{
+    std::vector<double> data;
+    double max_abs = 0.0;
+    for (auto it = first; it != last; ++it) {
+        const double v = static_cast<double>(*it);
+        if (std::isinf(v)) {
+            throw std::invalid_argument(std::string("statcpp::") + function_name + ": data contains infinite values");
+        }
+        data.push_back(v);
+        max_abs = std::max(max_abs, std::abs(v));
+    }
+    if (max_abs > 0.0) {
+        const int exponent = std::ilogb(max_abs);
+        for (double& v : data) {
+            v = std::ldexp(v, -exponent);
+        }
+    }
+    return data;
+}
+
+}  // namespace detail
+
 // ============================================================================
 // Shapiro-Wilk Test for Normality
 // ============================================================================
@@ -147,6 +187,8 @@ inline std::vector<std::size_t> compute_tie_groups(const std::vector<double>& so
  * @throws std::invalid_argument 要素数が3未満の場合
  * @throws std::invalid_argument 要素数が5000を超える場合
  * @throws std::invalid_argument 分散がゼロの場合
+ * @throws std::invalid_argument データが +Inf または -Inf を含む場合(R の shapiro.test は NaN を返す.
+ *         1 に切り詰めた W では無限大を含むデータを正規と報告してしまう)
  *
  * @note 帰無仮説: データは正規分布に従う
  * @note W統計量が1に近いほど正規性が高いことを示します
@@ -169,12 +211,8 @@ test_result shapiro_wilk_test(Iterator first, Iterator last)
         throw std::invalid_argument("statcpp::shapiro_wilk_test: n > 5000 not supported");
     }
 
-    // Copy and sort data
-    std::vector<double> sorted_data;
-    sorted_data.reserve(n);
-    for (auto it = first; it != last; ++it) {
-        sorted_data.push_back(static_cast<double>(*it));
-    }
+    // Copy, rescale and sort data
+    std::vector<double> sorted_data = detail::copy_rescaled_finite(first, last, "shapiro_wilk_test");
     std::sort(sorted_data.begin(), sorted_data.end());
 
     double mean_val = statcpp::mean(sorted_data.begin(), sorted_data.end());
@@ -326,6 +364,7 @@ test_result shapiro_wilk_test(Iterator first, Iterator last)
  *
  * @throws std::invalid_argument 要素数が2未満の場合
  * @throws std::invalid_argument 分散がゼロの場合
+ * @throws std::invalid_argument データが +Inf または -Inf を含む場合(R の nortest::lillie.test もエラー)
  *
  * @note 帰無仮説: データは正規分布に従う
  * @note D統計量が大きいほど正規分布からの乖離が大きいことを示します
@@ -352,8 +391,9 @@ test_result lilliefors_test(Iterator first, Iterator last)
     }
 
     // Standardize data
-    double mean_val = statcpp::mean(first, last);
-    double sd = statcpp::sample_stddev(first, last);
+    const std::vector<double> data = detail::copy_rescaled_finite(first, last, "lilliefors_test");
+    double mean_val = statcpp::mean(data.begin(), data.end());
+    double sd = statcpp::sample_stddev(data.begin(), data.end());
 
     if (sd == 0.0) {
         throw std::invalid_argument("statcpp::lilliefors_test: zero variance");
@@ -361,8 +401,8 @@ test_result lilliefors_test(Iterator first, Iterator last)
 
     std::vector<double> standardized;
     standardized.reserve(n);
-    for (auto it = first; it != last; ++it) {
-        standardized.push_back((static_cast<double>(*it) - mean_val) / sd);
+    for (double v : data) {
+        standardized.push_back((v - mean_val) / sd);
     }
     std::sort(standardized.begin(), standardized.end());
 

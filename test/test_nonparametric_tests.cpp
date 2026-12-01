@@ -808,3 +808,46 @@ TEST(ShapiroWilkV070Test, AffineInvarianceSmallN) {
         EXPECT_NEAR(rx.p_value, ry.p_value, 1e-13);
     }
 }
+
+// ============================================================================
+// v0.8.0: non-finite statistics of the normality tests (review R49)
+// ============================================================================
+
+/**
+ * @brief Tests that infinite data are rejected by the normality tests
+ * @test The statistic became NaN and was clamped to W = 1, p = 1 (Shapiro-Wilk) or D = 0, p = 1
+ *       (Lilliefors): data with an infinite value were reported as normal
+ */
+TEST(NormalityV080Test, InfiniteDataThrows) {
+    const double inf = std::numeric_limits<double>::infinity();
+    std::vector<double> x = {1.0, 2.0, 3.0, 4.0, 5.0, inf};
+    std::vector<double> y = {-inf, 1.0, 2.0, 3.0, 4.0, 5.0};
+    EXPECT_THROW(statcpp::shapiro_wilk_test(x.begin(), x.end()), std::invalid_argument);
+    EXPECT_THROW(statcpp::shapiro_wilk_test(y.begin(), y.end()), std::invalid_argument);
+    EXPECT_THROW(statcpp::lilliefors_test(x.begin(), x.end()), std::invalid_argument);
+}
+
+/**
+ * @brief Tests the normality tests on data at the edges of the double range
+ * @test W and D are scale-invariant, so data scaled by 2^k must give the same statistic and p-value.
+ *       Data around 1e300 overflowed the sum of squares (W = 1, p = 1); data around 1e-200 underflowed
+ *       it to 0 and threw "zero variance"
+ */
+TEST(NormalityV080Test, ExtremeScalesMatchUnscaled) {
+    std::vector<double> x = {2.1, 3.4, 1.9, 5.6, 4.4, 3.3, 2.8, 7.9, 3.1, 4.0, 2.2, 6.1};
+    const auto sw = statcpp::shapiro_wilk_test(x.begin(), x.end());
+    const auto lf = statcpp::lilliefors_test(x.begin(), x.end());
+    for (int k : {1000, -700}) {
+        std::vector<double> scaled;
+        for (double v : x) {
+            scaled.push_back(std::ldexp(v, k));
+        }
+        const auto sw_s = statcpp::shapiro_wilk_test(scaled.begin(), scaled.end());
+        const auto lf_s = statcpp::lilliefors_test(scaled.begin(), scaled.end());
+        EXPECT_EQ(sw_s.statistic, sw.statistic) << "k = " << k;
+        EXPECT_EQ(sw_s.p_value, sw.p_value) << "k = " << k;
+        EXPECT_EQ(lf_s.statistic, lf.statistic) << "k = " << k;
+        EXPECT_EQ(lf_s.p_value, lf.p_value) << "k = " << k;
+    }
+    EXPECT_LT(sw.statistic, 1.0);
+}

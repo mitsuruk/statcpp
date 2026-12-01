@@ -31,6 +31,7 @@
 #include <cstdint>
 #include <limits>
 #include <stdexcept>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -131,6 +132,45 @@ inline std::vector<std::size_t> compute_tie_groups(const std::vector<double>& so
     return tie_groups;
 }
 
+namespace detail {
+
+/**
+ * @brief Copy the data of a scale-invariant normality test and rescale them by a power of two
+ *
+ * Multiplying by a power of two is exact, so a scale-invariant statistic (W, D) computed from the
+ * rescaled copy is bit-for-bit the one computed from the data, except that sums of squares can no
+ * longer overflow (|x| above about 1e154) or underflow to zero (|x| below about 1e-162).
+ *
+ * @param first Beginning iterator
+ * @param last End iterator
+ * @param function_name Public function name, used in the message
+ * @return Copy of the data with the largest magnitude in [1, 2)
+ * @throws std::invalid_argument If the data contain +Inf or -Inf
+ */
+template <typename Iterator>
+std::vector<double> copy_rescaled_finite(Iterator first, Iterator last, const char* function_name)
+{
+    std::vector<double> data;
+    double max_abs = 0.0;
+    for (auto it = first; it != last; ++it) {
+        const double v = static_cast<double>(*it);
+        if (std::isinf(v)) {
+            throw std::invalid_argument(std::string("statcpp::") + function_name + ": data contains infinite values");
+        }
+        data.push_back(v);
+        max_abs = std::max(max_abs, std::abs(v));
+    }
+    if (max_abs > 0.0) {
+        const int exponent = std::ilogb(max_abs);
+        for (double& v : data) {
+            v = std::ldexp(v, -exponent);
+        }
+    }
+    return data;
+}
+
+}  // namespace detail
+
 // ============================================================================
 // Shapiro-Wilk Test for Normality
 // ============================================================================
@@ -150,6 +190,8 @@ inline std::vector<std::size_t> compute_tie_groups(const std::vector<double>& so
  * @throws std::invalid_argument If there are fewer than 3 elements
  * @throws std::invalid_argument If there are more than 5000 elements
  * @throws std::invalid_argument If variance is zero
+ * @throws std::invalid_argument If the data contain +Inf or -Inf (R's shapiro.test returns NaN; a W clamped to 1
+ *         would report infinite data as normal)
  *
  * @note Null hypothesis: Data follows a normal distribution
  * @note W statistic closer to 1 indicates higher normality
@@ -172,12 +214,8 @@ test_result shapiro_wilk_test(Iterator first, Iterator last)
         throw std::invalid_argument("statcpp::shapiro_wilk_test: n > 5000 not supported");
     }
 
-    // Copy and sort data
-    std::vector<double> sorted_data;
-    sorted_data.reserve(n);
-    for (auto it = first; it != last; ++it) {
-        sorted_data.push_back(static_cast<double>(*it));
-    }
+    // Copy, rescale and sort data
+    std::vector<double> sorted_data = detail::copy_rescaled_finite(first, last, "shapiro_wilk_test");
     std::sort(sorted_data.begin(), sorted_data.end());
 
     double mean_val = statcpp::mean(sorted_data.begin(), sorted_data.end());
@@ -329,6 +367,7 @@ test_result shapiro_wilk_test(Iterator first, Iterator last)
  *
  * @throws std::invalid_argument If there are fewer than 2 elements
  * @throws std::invalid_argument If variance is zero
+ * @throws std::invalid_argument If the data contain +Inf or -Inf, as R's nortest::lillie.test errors
  *
  * @note Null hypothesis: Data follows a normal distribution
  * @note Larger D statistic indicates greater deviation from normal distribution
@@ -355,8 +394,9 @@ test_result lilliefors_test(Iterator first, Iterator last)
     }
 
     // Standardize data
-    double mean_val = statcpp::mean(first, last);
-    double sd = statcpp::sample_stddev(first, last);
+    const std::vector<double> data = detail::copy_rescaled_finite(first, last, "lilliefors_test");
+    double mean_val = statcpp::mean(data.begin(), data.end());
+    double sd = statcpp::sample_stddev(data.begin(), data.end());
 
     if (sd == 0.0) {
         throw std::invalid_argument("statcpp::lilliefors_test: zero variance");
@@ -364,8 +404,8 @@ test_result lilliefors_test(Iterator first, Iterator last)
 
     std::vector<double> standardized;
     standardized.reserve(n);
-    for (auto it = first; it != last; ++it) {
-        standardized.push_back((static_cast<double>(*it) - mean_val) / sd);
+    for (double v : data) {
+        standardized.push_back((v - mean_val) / sd);
     }
     std::sort(standardized.begin(), standardized.end());
 
