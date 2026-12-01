@@ -1002,7 +1002,9 @@ inline glm_residuals compute_glm_residuals(
         // 逸脱度残差
         double d = detail::deviance_residual(y[i], mu, model.family);
         int sign = (y[i] >= mu) ? 1 : -1;
-        deviance_res[i] = sign * std::sqrt(d);
+        // mu が y と ulp 単位でしか違わないと, 丸めで d がわずかに負になる. R の residuals.glm も
+        // 同じ理由で sqrt(pmax(d, 0)) を使う
+        deviance_res[i] = sign * std::sqrt(std::max(d, 0.0));
 
         // 作業残差
         double g_prime = detail::link_derivative(mu, model.link);

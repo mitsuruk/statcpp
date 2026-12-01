@@ -644,3 +644,23 @@ TEST(OddsRatiosCiV080Test, NaNConfidenceThrows) {
     EXPECT_THROW(statcpp::odds_ratios_ci(model, std::numeric_limits<double>::quiet_NaN()), std::invalid_argument);
     EXPECT_NO_THROW(statcpp::odds_ratios_ci(model, 0.95));
 }
+
+// ============================================================================
+// v0.8.0: deviance residuals of an exact fit (review R55)
+// ============================================================================
+
+/**
+ * @brief Tests deviance residuals where the fitted mean equals the response
+ * @test With constant groups the Poisson fit reproduces y, and rounding made the unit deviance slightly
+ *       negative, so sqrt gave NaN for three of the six residuals; R's residuals.glm clamps it at 0
+ */
+TEST(GlmResidualsV080Test, ExactFitHasZeroDevianceResiduals) {
+    std::vector<std::vector<double>> X = {{0.0}, {1.0}, {0.0}, {1.0}, {0.0}, {1.0}};
+    std::vector<double> y = {7.0, 3.0, 7.0, 3.0, 7.0, 3.0};
+    const auto model = statcpp::poisson_regression(X, y);
+    const auto r = statcpp::compute_glm_residuals(model, X, y);
+    for (double d : r.deviance) {
+        EXPECT_FALSE(std::isnan(d));
+        EXPECT_NEAR(d, 0.0, 1e-6);
+    }
+}

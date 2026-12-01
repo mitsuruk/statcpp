@@ -1007,7 +1007,9 @@ inline glm_residuals compute_glm_residuals(
         // Deviance residuals
         double d = detail::deviance_residual(y[i], mu, model.family);
         int sign = (y[i] >= mu) ? 1 : -1;
-        deviance_res[i] = sign * std::sqrt(d);
+        // Rounding can make d slightly negative when mu is within ulps of y; R's residuals.glm uses
+        // sqrt(pmax(d, 0)) for the same reason
+        deviance_res[i] = sign * std::sqrt(std::max(d, 0.0));
 
         // Working residuals
         double g_prime = detail::link_derivative(mu, model.link);
