@@ -150,6 +150,18 @@ struct Percentile {
 };
 
 /**
+ * @brief R: quantile(x, p, type = 7) with -Inf and Inf in the data
+ */
+struct PercentileInfinite {
+    static constexpr double kRtol = 1e-12;
+    static constexpr double kAtol = 0.0;
+    static constexpr double kPRtol = 1e-08;
+    static constexpr double kX[] = {-::statcpp_test::kInf, 0x1p+0, 0x1p+1, 0x1p+1, 0x1.4p+2, ::statcpp_test::kInf};
+    static constexpr double kP[] = {0x0p+0, 0x1.999999999999ap-5, 0x1.999999999999ap-4, 0x1.3333333333334p-3, 0x1.999999999999ap-3, 0x1p-2, 0x1.3333333333334p-2, 0x1.6666666666667p-2, 0x1.999999999999ap-2, 0x1.ccccccccccccdp-2, 0x1p-1, 0x1.199999999999ap-1, 0x1.3333333333334p-1, 0x1.4cccccccccccdp-1, 0x1.6666666666667p-1, 0x1.8p-1, 0x1.999999999999ap-1, 0x1.b333333333334p-1, 0x1.ccccccccccccdp-1, 0x1.e666666666667p-1, 0x1p+0};
+    static constexpr double kY[] = {-::statcpp_test::kInf, -::statcpp_test::kInf, -::statcpp_test::kInf, -::statcpp_test::kInf, 0x1p+0, 0x1.4p+0, 0x1.8p+0, 0x1.cp+0, 0x1p+1, 0x1p+1, 0x1p+1, 0x1p+1, 0x1p+1, 0x1.6p+1, 0x1.cp+1, 0x1.1p+2, 0x1.4p+2, ::statcpp_test::kInf, ::statcpp_test::kInf, ::statcpp_test::kInf, ::statcpp_test::kInf};
+};
+
+/**
  * @brief R: min, max, quantile(type = 7) for the quartiles and the five-number summary
  *
  * five_number_summary uses type 7 quantiles, NOT R's fivenum(), which reports Tukey hinges and

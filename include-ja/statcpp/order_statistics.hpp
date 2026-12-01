@@ -67,6 +67,8 @@ struct five_number_summary_result {
  * @throws std::invalid_argument データが NaN を含む場合(docs-ja/NAN_POLICY.md)
  * @throws std::invalid_argument p が NaN の場合(docs-ja/NAN_POLICY.md 第 5 節)
  * @throws std::invalid_argument n が 0、または p が [0, 1] の範囲外の場合
+ * @note R の quantile() と同じく, 順序統計量ちょうどの位置や等しい両隣はその値を返す. このため
+ *       隣が無限大でも Inf * 0 = NaN にならない(v0.8.0 から).
  *
  * @note ソート済み範囲を前提とします。(Assumes sorted range)
  */
@@ -94,11 +96,17 @@ double interpolate_at(Iterator first, std::size_t n, double p)
     double index = p * static_cast<double>(n - 1);
     auto lo = static_cast<std::size_t>(std::floor(index));
     double frac = index - static_cast<double>(lo);
-    if (lo + 1 >= n) {
-        return static_cast<double>(*(first + lo));
+    // R の quantile() と同じく, 位置が順序統計量ちょうどの場合と両隣が等しい場合はその値を返す.
+    // 隣が無限大だと重み付き和が Inf * 0 = NaN になるため
+    const double x_lo = static_cast<double>(*(first + lo));
+    if (frac == 0.0 || lo + 1 >= n) {
+        return x_lo;
     }
-    return static_cast<double>(*(first + lo)) * (1.0 - frac)
-         + static_cast<double>(*(first + lo + 1)) * frac;
+    const double x_hi = static_cast<double>(*(first + lo + 1));
+    if (x_hi == x_lo) {
+        return x_lo;
+    }
+    return x_lo * (1.0 - frac) + x_hi * frac;
 }
 
 /**
@@ -114,6 +122,8 @@ double interpolate_at(Iterator first, std::size_t n, double p)
  * @throws std::invalid_argument データが NaN を含む場合(docs-ja/NAN_POLICY.md)
  * @throws std::invalid_argument p が NaN の場合(docs-ja/NAN_POLICY.md 第 5 節)
  * @throws std::invalid_argument n が 0、または p が [0, 1] の範囲外の場合
+ * @note R の quantile() と同じく, 順序統計量ちょうどの位置や等しい両隣はその値を返す. このため
+ *       隣が無限大でも Inf * 0 = NaN にならない(v0.8.0 から).
  */
 template <typename Iterator, typename Projection>
 double interpolate_at(Iterator first, std::size_t n, double p, Projection proj)
@@ -141,11 +151,17 @@ double interpolate_at(Iterator first, std::size_t n, double p, Projection proj)
     double index = p * static_cast<double>(n - 1);
     auto lo = static_cast<std::size_t>(std::floor(index));
     double frac = index - static_cast<double>(lo);
-    if (lo + 1 >= n) {
-        return static_cast<double>(std::invoke(proj, *(first + lo)));
+    // R の quantile() と同じく, 位置が順序統計量ちょうどの場合と両隣が等しい場合はその値を返す.
+    // 隣が無限大だと重み付き和が Inf * 0 = NaN になるため
+    const double x_lo = static_cast<double>(std::invoke(proj, *(first + lo)));
+    if (frac == 0.0 || lo + 1 >= n) {
+        return x_lo;
     }
-    return static_cast<double>(std::invoke(proj, *(first + lo))) * (1.0 - frac)
-         + static_cast<double>(std::invoke(proj, *(first + lo + 1))) * frac;
+    const double x_hi = static_cast<double>(std::invoke(proj, *(first + lo + 1)));
+    if (x_hi == x_lo) {
+        return x_lo;
+    }
+    return x_lo * (1.0 - frac) + x_hi * frac;
 }
 
 // ============================================================================

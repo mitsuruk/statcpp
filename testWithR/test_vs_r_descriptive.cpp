@@ -164,6 +164,20 @@ TEST(ROrderStatistics, PercentileSweep) {
     EXPECT_R_RANGE(actual, Case, kY);
 }
 
+/// @brief Percentiles of data with -Inf and Inf against quantile(type = 7) (review R46).
+///
+/// Before v0.8.0 an exact order statistic next to an infinite value gave Inf * 0 = NaN.
+TEST(ROrderStatistics, PercentileInfinite) {
+    using Case = ref::PercentileInfinite;
+    const auto x = AsVector(Case::kX);
+    std::vector<double> actual;
+    actual.reserve(std::size(Case::kP));
+    for (const double p : Case::kP) actual.push_back(statcpp::percentile(x.begin(), x.end(), p));
+    EXPECT_R_RANGE(actual, Case, kY);
+    const auto q = statcpp::quartiles(x.begin(), x.end());
+    EXPECT_EQ(q.q2, 2.0);
+}
+
 /// @brief Extremes, quartiles and the five-number summary.
 ///
 /// five_number_summary uses type 7 quantiles, not R's fivenum(), which reports

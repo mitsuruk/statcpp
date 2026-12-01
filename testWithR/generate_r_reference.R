@@ -1118,6 +1118,13 @@ local({
     pp <- seq(0, 1, by = 0.01)
     emit_grid("Percentile", "R: quantile(x, p, type = 7)", list(x = dvs), pp,
               as.double(quantile(dvs, pp, type = 7)), xname = "p")
+    # Infinite order statistics: R returns an exact order statistic, or two equal neighbours,
+    # as is, so only positions strictly between a finite and an infinite value are infinite.
+    xinf <- c(-Inf, 1, 2, 2, 5, Inf)
+    pinf <- seq(0, 1, by = 0.05)
+    # emit() rather than emit_grid(), which drops infinite expectations
+    emit("PercentileInfinite", "R: quantile(x, p, type = 7) with -Inf and Inf in the data",
+         data = list(x = xinf, p = pinf), expect = list(y = as.double(quantile(xinf, pinf, type = 7))))
     q <- as.double(quantile(dvs, c(0.25, 0.5, 0.75), type = 7))
     emit("OrderStatistics",
          "R: min, max, quantile(type = 7) for the quartiles and the five-number summary",

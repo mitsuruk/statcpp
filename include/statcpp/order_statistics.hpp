@@ -64,6 +64,8 @@ struct five_number_summary_result {
  * @throws std::invalid_argument If the data contain NaN (docs/NAN_POLICY.md)
  * @throws std::invalid_argument If p is NaN (docs/NAN_POLICY.md section 5)
  * @throws std::invalid_argument If n is 0 or p is outside [0, 1]
+ * @note As in R's quantile(), an exact order statistic or two equal neighbours are returned as is, so
+ *       an infinite neighbour does not turn the result into Inf * 0 = NaN (since v0.8.0).
  *
  * @note Assumes sorted range.
  */
@@ -91,11 +93,17 @@ double interpolate_at(Iterator first, std::size_t n, double p)
     double index = p * static_cast<double>(n - 1);
     auto lo = static_cast<std::size_t>(std::floor(index));
     double frac = index - static_cast<double>(lo);
-    if (lo + 1 >= n) {
-        return static_cast<double>(*(first + lo));
+    // As R's quantile() does, an exact order statistic, or two equal neighbours, is returned as is:
+    // with an infinite neighbour the weighted sum would give Inf * 0 = NaN
+    const double x_lo = static_cast<double>(*(first + lo));
+    if (frac == 0.0 || lo + 1 >= n) {
+        return x_lo;
     }
-    return static_cast<double>(*(first + lo)) * (1.0 - frac)
-         + static_cast<double>(*(first + lo + 1)) * frac;
+    const double x_hi = static_cast<double>(*(first + lo + 1));
+    if (x_hi == x_lo) {
+        return x_lo;
+    }
+    return x_lo * (1.0 - frac) + x_hi * frac;
 }
 
 /**
@@ -111,6 +119,8 @@ double interpolate_at(Iterator first, std::size_t n, double p)
  * @throws std::invalid_argument If the data contain NaN (docs/NAN_POLICY.md)
  * @throws std::invalid_argument If p is NaN (docs/NAN_POLICY.md section 5)
  * @throws std::invalid_argument If n is 0 or p is outside [0, 1]
+ * @note As in R's quantile(), an exact order statistic or two equal neighbours are returned as is, so
+ *       an infinite neighbour does not turn the result into Inf * 0 = NaN (since v0.8.0).
  */
 template <typename Iterator, typename Projection>
 double interpolate_at(Iterator first, std::size_t n, double p, Projection proj)
@@ -138,11 +148,17 @@ double interpolate_at(Iterator first, std::size_t n, double p, Projection proj)
     double index = p * static_cast<double>(n - 1);
     auto lo = static_cast<std::size_t>(std::floor(index));
     double frac = index - static_cast<double>(lo);
-    if (lo + 1 >= n) {
-        return static_cast<double>(std::invoke(proj, *(first + lo)));
+    // As R's quantile() does, an exact order statistic, or two equal neighbours, is returned as is:
+    // with an infinite neighbour the weighted sum would give Inf * 0 = NaN
+    const double x_lo = static_cast<double>(std::invoke(proj, *(first + lo)));
+    if (frac == 0.0 || lo + 1 >= n) {
+        return x_lo;
     }
-    return static_cast<double>(std::invoke(proj, *(first + lo))) * (1.0 - frac)
-         + static_cast<double>(std::invoke(proj, *(first + lo + 1))) * frac;
+    const double x_hi = static_cast<double>(std::invoke(proj, *(first + lo + 1)));
+    if (x_hi == x_lo) {
+        return x_lo;
+    }
+    return x_lo * (1.0 - frac) + x_hi * frac;
 }
 
 // ============================================================================
