@@ -353,6 +353,8 @@ struct dendrogram_node {
  * @return Dendrogram
  * @throws std::invalid_argument If data is empty
  * @throws std::invalid_argument If the data contain NaN (docs/NAN_POLICY.md)
+ * @throws std::invalid_argument If a distance is not finite: infinite data, or coordinates so large that the
+ *         distance (squared, for Ward) overflows. Before v0.8.0 an invalid dendrogram was returned
  *
  * @note Has O(n^3) time complexity. Not suitable for large datasets.
  */
@@ -402,6 +404,15 @@ inline std::vector<dendrogram_node> hierarchical_clustering(
             cluster_dist[i][j] = use_squared ? d * d : d;
         }
     }
+    // Infinite data, or distances that overflow (also when squared for Ward), have no ordering to merge
+    // by; the search below would find no pair and merge cluster 0 with itself
+    for (std::size_t i = 0; i < n; ++i) {
+        for (std::size_t j = i + 1; j < n; ++j) {
+            if (!std::isfinite(cluster_dist[i][j])) {
+                throw std::invalid_argument("statcpp::hierarchical_clustering: distances must be finite");
+            }
+        }
+    }
 
     for (std::size_t step = 0; step < n - 1; ++step) {
         // Find the closest pair
@@ -418,6 +429,11 @@ inline std::vector<dendrogram_node> hierarchical_clustering(
                     min_j = j;
                 }
             }
+        }
+
+        // No finite pair is left (a Ward update overflowed): the merge would be cluster 0 with itself
+        if (min_i == min_j) {
+            throw std::invalid_argument("statcpp::hierarchical_clustering: distances must be finite");
         }
 
         // Create new cluster

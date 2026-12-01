@@ -357,6 +357,8 @@ struct dendrogram_node {
  * @return デンドログラム (dendrogram)
  * @throws std::invalid_argument データが空の場合 (if data is empty)
  * @throws std::invalid_argument データが NaN を含む場合(docs-ja/NAN_POLICY.md)
+ * @throws std::invalid_argument 距離が有限でない場合. 無限大のデータや, 距離(Ward では 2 乗)がオーバーフローする
+ *         ほど大きい座標. v0.8.0 より前は不正な樹形図を返した
  *
  * @note O(n³) の計算量を持ちます。大規模データには適していません。
  * Has O(n³) time complexity. Not suitable for large datasets.
@@ -407,6 +409,15 @@ inline std::vector<dendrogram_node> hierarchical_clustering(
             cluster_dist[i][j] = use_squared ? d * d : d;
         }
     }
+    // 無限大のデータや, オーバーフローする距離(Ward で 2 乗したときも)では併合の順序が決まらない.
+    // 下の探索で組が見つからず, クラスタ 0 を自分自身と併合していた
+    for (std::size_t i = 0; i < n; ++i) {
+        for (std::size_t j = i + 1; j < n; ++j) {
+            if (!std::isfinite(cluster_dist[i][j])) {
+                throw std::invalid_argument("statcpp::hierarchical_clustering: distances must be finite");
+            }
+        }
+    }
 
     for (std::size_t step = 0; step < n - 1; ++step) {
         // 最も近いペアを見つける
@@ -423,6 +434,11 @@ inline std::vector<dendrogram_node> hierarchical_clustering(
                     min_j = j;
                 }
             }
+        }
+
+        // 有限の組が残っていない(Ward の更新がオーバーフローした). クラスタ 0 を自分自身と併合してしまう
+        if (min_i == min_j) {
+            throw std::invalid_argument("statcpp::hierarchical_clustering: distances must be finite");
         }
 
         // 新しいクラスタを作成

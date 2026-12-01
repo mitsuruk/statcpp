@@ -370,3 +370,25 @@ TEST(KMeansV080Test, ZeroMaxIterThrows) {
     const std::vector<std::vector<double>> data{{0.0}, {0.1}, {10.0}, {10.1}};
     EXPECT_THROW(statcpp::kmeans(data, 2, 0), std::invalid_argument);
 }
+
+// ============================================================================
+// v0.8.0: non-finite distances in hierarchical clustering (review R98)
+// ============================================================================
+
+/**
+ * @brief Tests that non-finite distances are rejected by hierarchical_clustering
+ * @test With an infinite coordinate, or coordinates whose squared distance overflows for Ward, no pair
+ *       compared below the initial minimum and cluster 0 was merged with itself (an invalid dendrogram)
+ */
+TEST(HierarchicalV080Test, NonFiniteDistancesThrow) {
+    const double inf = std::numeric_limits<double>::infinity();
+    std::vector<std::vector<double>> with_inf = {{0.0, 0.0}, {inf, 1.0}, {1.0, 1.0}};
+    EXPECT_THROW(statcpp::hierarchical_clustering(with_inf), std::invalid_argument);
+    // The Euclidean distance of 1e200 and -1e200 overflows to Inf
+    std::vector<std::vector<double>> huge = {{0.0}, {1e200}, {-1e200}};
+    EXPECT_THROW(statcpp::hierarchical_clustering(huge, statcpp::linkage_type::ward), std::invalid_argument);
+    EXPECT_THROW(statcpp::hierarchical_clustering(huge, statcpp::linkage_type::single), std::invalid_argument);
+    // Large finite distances still work
+    std::vector<std::vector<double>> large = {{0.0}, {1e100}, {-1e100}, {3e100}};
+    EXPECT_EQ(statcpp::hierarchical_clustering(large, statcpp::linkage_type::ward).size(), 3u);
+}
