@@ -46,6 +46,21 @@ TEST(RConditional, LassoRegression) {
     EXPECT_R_PVALUE(m.mse, Case, kMse);
 }
 
+/// @brief Lasso with a constant predictor, and the first lambda of the grid (reviews R51, R53).
+///
+/// Before v0.8.0 the constant column gave a NaN coefficient reported as converged, and the first
+/// lambda of generate_lambda_grid was computed on the raw X and divided by n.
+TEST(RConditional, LassoConstantColumn) {
+    using Case = ref::LassoConstantColumn;
+    const auto X = MakeMatrix(Case::kXFlat, Case::kXRows, Case::kXCols);
+    const auto y = AsVector(Case::kY);
+    const auto m = statcpp::lasso_regression(X, y, Case::kLambda);
+    ASSERT_TRUE(m.converged);
+    EXPECT_R_PVALUE_RANGE(m.coefficients, Case, kCoefficients);
+    const auto X2 = MakeMatrix(Case::kX2Flat, Case::kX2Rows, Case::kX2Cols);
+    EXPECT_R_FIELD(statcpp::generate_lambda_grid(X2, y).front(), Case, kLambdaMax);
+}
+
 /// @brief Elastic net against an independent solution of statcpp's own objective.
 ///
 /// Unlike the lasso, this does not coincide with glmnet under the same penalty

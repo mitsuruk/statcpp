@@ -441,7 +441,8 @@ inline void standardize_features(
                 ss += d * d;
             }
             X_std[j] = std::sqrt(ss / static_cast<double>(n));
-            if (X_std[j] < 1e-10) X_std[j] = 1.0;
+            // 厳密に定数の列だけ尺度を 1 のままにする. 絶対しきい値では小さい単位の列が標準化されなかった
+            if (X_std[j] == 0.0) X_std[j] = 1.0;
         }
 
         for (std::size_t i = 0; i < n; ++i) {
@@ -481,7 +482,8 @@ inline std::vector<double> rescale_coefficients(
  * @param lambda 正則化パラメータ（>= 0）
  * @param standardize X を標準偏差1に尺度変換するかどうか（デフォルト: true）。X は常に中心化する
  * @param max_iter 最大反復回数（デフォルト: 1000）
- * @param tol 収束判定の許容誤差（デフォルト: 1e-6）
+ * @param tol 収束判定の許容誤差. max_j sqrt(x_j'x_j) |beta_j の変化| を ||y - mean(y)|| と比べる相対値
+ *            (デフォルト: 1e-6. v0.8.0 から尺度に依存しない. それより前は係数の変化の絶対値だった)
  * @return 正則化回帰の結果
  * @throws std::invalid_argument lambdaが負の場合、データが空の場合、Xとyのサイズが異なる場合
  * @throws std::invalid_argument データが NaN を含む場合(docs-ja/NAN_POLICY.md)
@@ -538,6 +540,12 @@ inline regularized_regression_result ridge_regression(
     for (std::size_t i = 0; i < n; ++i) {
         y_centered[i] = y[i] - y_mean;
     }
+    // 中心化した応答の広がり. 収束判定の尺度
+    double y_norm = 0.0;
+    for (double v : y_centered) {
+        y_norm += v * v;
+    }
+    y_norm = std::sqrt(y_norm);
 
     // Ridge閉形式解: β = (X'X + λI)^{-1} X'y
     // 座標降下法で解く
@@ -549,6 +557,7 @@ inline regularized_regression_result ridge_regression(
 
     for (iter = 0; iter < max_iter; ++iter) {
         double max_change = 0.0;
+        bool finite = true;
 
         for (std::size_t j = 0; j < p; ++j) {
             // 現在の残差にこの変数の寄与を足し戻す
@@ -566,7 +575,17 @@ inline regularized_regression_result ridge_regression(
 
             // Ridge更新
             double beta_new = xr / (xx + lambda);
-            double change = std::abs(beta_new - beta[j]);
+            // 中心化後に定数の列(xx = 0)は情報を持たない. glmnet と同じく係数を 0 とする.
+            // 0 / 0 で NaN の係数を収束扱いで返していた(レビュー R51)
+            if (xx == 0.0) {
+                beta_new = 0.0;
+            }
+            if (!std::isfinite(beta_new)) {
+                finite = false;
+            }
+            // 変化量は当てはめ値の変化 sqrt(xx) |delta beta| で測り, y の広がりと比べる. このため判定が
+            // X や y の単位に依存しない(レビュー R52)
+            double change = std::sqrt(xx) * std::abs(beta_new - beta[j]);
             max_change = std::max(max_change, change);
 
             beta[j] = beta_new;
@@ -577,7 +596,11 @@ inline regularized_regression_result ridge_regression(
             }
         }
 
-        if (max_change < tol) {
+        if (!finite) {
+            ++iter;
+            break;  // 係数が有限でない. 未収束
+        }
+        if (max_change <= tol * y_norm) {
             converged = true;
             ++iter;
             break;
@@ -613,7 +636,8 @@ inline regularized_regression_result ridge_regression(
  * @param lambda 正則化パラメータ（>= 0）
  * @param standardize X を標準偏差1に尺度変換するかどうか（デフォルト: true）。X は常に中心化する
  * @param max_iter 最大反復回数（デフォルト: 1000）
- * @param tol 収束判定の許容誤差（デフォルト: 1e-6）
+ * @param tol 収束判定の許容誤差. max_j sqrt(x_j'x_j) |beta_j の変化| を ||y - mean(y)|| と比べる相対値
+ *            (デフォルト: 1e-6. v0.8.0 から尺度に依存しない. それより前は係数の変化の絶対値だった)
  * @return 正則化回帰の結果
  * @throws std::invalid_argument lambdaが負の場合、データが空の場合、Xとyのサイズが異なる場合
  * @throws std::invalid_argument データが NaN を含む場合(docs-ja/NAN_POLICY.md)
@@ -670,6 +694,12 @@ inline regularized_regression_result lasso_regression(
     for (std::size_t i = 0; i < n; ++i) {
         y_centered[i] = y[i] - y_mean;
     }
+    // 中心化した応答の広がり. 収束判定の尺度
+    double y_norm = 0.0;
+    for (double v : y_centered) {
+        y_norm += v * v;
+    }
+    y_norm = std::sqrt(y_norm);
 
     // 座標降下法
     std::vector<double> beta(p, 0.0);
@@ -687,6 +717,7 @@ inline regularized_regression_result lasso_regression(
 
     for (iter = 0; iter < max_iter; ++iter) {
         double max_change = 0.0;
+        bool finite = true;
 
         for (std::size_t j = 0; j < p; ++j) {
             // 現在の残差にこの変数の寄与を足し戻す
@@ -704,7 +735,17 @@ inline regularized_regression_result lasso_regression(
 
             // Lasso更新（soft thresholding）
             double beta_new = soft_threshold(xr, lambda) / xx;
-            double change = std::abs(beta_new - beta[j]);
+            // 中心化後に定数の列(xx = 0)は情報を持たない. glmnet と同じく係数を 0 とする.
+            // 0 / 0 で NaN の係数を収束扱いで返していた(レビュー R51)
+            if (xx == 0.0) {
+                beta_new = 0.0;
+            }
+            if (!std::isfinite(beta_new)) {
+                finite = false;
+            }
+            // 変化量は当てはめ値の変化 sqrt(xx) |delta beta| で測り, y の広がりと比べる. このため判定が
+            // X や y の単位に依存しない(レビュー R52)
+            double change = std::sqrt(xx) * std::abs(beta_new - beta[j]);
             max_change = std::max(max_change, change);
 
             beta[j] = beta_new;
@@ -715,7 +756,11 @@ inline regularized_regression_result lasso_regression(
             }
         }
 
-        if (max_change < tol) {
+        if (!finite) {
+            ++iter;
+            break;  // 係数が有限でない. 未収束
+        }
+        if (max_change <= tol * y_norm) {
             converged = true;
             ++iter;
             break;
@@ -752,7 +797,8 @@ inline regularized_regression_result lasso_regression(
  * @param alpha L1ペナルティの比率（0 = Ridge, 1 = Lasso、デフォルト: 0.5）
  * @param standardize X を標準偏差1に尺度変換するかどうか（デフォルト: true）。X は常に中心化する
  * @param max_iter 最大反復回数（デフォルト: 1000）
- * @param tol 収束判定の許容誤差（デフォルト: 1e-6）
+ * @param tol 収束判定の許容誤差. max_j sqrt(x_j'x_j) |beta_j の変化| を ||y - mean(y)|| と比べる相対値
+ *            (デフォルト: 1e-6. v0.8.0 から尺度に依存しない. それより前は係数の変化の絶対値だった)
  * @return 正則化回帰の結果
  * @throws std::invalid_argument lambdaが負の場合、alphaが[0,1]の範囲外の場合、データが空の場合、Xとyのサイズが異なる場合
  * @throws std::invalid_argument データが NaN を含む場合(docs-ja/NAN_POLICY.md)
@@ -814,6 +860,12 @@ inline regularized_regression_result elastic_net_regression(
     for (std::size_t i = 0; i < n; ++i) {
         y_centered[i] = y[i] - y_mean;
     }
+    // 中心化した応答の広がり. 収束判定の尺度
+    double y_norm = 0.0;
+    for (double v : y_centered) {
+        y_norm += v * v;
+    }
+    y_norm = std::sqrt(y_norm);
 
     // 座標降下法
     std::vector<double> beta(p, 0.0);
@@ -833,6 +885,7 @@ inline regularized_regression_result elastic_net_regression(
 
     for (iter = 0; iter < max_iter; ++iter) {
         double max_change = 0.0;
+        bool finite = true;
 
         for (std::size_t j = 0; j < p; ++j) {
             for (std::size_t i = 0; i < n; ++i) {
@@ -848,7 +901,17 @@ inline regularized_regression_result elastic_net_regression(
 
             // Elastic Net更新
             double beta_new = soft_threshold(xr, lambda1) / (xx + lambda2);
-            double change = std::abs(beta_new - beta[j]);
+            // 中心化後に定数の列(xx = 0)は情報を持たない. glmnet と同じく係数を 0 とする.
+            // 0 / 0 で NaN の係数を収束扱いで返していた(レビュー R51)
+            if (xx == 0.0) {
+                beta_new = 0.0;
+            }
+            if (!std::isfinite(beta_new)) {
+                finite = false;
+            }
+            // 変化量は当てはめ値の変化 sqrt(xx) |delta beta| で測り, y の広がりと比べる. このため判定が
+            // X や y の単位に依存しない(レビュー R52)
+            double change = std::sqrt(xx) * std::abs(beta_new - beta[j]);
             max_change = std::max(max_change, change);
 
             beta[j] = beta_new;
@@ -858,7 +921,11 @@ inline regularized_regression_result elastic_net_regression(
             }
         }
 
-        if (max_change < tol) {
+        if (!finite) {
+            ++iter;
+            break;  // 係数が有限でない. 未収束
+        }
+        if (max_change <= tol * y_norm) {
             converged = true;
             ++iter;
             break;
@@ -957,9 +1024,11 @@ inline std::pair<double, std::vector<double>> cv_ridge(
     }
     std::vector<double> cv_errors(lambda_grid.size());
 
+    // 分割は 1 回だけ作り, すべての lambda で共有する(cv.glmnet の foldid と同じ). これで lambda 間の誤差が
+    // 比較可能になる. lambda ごとに分割を作ると, 選ばれる lambda が乱数に依存していた(レビュー R56)
+    const auto folds = create_cv_folds(X.size(), k, shuffle);
     for (std::size_t l = 0; l < lambda_grid.size(); ++l) {
         double lambda = lambda_grid[l];
-        auto folds = create_cv_folds(X.size(), k, shuffle);
 
         double total_error = 0.0;
         for (std::size_t fold = 0; fold < k; ++fold) {
@@ -1036,9 +1105,11 @@ inline std::pair<double, std::vector<double>> cv_lasso(
     }
     std::vector<double> cv_errors(lambda_grid.size());
 
+    // 分割は 1 回だけ作り, すべての lambda で共有する(cv.glmnet の foldid と同じ). これで lambda 間の誤差が
+    // 比較可能になる. lambda ごとに分割を作ると, 選ばれる lambda が乱数に依存していた(レビュー R56)
+    const auto folds = create_cv_folds(X.size(), k, shuffle);
     for (std::size_t l = 0; l < lambda_grid.size(); ++l) {
         double lambda = lambda_grid[l];
-        auto folds = create_cv_folds(X.size(), k, shuffle);
 
         double total_error = 0.0;
         for (std::size_t fold = 0; fold < k; ++fold) {
@@ -1096,6 +1167,11 @@ inline std::pair<double, std::vector<double>> cv_lasso(
  * @return 対数スケールで等間隔に配置されたlambda値のベクタ
  * @throws std::invalid_argument データが NaN を含む場合(docs-ja/NAN_POLICY.md)
  * @throws std::invalid_argument X が空、X と y のサイズが異なる、または X の行ごとに列数が異なる場合
+ * @throws std::invalid_argument lambda_min_ratio が NaN か (0, 1) の外の場合
+ * @note lambda_max は lasso_regression()(standardize = true)がすべての係数を 0 にする最小の lambda で,
+ *       母標準偏差で中心化・標準化した X について max_j |x~_j' (y - mean(y))| である(v0.8.0 から).
+ *       statcpp の lambda は RSS / (2n) でなく (1/2) RSS に対する罰則なので, glmnet の lambda の n 倍になる.
+ *       v0.8.0 より前は元の X で計算して n で割っていたため, grid[0] で係数が 0 にならなかった.
  */
 inline std::vector<double> generate_lambda_grid(
     const std::vector<std::vector<double>>& X,
@@ -1106,6 +1182,11 @@ inline std::vector<double> generate_lambda_grid(
     // glmnet と同じく NaN はエラーにする。正則化回帰では除去しない(docs-ja/NAN_POLICY.md)
     detail::require_no_nan_matrix(X, "generate_lambda_grid");
     detail::require_no_nan(y.begin(), y.end(), "generate_lambda_grid");
+    detail::require_param_not_nan(lambda_min_ratio, "generate_lambda_grid", "lambda_min_ratio");
+    // (0, 1) の外の比では空か逆順のグリッドになる
+    if (!(lambda_min_ratio > 0.0 && lambda_min_ratio < 1.0)) {
+        throw std::invalid_argument("statcpp::generate_lambda_grid: lambda_min_ratio must be in (0, 1)");
+    }
     std::size_t n = X.size();
     if (n == 0) {
         throw std::invalid_argument("statcpp::generate_lambda_grid: empty data");
@@ -1124,14 +1205,21 @@ inline std::vector<double> generate_lambda_grid(
     // y を中心化
     double y_mean = statcpp::mean(y.begin(), y.end());
 
-    // lambda_max を計算（全ての係数が0になるlambda）
+    // lasso_regression() は母標準偏差で中心化・標準化した X で (1/2) RSS + lambda ||b||_1 を最小化する.
+    // このため lambda >= max_j |x~_j' (y - mean(y))| のとき, ちょうどすべての係数が 0 になる.
+    // 以前の式は元の X と 1/n の係数を使い, grid[0] で係数が 0 にならなかった
+    // (n = 200 で 283 倍小さい. レビュー R53)
+    std::vector<std::vector<double>> X_scaled = X;
+    std::vector<double> X_mean(p, 0.0);
+    std::vector<double> X_std(p, 1.0);
+    detail::standardize_features(X, X_scaled, X_mean, X_std, n, p, true);
     double lambda_max = 0.0;
     for (std::size_t j = 0; j < p; ++j) {
         double xy = 0.0;
         for (std::size_t i = 0; i < n; ++i) {
-            xy += X[i][j] * (y[i] - y_mean);
+            xy += X_scaled[i][j] * (y[i] - y_mean);
         }
-        lambda_max = std::max(lambda_max, std::abs(xy) / static_cast<double>(n));
+        lambda_max = std::max(lambda_max, std::abs(xy));
     }
 
     if (lambda_max <= 0.0) {

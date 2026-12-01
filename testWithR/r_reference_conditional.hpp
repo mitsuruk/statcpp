@@ -38,6 +38,29 @@ struct LassoRegression {
 };
 
 /**
+ * @brief R: glmnet with a constant predictor, and n * glmnet(x, y)$lambda[1]
+ *
+ * glmnet leaves a constant predictor out (coefficient 0). glmnet's lambda.max = max_j |x~_j'
+ * (y - mean(y))| / n with x~ standardised by the population standard deviation; statcpp's
+ * lambda is n times glmnet's.
+ */
+struct LassoConstantColumn {
+    static constexpr double kRtol = 1e-12;
+    static constexpr double kAtol = 0.0;
+    static constexpr double kPRtol = 1e-05;
+    static constexpr double kXFlat[] = {0x1.0cccccccccccdp+1, 0x1.6p+2, 0x1.8p+1, 0x1.b333333333333p+1, 0x1.0666666666666p+2, 0x1.8p+1, 0x1.ccccccccccccdp+0, 0x1.b333333333333p+2, 0x1.8p+1, 0x1.4cccccccccccdp+2, 0x1.999999999999ap+1, 0x1.8p+1, 0x1.2666666666666p+2, 0x1.399999999999ap+2, 0x1.8p+1, 0x1.b99999999999ap+2, 0x1.4cccccccccccdp+1, 0x1.8p+1, 0x1.a666666666666p+1, 0x1.4666666666666p+2, 0x1.8p+1, 0x1.c666666666666p+2, 0x1.199999999999ap+1, 0x1.8p+1, 0x1.7333333333333p+2, 0x1.d99999999999ap+1, 0x1.8p+1, 0x1.0cccccccccccdp+3, 0x1.e666666666666p+0, 0x1.8p+1, 0x1.8cccccccccccdp+2, 0x1.b333333333333p+1, 0x1.8p+1, 0x1.2333333333333p+3, 0x1.6666666666666p+0, 0x1.8p+1};
+    static constexpr std::size_t kXRows = 12;
+    static constexpr std::size_t kXCols = 3;
+    static constexpr double kY[] = {0x1.a333333333333p+3, 0x1.c666666666666p+3, 0x1.799999999999ap+3, 0x1.2666666666666p+4, 0x1.2p+4, 0x1.64ccccccccccdp+4, 0x1.dcccccccccccdp+3, 0x1.9666666666666p+4, 0x1.399999999999ap+4, 0x1.c8p+4, 0x1.6333333333333p+4, 0x1.cb33333333333p+4};
+    static constexpr double kLambda = 0x1.4p+2;
+    static constexpr double kX2Flat[] = {0x1.0cccccccccccdp+1, 0x1.6p+2, 0x1.b333333333333p+1, 0x1.0666666666666p+2, 0x1.ccccccccccccdp+0, 0x1.b333333333333p+2, 0x1.4cccccccccccdp+2, 0x1.999999999999ap+1, 0x1.2666666666666p+2, 0x1.399999999999ap+2, 0x1.b99999999999ap+2, 0x1.4cccccccccccdp+1, 0x1.a666666666666p+1, 0x1.4666666666666p+2, 0x1.c666666666666p+2, 0x1.199999999999ap+1, 0x1.7333333333333p+2, 0x1.d99999999999ap+1, 0x1.0cccccccccccdp+3, 0x1.e666666666666p+0, 0x1.8cccccccccccdp+2, 0x1.b333333333333p+1, 0x1.2333333333333p+3, 0x1.6666666666666p+0};
+    static constexpr std::size_t kX2Rows = 12;
+    static constexpr std::size_t kX2Cols = 2;
+    static constexpr double kCoefficients[] = {0x1.f9ebc620fa63ap+2, 0x1.1cecc1341d59ap+1, 0x0p+0, 0x0p+0};
+    static constexpr double kLambdaMax = 0x1.05e3c138a02e5p+6;
+};
+
+/**
  * @brief R: independent coordinate descent on statcpp's objective, (1/2) RSS + a*lam |b|_1 + (1-a)*lam/2 |b|_2^2
  *
  * Unlike the lasso, statcpp's elastic net does not coincide with glmnet under s = lambda / n:

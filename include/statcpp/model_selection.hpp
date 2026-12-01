@@ -446,7 +446,9 @@ inline void standardize_features(
                 ss += d * d;
             }
             X_std[j] = std::sqrt(ss / static_cast<double>(n));
-            if (X_std[j] < 1e-10) X_std[j] = 1.0;
+            // Only an exactly constant column keeps scale 1; an absolute threshold left columns in
+            // small units unscaled
+            if (X_std[j] == 0.0) X_std[j] = 1.0;
         }
 
         for (std::size_t i = 0; i < n; ++i) {
@@ -486,7 +488,8 @@ inline std::vector<double> rescale_coefficients(
  * @param lambda Regularization parameter (>= 0)
  * @param standardize Whether to scale X to standard deviation 1 (default: true); X is always centered
  * @param max_iter Maximum number of iterations (default: 1000)
- * @param tol Convergence tolerance (default: 1e-6)
+ * @param tol Convergence tolerance on max_j sqrt(x_j'x_j) |change of beta_j| relative to ||y - mean(y)||
+ *            (default: 1e-6; scale-free since v0.8.0, it was an absolute change of the coefficients)
  * @return Regularized regression result
  * @throws std::invalid_argument If lambda is negative, data is empty, or X and y have different sizes
  * @throws std::invalid_argument If the rows of X have different numbers of columns
@@ -543,6 +546,12 @@ inline regularized_regression_result ridge_regression(
     for (std::size_t i = 0; i < n; ++i) {
         y_centered[i] = y[i] - y_mean;
     }
+    // Spread of the centred response, the scale of the convergence criterion
+    double y_norm = 0.0;
+    for (double v : y_centered) {
+        y_norm += v * v;
+    }
+    y_norm = std::sqrt(y_norm);
 
     // Ridge closed-form solution: beta = (X'X + lambda*I)^{-1} X'y
     // Solve with coordinate descent
@@ -554,6 +563,7 @@ inline regularized_regression_result ridge_regression(
 
     for (iter = 0; iter < max_iter; ++iter) {
         double max_change = 0.0;
+        bool finite = true;
 
         for (std::size_t j = 0; j < p; ++j) {
             // Add back the contribution of this variable to residuals
@@ -571,7 +581,17 @@ inline regularized_regression_result ridge_regression(
 
             // Ridge update
             double beta_new = xr / (xx + lambda);
-            double change = std::abs(beta_new - beta[j]);
+            // A column that is constant (xx = 0 after centering) carries no information: its coefficient
+            // is 0, as in glmnet. 0 / 0 gave a NaN coefficient reported as converged (review R51)
+            if (xx == 0.0) {
+                beta_new = 0.0;
+            }
+            if (!std::isfinite(beta_new)) {
+                finite = false;
+            }
+            // The change is measured on the fitted values, sqrt(xx) |delta beta|, and compared with the
+            // spread of y, so the criterion does not depend on the units of X or y (review R52)
+            double change = std::sqrt(xx) * std::abs(beta_new - beta[j]);
             max_change = std::max(max_change, change);
 
             beta[j] = beta_new;
@@ -582,7 +602,11 @@ inline regularized_regression_result ridge_regression(
             }
         }
 
-        if (max_change < tol) {
+        if (!finite) {
+            ++iter;
+            break;  // a non-finite coefficient: not converged
+        }
+        if (max_change <= tol * y_norm) {
             converged = true;
             ++iter;
             break;
@@ -618,7 +642,8 @@ inline regularized_regression_result ridge_regression(
  * @param lambda Regularization parameter (>= 0)
  * @param standardize Whether to scale X to standard deviation 1 (default: true); X is always centered
  * @param max_iter Maximum number of iterations (default: 1000)
- * @param tol Convergence tolerance (default: 1e-6)
+ * @param tol Convergence tolerance on max_j sqrt(x_j'x_j) |change of beta_j| relative to ||y - mean(y)||
+ *            (default: 1e-6; scale-free since v0.8.0, it was an absolute change of the coefficients)
  * @return Regularized regression result
  * @throws std::invalid_argument If lambda is negative, data is empty, or X and y have different sizes
  * @throws std::invalid_argument If the rows of X have different numbers of columns
@@ -675,6 +700,12 @@ inline regularized_regression_result lasso_regression(
     for (std::size_t i = 0; i < n; ++i) {
         y_centered[i] = y[i] - y_mean;
     }
+    // Spread of the centred response, the scale of the convergence criterion
+    double y_norm = 0.0;
+    for (double v : y_centered) {
+        y_norm += v * v;
+    }
+    y_norm = std::sqrt(y_norm);
 
     // Coordinate descent
     std::vector<double> beta(p, 0.0);
@@ -692,6 +723,7 @@ inline regularized_regression_result lasso_regression(
 
     for (iter = 0; iter < max_iter; ++iter) {
         double max_change = 0.0;
+        bool finite = true;
 
         for (std::size_t j = 0; j < p; ++j) {
             // Add back the contribution of this variable to residuals
@@ -709,7 +741,17 @@ inline regularized_regression_result lasso_regression(
 
             // Lasso update (soft thresholding)
             double beta_new = soft_threshold(xr, lambda) / xx;
-            double change = std::abs(beta_new - beta[j]);
+            // A column that is constant (xx = 0 after centering) carries no information: its coefficient
+            // is 0, as in glmnet. 0 / 0 gave a NaN coefficient reported as converged (review R51)
+            if (xx == 0.0) {
+                beta_new = 0.0;
+            }
+            if (!std::isfinite(beta_new)) {
+                finite = false;
+            }
+            // The change is measured on the fitted values, sqrt(xx) |delta beta|, and compared with the
+            // spread of y, so the criterion does not depend on the units of X or y (review R52)
+            double change = std::sqrt(xx) * std::abs(beta_new - beta[j]);
             max_change = std::max(max_change, change);
 
             beta[j] = beta_new;
@@ -720,7 +762,11 @@ inline regularized_regression_result lasso_regression(
             }
         }
 
-        if (max_change < tol) {
+        if (!finite) {
+            ++iter;
+            break;  // a non-finite coefficient: not converged
+        }
+        if (max_change <= tol * y_norm) {
             converged = true;
             ++iter;
             break;
@@ -757,7 +803,8 @@ inline regularized_regression_result lasso_regression(
  * @param alpha L1 penalty ratio (0 = Ridge, 1 = Lasso, default: 0.5)
  * @param standardize Whether to scale X to standard deviation 1 (default: true); X is always centered
  * @param max_iter Maximum number of iterations (default: 1000)
- * @param tol Convergence tolerance (default: 1e-6)
+ * @param tol Convergence tolerance on max_j sqrt(x_j'x_j) |change of beta_j| relative to ||y - mean(y)||
+ *            (default: 1e-6; scale-free since v0.8.0, it was an absolute change of the coefficients)
  * @return Regularized regression result
  * @throws std::invalid_argument If lambda is negative, alpha is outside [0,1], data is empty, or X and y have different sizes
  * @throws std::invalid_argument If the rows of X have different numbers of columns
@@ -819,6 +866,12 @@ inline regularized_regression_result elastic_net_regression(
     for (std::size_t i = 0; i < n; ++i) {
         y_centered[i] = y[i] - y_mean;
     }
+    // Spread of the centred response, the scale of the convergence criterion
+    double y_norm = 0.0;
+    for (double v : y_centered) {
+        y_norm += v * v;
+    }
+    y_norm = std::sqrt(y_norm);
 
     // Coordinate descent
     std::vector<double> beta(p, 0.0);
@@ -838,6 +891,7 @@ inline regularized_regression_result elastic_net_regression(
 
     for (iter = 0; iter < max_iter; ++iter) {
         double max_change = 0.0;
+        bool finite = true;
 
         for (std::size_t j = 0; j < p; ++j) {
             for (std::size_t i = 0; i < n; ++i) {
@@ -853,7 +907,17 @@ inline regularized_regression_result elastic_net_regression(
 
             // Elastic Net update
             double beta_new = soft_threshold(xr, lambda1) / (xx + lambda2);
-            double change = std::abs(beta_new - beta[j]);
+            // A column that is constant (xx = 0 after centering) carries no information: its coefficient
+            // is 0, as in glmnet. 0 / 0 gave a NaN coefficient reported as converged (review R51)
+            if (xx == 0.0) {
+                beta_new = 0.0;
+            }
+            if (!std::isfinite(beta_new)) {
+                finite = false;
+            }
+            // The change is measured on the fitted values, sqrt(xx) |delta beta|, and compared with the
+            // spread of y, so the criterion does not depend on the units of X or y (review R52)
+            double change = std::sqrt(xx) * std::abs(beta_new - beta[j]);
             max_change = std::max(max_change, change);
 
             beta[j] = beta_new;
@@ -863,7 +927,11 @@ inline regularized_regression_result elastic_net_regression(
             }
         }
 
-        if (max_change < tol) {
+        if (!finite) {
+            ++iter;
+            break;  // a non-finite coefficient: not converged
+        }
+        if (max_change <= tol * y_norm) {
             converged = true;
             ++iter;
             break;
@@ -962,9 +1030,11 @@ inline std::pair<double, std::vector<double>> cv_ridge(
     }
     std::vector<double> cv_errors(lambda_grid.size());
 
+    // The folds are drawn once and shared by every lambda, as cv.glmnet's foldid, so the errors of
+    // different lambdas are comparable; folds drawn per lambda made the choice depend on the draw (review R56)
+    const auto folds = create_cv_folds(X.size(), k, shuffle);
     for (std::size_t l = 0; l < lambda_grid.size(); ++l) {
         double lambda = lambda_grid[l];
-        auto folds = create_cv_folds(X.size(), k, shuffle);
 
         double total_error = 0.0;
         for (std::size_t fold = 0; fold < k; ++fold) {
@@ -1041,9 +1111,11 @@ inline std::pair<double, std::vector<double>> cv_lasso(
     }
     std::vector<double> cv_errors(lambda_grid.size());
 
+    // The folds are drawn once and shared by every lambda, as cv.glmnet's foldid, so the errors of
+    // different lambdas are comparable; folds drawn per lambda made the choice depend on the draw (review R56)
+    const auto folds = create_cv_folds(X.size(), k, shuffle);
     for (std::size_t l = 0; l < lambda_grid.size(); ++l) {
         double lambda = lambda_grid[l];
-        auto folds = create_cv_folds(X.size(), k, shuffle);
 
         double total_error = 0.0;
         for (std::size_t fold = 0; fold < k; ++fold) {
@@ -1102,6 +1174,12 @@ inline std::pair<double, std::vector<double>> cv_lasso(
  * @throws std::invalid_argument If the data contain NaN (docs/NAN_POLICY.md)
  * @throws std::invalid_argument If X is empty, X and y have different sizes, or the rows of X
  *         have different numbers of columns
+ * @throws std::invalid_argument If lambda_min_ratio is NaN or outside (0, 1)
+ * @note lambda_max is the smallest lambda at which lasso_regression() (standardize = true) sets every
+ *       coefficient to 0, max_j |x~_j' (y - mean(y))| for X centred and scaled by its population standard
+ *       deviation (since v0.8.0). statcpp's lambda penalises (1/2) RSS, not RSS / (2n), so it equals n times
+ *       glmnet's lambda. Before v0.8.0 lambda_max was computed on the raw X and divided by n, so grid[0]
+ *       did not zero the coefficients.
  */
 inline std::vector<double> generate_lambda_grid(
     const std::vector<std::vector<double>>& X,
@@ -1112,6 +1190,11 @@ inline std::vector<double> generate_lambda_grid(
     // NaN is rejected, as glmnet does; regularized regression does not drop it (docs/NAN_POLICY.md)
     detail::require_no_nan_matrix(X, "generate_lambda_grid");
     detail::require_no_nan(y.begin(), y.end(), "generate_lambda_grid");
+    detail::require_param_not_nan(lambda_min_ratio, "generate_lambda_grid", "lambda_min_ratio");
+    // A ratio outside (0, 1) gives an empty or reversed grid
+    if (!(lambda_min_ratio > 0.0 && lambda_min_ratio < 1.0)) {
+        throw std::invalid_argument("statcpp::generate_lambda_grid: lambda_min_ratio must be in (0, 1)");
+    }
     std::size_t n = X.size();
     if (n == 0) {
         throw std::invalid_argument("statcpp::generate_lambda_grid: empty data");
@@ -1130,14 +1213,21 @@ inline std::vector<double> generate_lambda_grid(
     // Center y
     double y_mean = statcpp::mean(y.begin(), y.end());
 
-    // Calculate lambda_max (lambda where all coefficients are zero)
+    // lasso_regression() minimises (1/2) RSS + lambda ||b||_1 on X centred and scaled by its population
+    // standard deviation, so every coefficient is 0 exactly when lambda >= max_j |x~_j' (y - mean(y))|.
+    // The former formula used the raw X and a factor 1/n, so grid[0] did not zero the coefficients
+    // (283 times too small for n = 200; review R53)
+    std::vector<std::vector<double>> X_scaled = X;
+    std::vector<double> X_mean(p, 0.0);
+    std::vector<double> X_std(p, 1.0);
+    detail::standardize_features(X, X_scaled, X_mean, X_std, n, p, true);
     double lambda_max = 0.0;
     for (std::size_t j = 0; j < p; ++j) {
         double xy = 0.0;
         for (std::size_t i = 0; i < n; ++i) {
-            xy += X[i][j] * (y[i] - y_mean);
+            xy += X_scaled[i][j] * (y[i] - y_mean);
         }
-        lambda_max = std::max(lambda_max, std::abs(xy) / static_cast<double>(n));
+        lambda_max = std::max(lambda_max, std::abs(xy));
     }
 
     if (lambda_max <= 0.0) {

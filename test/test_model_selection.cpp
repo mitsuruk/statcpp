@@ -720,3 +720,117 @@ TEST(CrossValidationV080Test, InvalidInputsThrow) {
     const std::vector<double> y_empty;
     EXPECT_THROW(statcpp::cv_ridge(X_empty, y_empty, grid, 3, false), std::invalid_argument);
 }
+
+// ============================================================================
+// v0.8.0: regularized regression (reviews R51, R52, R53, R56)
+// ============================================================================
+
+namespace {
+
+/// @brief Small design with strongly correlated predictors (slow coordinate descent), shared by the v0.8.0 tests
+void MakeDesignV080(std::vector<std::vector<double>>& X, std::vector<double>& y)
+{
+    X.clear();
+    y.clear();
+    for (int i = 0; i < 40; ++i) {
+        const double a = std::sin(0.7 * i) * 3.0;
+        const double b = 0.95 * a + 0.3 * std::cos(1.3 * i);
+        X.push_back({a, b});
+        y.push_back(2.0 + 1.5 * a - 0.8 * b + 0.3 * std::sin(5.1 * i));
+    }
+}
+
+}  // namespace
+
+/**
+ * @brief Tests that a constant predictor gets a zero coefficient in every regularized regression
+ * @test 0 / 0 gave a NaN coefficient reported as converged (ridge with lambda = 0, lasso, elastic net)
+ */
+TEST(RegularizedV080Test, ConstantColumnHasZeroCoefficient) {
+    std::vector<std::vector<double>> X;
+    std::vector<double> y;
+    MakeDesignV080(X, y);
+    for (auto& row : X) {
+        row.push_back(4.0);
+    }
+    const auto r = statcpp::ridge_regression(X, y, 0.0);
+    const auto l = statcpp::lasso_regression(X, y, 1.0);
+    const auto e = statcpp::elastic_net_regression(X, y, 1.0, 0.5);
+    for (const auto* m : {&r, &l, &e}) {
+        EXPECT_TRUE(m->converged);
+        for (double c : m->coefficients) {
+            EXPECT_TRUE(std::isfinite(c));
+        }
+        EXPECT_EQ(m->coefficients[3], 0.0);
+    }
+}
+
+/**
+ * @brief Tests that the convergence criterion does not depend on the units of y
+ * @test Scaling y and lambda by c scales the lasso solution by c. With the absolute tolerance on the change
+ *       of the coefficients, y scaled by 1e-5 stopped after two sweeps with wrong coefficients
+ */
+TEST(RegularizedV080Test, ScaleFreeConvergence) {
+    std::vector<std::vector<double>> X;
+    std::vector<double> y;
+    MakeDesignV080(X, y);
+    const double c = 1e-5;
+    std::vector<double> y_small;
+    for (double v : y) {
+        y_small.push_back(v * c);
+    }
+    // A small lambda keeps both correlated predictors, so coordinate descent needs hundreds of sweeps
+    const auto base = statcpp::lasso_regression(X, y, 0.05);
+    const auto small = statcpp::lasso_regression(X, y_small, 0.05 * c);
+    ASSERT_TRUE(small.converged);
+    EXPECT_EQ(small.iterations, base.iterations);
+    for (std::size_t j = 0; j < base.coefficients.size(); ++j) {
+        EXPECT_NEAR(small.coefficients[j] / c, base.coefficients[j], 1e-9 * std::abs(base.coefficients[j]))
+            << "coefficient " << j;
+    }
+    // The elastic net is not equivariant this way (its L2 term scales like the RSS), so only its convergence
+    // is checked
+    EXPECT_TRUE(statcpp::elastic_net_regression(X, y_small, 2.0 * c, 0.5).converged);
+}
+
+/**
+ * @brief Tests that the first lambda of the grid zeroes every lasso coefficient, and only just
+ * @test lambda_max was computed on the raw X with a factor 1/n, so grid[0] left nonzero coefficients
+ */
+TEST(RegularizedV080Test, LambdaGridStartsAtZeroingLambda) {
+    std::vector<std::vector<double>> X;
+    std::vector<double> y;
+    MakeDesignV080(X, y);
+    const auto grid = statcpp::generate_lambda_grid(X, y, 10);
+    // At lambda_max the soft threshold is met with equality, so rounding may leave about 1e-16
+    const auto at_max = statcpp::lasso_regression(X, y, grid.front());
+    EXPECT_NEAR(at_max.coefficients[1], 0.0, 1e-12);
+    EXPECT_NEAR(at_max.coefficients[2], 0.0, 1e-12);
+    const auto below = statcpp::lasso_regression(X, y, grid.front() * 0.95);
+    EXPECT_NE(below.coefficients[1] + below.coefficients[2], 0.0);
+    EXPECT_THROW(statcpp::generate_lambda_grid(X, y, 10, 0.0), std::invalid_argument);
+    EXPECT_THROW(statcpp::generate_lambda_grid(X, y, 10, 1.0), std::invalid_argument);
+    EXPECT_THROW(statcpp::generate_lambda_grid(X, y, 10, 2.0), std::invalid_argument);
+    EXPECT_THROW(statcpp::generate_lambda_grid(X, y, 10, std::numeric_limits<double>::quiet_NaN()),
+                 std::invalid_argument);
+}
+
+/**
+ * @brief Tests that cross-validation uses the same folds for every lambda
+ * @test The folds were drawn again for each lambda, so a lambda repeated in the grid got a different
+ *       error and the chosen lambda depended on the draw
+ */
+TEST(RegularizedV080Test, CrossValidationSharesFolds) {
+    std::vector<std::vector<double>> X;
+    std::vector<double> y;
+    MakeDesignV080(X, y);
+    const std::vector<double> grid = {3.0, 1.0, 3.0, 1.0};
+    statcpp::set_seed(11);
+    const auto lasso = statcpp::cv_lasso(X, y, grid, 5);
+    EXPECT_EQ(lasso.second[0], lasso.second[2]);
+    EXPECT_EQ(lasso.second[1], lasso.second[3]);
+    statcpp::set_seed(11);
+    const auto ridge = statcpp::cv_ridge(X, y, grid, 5);
+    EXPECT_EQ(ridge.second[0], ridge.second[2]);
+    EXPECT_EQ(ridge.second[1], ridge.second[3]);
+}

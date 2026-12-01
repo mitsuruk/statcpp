@@ -2352,6 +2352,19 @@ local({
          prtol = 1e-5,
          caveat = "glmnet scales the residual sum of squares by 1/(2n) while statcpp scales it by 1/2, so the penalty maps as s = lambda / n. Both standardise predictors with the population standard deviation.")
 
+    # v0.8.0 (R51, R53): a constant predictor gets coefficient 0, as in glmnet (statcpp returned
+    # NaN from 0 / 0), and the first lambda of the grid is the one that zeroes every coefficient:
+    # glmnet's lambda.max times n, because statcpp's lambda penalises (1/2) RSS.
+    Xc <- cbind(X, rep(3, n))
+    gc <- glmnet(Xc, y, alpha = 1, lambda = lam / n, standardize = TRUE, intercept = TRUE,
+                 thresh = 1e-16)
+    emit("LassoConstantColumn", "R: glmnet with a constant predictor, and n * glmnet(x, y)$lambda[1]",
+         data   = list(x = Xc, y = y, lambda = lam, x2 = X),
+         expect = list(coefficients = as.numeric(coef(gc)),
+                       lambda_max = n * glmnet(X, y, alpha = 1)$lambda[1]),
+         prtol = 1e-5,
+         caveat = "glmnet leaves a constant predictor out (coefficient 0). glmnet's lambda.max = max_j |x~_j' (y - mean(y))| / n with x~ standardised by the population standard deviation; statcpp's lambda is n times glmnet's.")
+
     # The elastic net does NOT map onto glmnet the same way, so the reference is an
     # independent coordinate-descent solution of the objective statcpp defines.
     enet_cd <- function(X, y, lambda, alpha, iters = 100000) {
