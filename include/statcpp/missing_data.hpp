@@ -1185,6 +1185,9 @@ inline complete_case_result extract_complete_cases(
  * @param data Input data (rows: observations, columns: variables)
  * @return std::vector<std::vector<double>> Correlation matrix (NA if insufficient observations)
  * @throws std::invalid_argument If row sizes are inconsistent
+ * @note A cell is NA when the pair has fewer than 2 common cases or when one variable is constant over
+ *       them, as with R's cor(use = "pairwise.complete.obs"); before v0.8.0 a constant pair threw for
+ *       the whole matrix.
  */
 inline std::vector<std::vector<double>> correlation_matrix_pairwise(
     const std::vector<std::vector<double>>& data)
@@ -1213,7 +1216,14 @@ inline std::vector<std::vector<double>> correlation_matrix_pairwise(
                 }
             }
 
-            if (x_vals.size() >= 2) {
+            // A pair whose common cases are constant in one variable has no correlation; like R's
+            // cor(use = "pairwise.complete.obs"), only that cell is NA (pearson_correlation would throw)
+            const bool constant = x_vals.size() >= 2 &&
+                                  (std::all_of(x_vals.begin(), x_vals.end(),
+                                               [&](double v) { return v == x_vals.front(); }) ||
+                                   std::all_of(y_vals.begin(), y_vals.end(),
+                                               [&](double v) { return v == y_vals.front(); }));
+            if (x_vals.size() >= 2 && !constant) {
                 double r = pearson_correlation(x_vals.begin(), x_vals.end(),
                                                y_vals.begin(), y_vals.end());
                 corr_matrix[i][j] = r;

@@ -155,6 +155,19 @@ struct MissingData {
 };
 
 /**
+ * @brief R: cor(x, use = "pairwise.complete.obs") with a pair that is constant over its common cases
+ */
+struct PairwiseCorrelationConstant {
+    static constexpr double kRtol = 1e-12;
+    static constexpr double kAtol = 0.0;
+    static constexpr double kPRtol = 1e-08;
+    static constexpr double kXFlat[] = {0x1p+0, 0x1.8p+1, 0x1p+1, 0x1p+1, 0x1.8p+1, 0x1p+2, ::statcpp_test::kNaN, 0x1p+0, 0x1.8p+2, 0x1p+2, 0x1.8p+1, 0x1.2p+3, 0x1.4p+2, ::statcpp_test::kNaN, 0x1p+0};
+    static constexpr std::size_t kXRows = 5;
+    static constexpr std::size_t kXCols = 3;
+    static constexpr double kPairwiseCorrelation[] = {0x1p+0, ::statcpp_test::kNaN, 0x1.3b2e388254e72p-3, ::statcpp_test::kNaN, 0x1p+0, -0x1.56ecb52d7854ep-3, 0x1.3b2e388254e72p-3, -0x1.56ecb52d7854ep-3, 0x1p+0};
+};
+
+/**
  * @brief R: log1p, expm1 and an exactly known compensated sum
  *
  * Summing 0.001 a thousand times left to right gives 1.0000000000000007 in double precision; a

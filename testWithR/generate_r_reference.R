@@ -2231,6 +2231,15 @@ local({
          caveat = "impute_conditional_mean takes a vector of predictor columns but uses only its first element, fitting a simple linear regression of the target on that one column. The complete-case filter still requires every listed predictor to be present. The reference reproduces that, not a multiple regression on every listed predictor.")
 })
 
+local({
+    # Columns 1 and 2 share only cases where column 2 is constant: R gives NA for that cell alone
+    Mc <- cbind(c(1, 2, NA, 4, 5), c(3, 3, 1, 3, NA), c(2, 4, 6, 9, 1))
+    emit("PairwiseCorrelationConstant",
+         "R: cor(x, use = \"pairwise.complete.obs\") with a pair that is constant over its common cases",
+         data   = list(x = Mc),
+         expect = list(pairwise_correlation = as.vector(t(suppressWarnings(cor(Mc, use = "pairwise.complete.obs"))))))
+})
+
 # ---------------------------------------------------------------------------
 # numerical_utils.hpp
 # ---------------------------------------------------------------------------

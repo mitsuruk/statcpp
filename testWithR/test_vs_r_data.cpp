@@ -169,6 +169,15 @@ TEST(RMissingData, All) {
     EXPECT_R_PVALUE_RANGE(statcpp::impute_conditional_mean(X, 1, {0, 2}), Case, kImputedColumn);
 }
 
+/// @brief Pairwise correlation with a pair constant over its common cases (review R68).
+///
+/// Before v0.8.0 that pair made pearson_correlation throw for the whole matrix.
+TEST(RMissingData, PairwiseCorrelationConstant) {
+    using Case = ref::PairwiseCorrelationConstant;
+    const auto X = MakeMatrix(Case::kXFlat, Case::kXRows, Case::kXCols);
+    EXPECT_R_RANGE(Flatten(statcpp::correlation_matrix_pairwise(X)), Case, kPairwiseCorrelation);
+}
+
 // ============================================================================
 // numerical_utils.hpp
 // ============================================================================

@@ -1181,6 +1181,8 @@ inline complete_case_result extract_complete_cases(
  * @param data 入力データ（行: 観測、列: 変数）
  * @return std::vector<std::vector<double>> 相関行列（観測数が不足の場合は NA）
  * @throws std::invalid_argument 行ごとにサイズが異なる場合
+ * @note 共通ケースが 2 未満の組, または共通ケースで一方の変数が定数の組のセルは NA
+ *       (R の cor(use = "pairwise.complete.obs") と同じ). v0.8.0 より前は定数の組で行列全体が例外になった.
  */
 inline std::vector<std::vector<double>> correlation_matrix_pairwise(
     const std::vector<std::vector<double>>& data)
@@ -1209,7 +1211,14 @@ inline std::vector<std::vector<double>> correlation_matrix_pairwise(
                 }
             }
 
-            if (x_vals.size() >= 2) {
+            // 共通部分で一方の変数が定数の組には相関がない. R の cor(use = "pairwise.complete.obs") と
+            // 同じく, そのセルだけを NA にする(pearson_correlation は例外を投げる)
+            const bool constant = x_vals.size() >= 2 &&
+                                  (std::all_of(x_vals.begin(), x_vals.end(),
+                                               [&](double v) { return v == x_vals.front(); }) ||
+                                   std::all_of(y_vals.begin(), y_vals.end(),
+                                               [&](double v) { return v == y_vals.front(); }));
+            if (x_vals.size() >= 2 && !constant) {
                 double r = pearson_correlation(x_vals.begin(), x_vals.end(),
                                                y_vals.begin(), y_vals.end());
                 corr_matrix[i][j] = r;
