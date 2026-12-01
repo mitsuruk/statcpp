@@ -634,3 +634,28 @@ TEST(DiscreteDistributionsV080Test, NaNParameterOutsideSupport) {
     EXPECT_TRUE(std::isnan(statcpp::bernoulli_cdf(1, nan)));
     EXPECT_EQ(statcpp::binomial_cdf(7, 5, 0.3), 1.0);
 }
+
+// ============================================================================
+// v0.8.0: negative binomial quantile search (review R42)
+// ============================================================================
+
+/**
+ * @brief Tests that nbinom_quantile returns the smallest k with cdf(k) >= prob
+ * @test The search of single steps stopped after 1e6 steps; the quantile is now bracketed and
+ *       bisected. Checked against the CDF over a grid that includes quantiles of 0 and of order 1e7
+ */
+TEST(NbinomQuantileV080Test, SmallestKReachingProb) {
+    for (double r : {0.001, 0.5, 3.0, 10.0}) {
+        for (double p : {1e-6, 1e-3, 0.3, 0.9, 0.999}) {
+            for (double prob : {1e-9, 0.01, 0.37, 0.5, 0.95, 0.9999}) {
+                const std::uint64_t k = statcpp::nbinom_quantile(prob, r, p);
+                EXPECT_GE(statcpp::nbinom_cdf(k, r, p), prob * (1.0 - 1e-12))
+                    << "r = " << r << ", p = " << p << ", prob = " << prob;
+                if (k > 0) {
+                    EXPECT_LT(statcpp::nbinom_cdf(k - 1, r, p), prob)
+                        << "r = " << r << ", p = " << p << ", prob = " << prob;
+                }
+            }
+        }
+    }
+}

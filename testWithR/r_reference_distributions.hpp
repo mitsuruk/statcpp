@@ -648,6 +648,19 @@ struct NbinomQuantile {
 };
 
 /**
+ * @brief R: qnbinom(prob, size = r, prob = p) with quantiles up to 2.3e7
+ */
+struct NbinomQuantileLarge {
+    static constexpr double kRtol = 1e-12;
+    static constexpr double kAtol = 0.0;
+    static constexpr double kPRtol = 1e-08;
+    static constexpr double kProb[] = {0x1.0624dd2f1a9fcp-10, 0x1.0624dd2f1a9fcp-10, 0x1.0624dd2f1a9fcp-10, 0x1.47ae147ae147bp-7, 0x1.47ae147ae147bp-7, 0x1.47ae147ae147bp-7, 0x1.999999999999ap-4, 0x1.999999999999ap-4, 0x1.999999999999ap-4, 0x1.ccccccccccccdp-1, 0x1.ccccccccccccdp-1, 0x1.ccccccccccccdp-1, 0x1.ff7ced916872bp-1, 0x1.ff7ced916872bp-1, 0x1.ff7ced916872bp-1};
+    static constexpr double kR[] = {0x1.4p+3, 0x1.4p+1, 0x1p+0, 0x1.4p+3, 0x1.4p+1, 0x1p+0, 0x1.4p+3, 0x1.4p+1, 0x1p+0, 0x1.4p+3, 0x1.4p+1, 0x1p+0, 0x1.4p+3, 0x1.4p+1, 0x1p+0};
+    static constexpr double kP[] = {0x1.0c6f6873c67edp-20, 0x1.4f8b588e368f1p-17, 0x1.a36e2eb1c432dp-14, 0x1.0c6f6873c67edp-20, 0x1.4f8b588e368f1p-17, 0x1.a36e2eb1c432dp-14, 0x1.0c6f6873c67edp-20, 0x1.4f8b588e368f1p-17, 0x1.a36e2eb1c432dp-14, 0x1.0c6f6873c67edp-20, 0x1.4f8b588e368f1p-17, 0x1.a36e2eb1c432dp-14, 0x1.0c6f6873c67edp-20, 0x1.4f8b588e368f1p-17, 0x1.a36e2eb1c432dp-14};
+    static constexpr double kY[] = {0x1.696428p+21, 0x1.4868p+13, 0x1.4p+3, 0x1.f82cap+21, 0x1.b108p+14, 0x1.9p+6, 0x1.7bb7dcp+22, 0x1.3a82p+16, 0x1.074p+10, 0x1.b1885p+23, 0x1.c2fd8p+18, 0x1.67cp+14, 0x1.59b964p+24, 0x1.f4dap+19, 0x1.0dd2p+16};
+};
+
+/**
  * @brief R: dbinom(k, size = 1, prob)
  */
 struct BernoulliPmf {

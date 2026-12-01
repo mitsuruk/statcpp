@@ -830,6 +830,17 @@ local({
               as.double(qnbinom(pd, r, p)), xname = "prob")
 })
 
+# v0.8.0 (R42): quantiles far from 0. Before v0.8.0 a search of single steps from a normal
+# approximation stopped after 1e6 steps, so qnbinom(0.001, 10, 10 / (10 + 1e7)) = 2960517
+# came out as 1227822.
+local({
+    lp <- rep(c(0.001, 0.01, 0.1, 0.9, 0.999), each = 3)
+    lr <- rep(c(10, 2.5, 1), times = 5)
+    lq <- rep(c(10 / (10 + 1e7), 1e-5, 1e-4), times = 5)
+    emit("NbinomQuantileLarge", "R: qnbinom(prob, size = r, prob = p) with quantiles up to 2.3e7",
+         data = list(prob = lp, r = lr, p = lq), expect = list(y = as.double(qnbinom(lp, lr, lq))))
+})
+
 local({
     p <- 0.4; k <- 0:1
     emit_grid("BernoulliPmf", "R: dbinom(k, size = 1, prob)", list(p = p), k, dbinom(k, 1, p),

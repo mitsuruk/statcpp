@@ -251,6 +251,18 @@ R_SWEEP_TEST(RDiscreteDistributions, NbinomCdf, kK, EXPECT_R_RANGE,
 R_SWEEP_TEST(RDiscreteDistributions, NbinomQuantile, kProb, EXPECT_R_RANGE,
              static_cast<double>(statcpp::nbinom_quantile(v, Case::kR, Case::kP)))
 
+/// @brief Negative binomial quantiles up to 2.3e7 (review R42).
+///
+/// Before v0.8.0 the search stopped after 1e6 single steps from the normal approximation.
+TEST(RDiscreteDistributions, NbinomQuantileLarge) {
+    using Case = ref::NbinomQuantileLarge;
+    std::vector<double> actual;
+    for (std::size_t i = 0; i < std::size(Case::kProb); ++i) {
+        actual.push_back(static_cast<double>(statcpp::nbinom_quantile(Case::kProb[i], Case::kR[i], Case::kP[i])));
+    }
+    EXPECT_R_RANGE(actual, Case, kY);
+}
+
 R_SWEEP_TEST(RDiscreteDistributions, BernoulliPmf, kK, EXPECT_R_RANGE,
              statcpp::bernoulli_pmf(v, Case::kP))
 R_SWEEP_TEST(RDiscreteDistributions, BernoulliCdf, kK, EXPECT_R_RANGE,

@@ -806,6 +806,12 @@ inline double nbinom_cdf(std::uint64_t k, double r, double p)
  * @note A probability that is exactly a CDF step returns that value (since v0.8.0), through the
  *       fuzz of detail::discrete_quantile_target. Within a few eps of 1 (cdf above 1 - 2e-15) the
  *       steps cannot be resolved and the result may be one lower, as with R's qnbinom().
+ * @note The quantile is bracketed with doubling steps from a normal approximation and then bisected
+ *       (since v0.8.0), so any quantile is found in O(log k) CDF evaluations. Before v0.8.0 a search
+ *       of single steps stopped after 1e6 steps and returned an unconverged value.
+ * @note For quantiles of order 1e9 and more the result is limited by nbinom_cdf, whose incomplete beta
+ *       prefactor loses relative accuracy for a large second parameter (about 1e-6 at k = 5e9, p = 1e-9;
+ *       review R41): qnbinom(0.9, 3, 1e-9) is 5322320334 in R and 5322324842 here.
  */
 inline std::uint64_t nbinom_quantile(double prob, double r, double p)
 {
@@ -837,24 +843,53 @@ inline std::uint64_t nbinom_quantile(double prob, double r, double p)
     // A huge mean puts the quantile beyond std::uint64_t; a plain cast would be undefined behaviour
     std::uint64_t k = detail::checked_unsigned_cast<std::uint64_t>(std::max(0.0, guess), "nbinom_quantile");
 
-    // Adjust
-    constexpr std::uint64_t kMaxIter = 1000000;
-    std::uint64_t iter = 0;
+    // Bracket the quantile with doubling steps from the guess, then bisect: O(log) CDF evaluations.
+    // The former one-step search stopped after 1e6 steps and returned an unconverged value
+    // (review R42: (0.001, 10, 10 / (10 + 1e7)) gave 1227822, R 2960517)
     const double target = detail::discrete_quantile_target(prob);
-    while (k > 0 && nbinom_cdf(k - 1, r, p) >= target) {
-        --k;
-        if (++iter >= kMaxIter) return k;
-    }
-    while (nbinom_cdf(k, r, p) < target) {
-        // The maximum value is reserved for prob == 1, and ++k must not wrap around
-        if (k >= std::numeric_limits<std::uint64_t>::max() - 1) {
-            throw std::invalid_argument("statcpp::nbinom_quantile: result is too large to represent");
+    auto reaches = [&](std::uint64_t j) { return nbinom_cdf(j, r, p) >= target; };
+    // The maximum value is reserved for prob == 1
+    constexpr std::uint64_t kLimit = std::numeric_limits<std::uint64_t>::max() - 1;
+    std::uint64_t lo = 0;  // cdf(lo) < target once found
+    std::uint64_t hi = k;  // cdf(hi) >= target once found
+    std::uint64_t step = 1;
+    if (reaches(k)) {
+        // Step down with doubling steps until the CDF falls below the target
+        for (;;) {
+            if (hi == 0) {
+                return 0;
+            }
+            lo = hi > step ? hi - step : 0;
+            if (!reaches(lo)) {
+                break;
+            }
+            hi = lo;
+            step = step > kLimit / 2 ? kLimit : 2 * step;  // saturates instead of wrapping to 0
         }
-        ++k;
-        if (++iter >= kMaxIter) return k;
+    } else {
+        lo = k;
+        for (;;) {
+            if (lo >= kLimit) {
+                throw std::invalid_argument("statcpp::nbinom_quantile: result is too large to represent");
+            }
+            hi = lo < kLimit - step ? lo + step : kLimit;
+            if (reaches(hi)) {
+                break;
+            }
+            lo = hi;
+            step = step > kLimit / 2 ? kLimit : 2 * step;  // saturates instead of wrapping to 0
+        }
     }
-
-    return k;
+    // Bisection keeps cdf(lo) < target <= cdf(hi)
+    while (hi - lo > 1) {
+        const std::uint64_t mid = lo + (hi - lo) / 2;
+        if (reaches(mid)) {
+            hi = mid;
+        } else {
+            lo = mid;
+        }
+    }
+    return hi;
 }
 
 /**

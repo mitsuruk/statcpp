@@ -800,6 +800,11 @@ inline double nbinom_cdf(std::uint64_t k, double r, double p)
  * @note CDF の段差ちょうどの確率は、detail::discrete_quantile_target の fuzz によりその値を返す
  *       （v0.8.0 から）。1 から数 eps 以内(cdf が 1 - 2e-15 超)では段差を区別できず、R の qnbinom() と
  *       同じく 1 小さい値になることがある。
+ * @note 正規近似から倍々の歩幅で分位点を挟み, 二分法で求める(v0.8.0 から). どの分位点も O(log k) 回の
+ *       CDF 評価で見つかる. v0.8.0 より前は 1 歩ずつの探索が 1e6 歩で止まり, 未収束の値を返していた.
+ * @note 1e9 以上の分位点では精度が nbinom_cdf で決まる. 第 2 パラメータが大きいと不完全ベータ関数の前因子が
+ *       相対精度を失う(k = 5e9, p = 1e-9 で約 1e-6. レビュー R41). qnbinom(0.9, 3, 1e-9) は R で 5322320334,
+ *       ここでは 5322324842.
  */
 inline std::uint64_t nbinom_quantile(double prob, double r, double p)
 {
@@ -831,24 +836,53 @@ inline std::uint64_t nbinom_quantile(double prob, double r, double p)
     // 平均が巨大だと分位点が std::uint64_t を超える。単純なキャストは未定義動作になる
     std::uint64_t k = detail::checked_unsigned_cast<std::uint64_t>(std::max(0.0, guess), "nbinom_quantile");
 
-    // Adjust
-    constexpr std::uint64_t kMaxIter = 1000000;
-    std::uint64_t iter = 0;
+    // 推定値から倍々の歩幅で分位点を挟み, 二分法で絞る. CDF の評価は O(log) 回.
+    // 以前の 1 歩ずつの探索は 1e6 歩で打ち切り, 未収束の値を返していた
+    // (レビュー R42: (0.001, 10, 10 / (10 + 1e7)) が 1227822, R は 2960517)
     const double target = detail::discrete_quantile_target(prob);
-    while (k > 0 && nbinom_cdf(k - 1, r, p) >= target) {
-        --k;
-        if (++iter >= kMaxIter) return k;
-    }
-    while (nbinom_cdf(k, r, p) < target) {
-        // 最大値は prob == 1 用に予約されている。また ++k が一周してはならない
-        if (k >= std::numeric_limits<std::uint64_t>::max() - 1) {
-            throw std::invalid_argument("statcpp::nbinom_quantile: result is too large to represent");
+    auto reaches = [&](std::uint64_t j) { return nbinom_cdf(j, r, p) >= target; };
+    // 最大値は prob == 1 用に予約されている
+    constexpr std::uint64_t kLimit = std::numeric_limits<std::uint64_t>::max() - 1;
+    std::uint64_t lo = 0;  // 見つかれば cdf(lo) < target
+    std::uint64_t hi = k;  // 見つかれば cdf(hi) >= target
+    std::uint64_t step = 1;
+    if (reaches(k)) {
+        // CDF が目標を下回るまで倍々の歩幅で下がる
+        for (;;) {
+            if (hi == 0) {
+                return 0;
+            }
+            lo = hi > step ? hi - step : 0;
+            if (!reaches(lo)) {
+                break;
+            }
+            hi = lo;
+            step = step > kLimit / 2 ? kLimit : 2 * step;  // 0 に一周せず飽和させる
         }
-        ++k;
-        if (++iter >= kMaxIter) return k;
+    } else {
+        lo = k;
+        for (;;) {
+            if (lo >= kLimit) {
+                throw std::invalid_argument("statcpp::nbinom_quantile: result is too large to represent");
+            }
+            hi = lo < kLimit - step ? lo + step : kLimit;
+            if (reaches(hi)) {
+                break;
+            }
+            lo = hi;
+            step = step > kLimit / 2 ? kLimit : 2 * step;  // 0 に一周せず飽和させる
+        }
     }
-
-    return k;
+    // 二分法の間 cdf(lo) < target <= cdf(hi) を保つ
+    while (hi - lo > 1) {
+        const std::uint64_t mid = lo + (hi - lo) / 2;
+        if (reaches(mid)) {
+            hi = mid;
+        } else {
+            lo = mid;
+        }
+    }
+    return hi;
 }
 
 /**
