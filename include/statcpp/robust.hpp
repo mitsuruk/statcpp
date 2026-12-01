@@ -40,6 +40,8 @@ namespace statcpp {
  * @note Used as a robust estimator of variance.
  *
  * @note Returns NaN if the input contains NaN, as R does (docs/NAN_POLICY.md).
+ * @note Returns NaN when infinite values make the median or a deviation undefined (for example
+ *       {Inf, Inf, 1}, whose deviations include Inf - Inf), as R's mad() gives NA.
  */
 template <typename Iterator>
 double mad(Iterator first, Iterator last)
@@ -68,6 +70,11 @@ double mad(Iterator first, Iterator last)
     abs_deviations.reserve(n);
     for (double val : sorted_data) {
         abs_deviations.push_back(std::abs(val - med));
+    }
+    if (detail::has_nan(abs_deviations.begin(), abs_deviations.end())) {
+        // +Inf and -Inf give a NaN median, and an infinite median gives Inf - Inf = NaN; sorting NaN is
+        // undefined behaviour, so the undefined result is NaN, as R's mad() gives NA
+        return std::numeric_limits<double>::quiet_NaN();
     }
 
     // Median of absolute deviations
@@ -540,6 +547,7 @@ inline std::vector<double> dffits(
  * @note A robust location estimator. Less affected by outliers.
  *
  * @note NaN values are removed before computing, as R does by default (docs/NAN_POLICY.md).
+ * @note Returns NaN if the data contain both +Inf and -Inf, whose average is undefined (R gives NaN).
  */
 template <typename Iterator>
 double hodges_lehmann(Iterator first, Iterator last)
@@ -568,6 +576,10 @@ double hodges_lehmann(Iterator first, Iterator last)
         for (std::size_t j = i; j < n; ++j) {
             pairwise_means.push_back((data[i] + data[j]) / 2.0);
         }
+    }
+    if (detail::has_nan(pairwise_means.begin(), pairwise_means.end())) {
+        // +Inf and -Inf together give the undefined average NaN; sorting it is undefined behaviour
+        return std::numeric_limits<double>::quiet_NaN();
     }
 
     std::sort(pairwise_means.begin(), pairwise_means.end());

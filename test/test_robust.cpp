@@ -430,3 +430,37 @@ TEST(DffitsV070Test, NaNEntryIsElementwise) {
         EXPECT_DOUBLE_EQ(with_nan[i], base[i]);
     }
 }
+
+// ============================================================================
+// v0.8.0: infinite values that make mad / hodges_lehmann undefined (review R111)
+// ============================================================================
+
+/**
+ * @brief Tests MAD when infinite values make a deviation undefined
+ * @test {Inf, Inf, 1} has median Inf and the deviation Inf - Inf = NaN, which was passed to std::sort
+ *       (undefined behaviour); R's mad(c(Inf, Inf, 1)) is NA. {-Inf, 1, 2, Inf} stays defined (Inf in R)
+ */
+TEST(MadV080Test, InfiniteDeviationGivesNaN) {
+    const double inf = std::numeric_limits<double>::infinity();
+    std::vector<double> undefined = {inf, inf, 1.0};
+    std::vector<double> centre_nan = {-inf, inf};  // median (-Inf + Inf) / 2 = NaN
+    std::vector<double> defined = {-inf, 1.0, 2.0, inf};
+    EXPECT_TRUE(std::isnan(statcpp::mad(undefined.begin(), undefined.end())));
+    EXPECT_TRUE(std::isnan(statcpp::mad(centre_nan.begin(), centre_nan.end())));
+    EXPECT_TRUE(std::isnan(statcpp::mad_scaled(undefined.begin(), undefined.end())));
+    EXPECT_EQ(statcpp::mad(defined.begin(), defined.end()), inf);
+}
+
+/**
+ * @brief Tests the Hodges-Lehmann estimator with both +Inf and -Inf
+ * @test The Walsh average of +Inf and -Inf is NaN and was sorted (undefined behaviour); R's
+ *       wilcox.test(c(Inf, -Inf, 1, 2, 3), conf.int = TRUE)$estimate is NaN. One-sided Inf stays defined
+ */
+TEST(HodgesLehmannV080Test, OppositeInfinitiesGiveNaN) {
+    const double inf = std::numeric_limits<double>::infinity();
+    std::vector<double> both = {inf, -inf, 1.0, 2.0, 3.0};
+    std::vector<double> one = {1.0, 2.0, 3.0, inf};
+    EXPECT_TRUE(std::isnan(statcpp::hodges_lehmann(both.begin(), both.end())));
+    // Walsh averages {1, 1.5, 2, 2, 2.5, 3, Inf x 4}: the median is (2.5 + 3) / 2
+    EXPECT_DOUBLE_EQ(statcpp::hodges_lehmann(one.begin(), one.end()), 2.75);
+}

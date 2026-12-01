@@ -43,6 +43,8 @@ namespace statcpp {
  * Used as a robust scale (dispersion) estimator.
  *
  * @note R と同じく、入力が NaN を含めば NaN を返す(docs-ja/NAN_POLICY.md)。
+ * @note 無限大で中央値や偏差が定まらない場合は NaN を返す(例: {Inf, Inf, 1} は偏差に Inf - Inf を含む).
+ *       R の mad() も NA を返す.
  */
 template <typename Iterator>
 double mad(Iterator first, Iterator last)
@@ -71,6 +73,11 @@ double mad(Iterator first, Iterator last)
     abs_deviations.reserve(n);
     for (double val : sorted_data) {
         abs_deviations.push_back(std::abs(val - med));
+    }
+    if (detail::has_nan(abs_deviations.begin(), abs_deviations.end())) {
+        // +Inf と -Inf で中央値が NaN に, 中央値が無限なら Inf - Inf = NaN になる. NaN の並べ替えは
+        // 未定義動作なので, 定まらない結果は NaN とする(R の mad() は NA)
+        return std::numeric_limits<double>::quiet_NaN();
     }
 
     // 絶対偏差の中央値
@@ -566,6 +573,7 @@ inline std::vector<double> dffits(
  * A robust location estimator. Less affected by outliers.
  *
  * @note R の既定と同じく、NaN を除去してから計算する(docs-ja/NAN_POLICY.md)。
+ * @note +Inf と -Inf を両方含むと平均が定まらないため NaN を返す(R も NaN).
  */
 template <typename Iterator>
 double hodges_lehmann(Iterator first, Iterator last)
@@ -594,6 +602,10 @@ double hodges_lehmann(Iterator first, Iterator last)
         for (std::size_t j = i; j < n; ++j) {
             pairwise_means.push_back((data[i] + data[j]) / 2.0);
         }
+    }
+    if (detail::has_nan(pairwise_means.begin(), pairwise_means.end())) {
+        // +Inf と -Inf がそろうと平均が定まらず NaN になる. NaN の並べ替えは未定義動作
+        return std::numeric_limits<double>::quiet_NaN();
     }
 
     std::sort(pairwise_means.begin(), pairwise_means.end());
