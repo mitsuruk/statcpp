@@ -617,3 +617,20 @@ TEST(DiscreteQuantileV080Test, HypergeomUpperTailCdf) {
 TEST(BetaincV080Test, BinomialCdfLargeN) {
     EXPECT_NEAR(statcpp::binomial_cdf(5000000, 10000000, 0.5), 0.50012615, 1e-6);
 }
+
+// ============================================================================
+// v0.8.0: NaN parameters outside the support (review R72)
+// ============================================================================
+
+/**
+ * @brief Tests that a NaN probability gives NaN even outside the support
+ * @test binomial_cdf(7, 5, NaN) returned 1 and bernoulli_cdf(1, NaN) returned 1; R's pbinom gives NaN
+ */
+TEST(DiscreteDistributionsV080Test, NaNParameterOutsideSupport) {
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    EXPECT_TRUE(std::isnan(statcpp::binomial_pmf(7, 5, nan)));
+    EXPECT_TRUE(std::isnan(statcpp::binomial_cdf(7, 5, nan)));
+    EXPECT_TRUE(std::isnan(statcpp::bernoulli_pmf(2, nan)));
+    EXPECT_TRUE(std::isnan(statcpp::bernoulli_cdf(1, nan)));
+    EXPECT_EQ(statcpp::binomial_cdf(7, 5, 0.3), 1.0);
+}

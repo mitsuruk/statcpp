@@ -88,6 +88,7 @@ inline double log_binomial_coef(std::uint64_t n, std::uint64_t k)
  * @param n Total number of elements
  * @param k Number of elements to choose
  * @return Value of C(n, k)
+ * @note Returns NaN if an argument is NaN, as R does (docs/NAN_POLICY.md).
  */
 inline double binomial_coef(std::uint64_t n, std::uint64_t k)
 {
@@ -109,9 +110,15 @@ inline double binomial_coef(std::uint64_t n, std::uint64_t k)
  * @param p Probability of success in each trial
  * @return Probability P(X = k)
  * @throw std::invalid_argument If p is outside [0, 1]
+ * @note Returns NaN if an argument is NaN, as R does (docs/NAN_POLICY.md).
  */
 inline double binomial_pmf(std::uint64_t k, std::uint64_t n, double p)
 {
+    // A NaN argument gives NaN, as in R, also where a shortcut (x outside the support, p = 0 or 1)
+    // would return a fixed value (docs/NAN_POLICY.md)
+    if (std::isnan(p)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (p < 0.0 || p > 1.0) {
         throw std::invalid_argument("statcpp::binomial_pmf: p must be in [0, 1]");
     }
@@ -137,6 +144,11 @@ inline double binomial_pmf(std::uint64_t k, std::uint64_t n, double p)
  */
 inline double binomial_cdf(std::uint64_t k, std::uint64_t n, double p)
 {
+    // A NaN argument gives NaN, as in R, also where a shortcut (x outside the support, p = 0 or 1)
+    // would return a fixed value (docs/NAN_POLICY.md)
+    if (std::isnan(p)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (p < 0.0 || p > 1.0) {
         throw std::invalid_argument("statcpp::binomial_cdf: p must be in [0, 1]");
     }
@@ -912,9 +924,15 @@ inline std::uint64_t nbinom_rand(double r, double p)
  * @param p Probability of success
  * @return Probability P(X = k)
  * @throw std::invalid_argument If p is outside [0, 1]
+ * @note Returns NaN if an argument is NaN, as R does (docs/NAN_POLICY.md).
  */
 inline double bernoulli_pmf(std::uint64_t k, double p)
 {
+    // A NaN argument gives NaN, as in R, also where a shortcut (x outside the support, p = 0 or 1)
+    // would return a fixed value (docs/NAN_POLICY.md)
+    if (std::isnan(p)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (p < 0.0 || p > 1.0) {
         throw std::invalid_argument("statcpp::bernoulli_pmf: p must be in [0, 1]");
     }
@@ -937,6 +955,11 @@ inline double bernoulli_pmf(std::uint64_t k, double p)
  */
 inline double bernoulli_cdf(std::uint64_t k, double p)
 {
+    // A NaN argument gives NaN, as in R, also where a shortcut (x outside the support, p = 0 or 1)
+    // would return a fixed value (docs/NAN_POLICY.md)
+    if (std::isnan(p)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (p < 0.0 || p > 1.0) {
         throw std::invalid_argument("statcpp::bernoulli_cdf: p must be in [0, 1]");
     }

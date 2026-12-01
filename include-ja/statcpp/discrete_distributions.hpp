@@ -86,6 +86,7 @@ inline double log_binomial_coef(std::uint64_t n, std::uint64_t k)
  * @param n 全体の要素数
  * @param k 選択する要素数
  * @return C(n, k)の値
+ * @note R と同じく, 引数が NaN なら NaN を返す(docs-ja/NAN_POLICY.md).
  */
 inline double binomial_coef(std::uint64_t n, std::uint64_t k)
 {
@@ -107,9 +108,15 @@ inline double binomial_coef(std::uint64_t n, std::uint64_t k)
  * @param p 各試行の成功確率
  * @return 確率 P(X = k)
  * @throw std::invalid_argument pが[0, 1]の範囲外の場合
+ * @note R と同じく, 引数が NaN なら NaN を返す(docs-ja/NAN_POLICY.md).
  */
 inline double binomial_pmf(std::uint64_t k, std::uint64_t n, double p)
 {
+    // R と同じく, 近道(台の外の x, p = 0 や 1)が固定値を返す場合も, NaN の引数は NaN を返す
+    // (docs-ja/NAN_POLICY.md)
+    if (std::isnan(p)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (p < 0.0 || p > 1.0) {
         throw std::invalid_argument("statcpp::binomial_pmf: p must be in [0, 1]");
     }
@@ -135,6 +142,11 @@ inline double binomial_pmf(std::uint64_t k, std::uint64_t n, double p)
  */
 inline double binomial_cdf(std::uint64_t k, std::uint64_t n, double p)
 {
+    // R と同じく, 近道(台の外の x, p = 0 や 1)が固定値を返す場合も, NaN の引数は NaN を返す
+    // (docs-ja/NAN_POLICY.md)
+    if (std::isnan(p)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (p < 0.0 || p > 1.0) {
         throw std::invalid_argument("statcpp::binomial_cdf: p must be in [0, 1]");
     }
@@ -907,9 +919,15 @@ inline std::uint64_t nbinom_rand(double r, double p)
  * @param p 成功確率
  * @return 確率 P(X = k)
  * @throw std::invalid_argument pが[0, 1]の範囲外の場合
+ * @note R と同じく, 引数が NaN なら NaN を返す(docs-ja/NAN_POLICY.md).
  */
 inline double bernoulli_pmf(std::uint64_t k, double p)
 {
+    // R と同じく, 近道(台の外の x, p = 0 や 1)が固定値を返す場合も, NaN の引数は NaN を返す
+    // (docs-ja/NAN_POLICY.md)
+    if (std::isnan(p)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (p < 0.0 || p > 1.0) {
         throw std::invalid_argument("statcpp::bernoulli_pmf: p must be in [0, 1]");
     }
@@ -932,6 +950,11 @@ inline double bernoulli_pmf(std::uint64_t k, double p)
  */
 inline double bernoulli_cdf(std::uint64_t k, double p)
 {
+    // R と同じく, 近道(台の外の x, p = 0 や 1)が固定値を返す場合も, NaN の引数は NaN を返す
+    // (docs-ja/NAN_POLICY.md)
+    if (std::isnan(p)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (p < 0.0 || p > 1.0) {
         throw std::invalid_argument("statcpp::bernoulli_cdf: p must be in [0, 1]");
     }

@@ -65,6 +65,11 @@ inline double uniform_pdf(double x, double a = 0.0, double b = 1.0)
  */
 inline double uniform_cdf(double x, double a = 0.0, double b = 1.0)
 {
+    // R と同じく, 近道(台の外の x, p = 0 や 1)が固定値を返す場合も, NaN の引数は NaN を返す
+    // (docs-ja/NAN_POLICY.md)
+    if (std::isnan(x) || std::isnan(a) || std::isnan(b)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (a >= b) {
         throw std::invalid_argument("statcpp::uniform_cdf: a must be less than b");
     }
@@ -169,6 +174,7 @@ inline double normal_pdf(double x, double mu = 0.0, double sigma = 1.0)
  * @param sigma 標準偏差（デフォルト: 1.0）
  * @return 累積確率
  * @throws std::invalid_argument sigma <= 0 の場合
+ * @note R と同じく, 引数が NaN なら NaN を返す(docs-ja/NAN_POLICY.md).
  */
 inline double normal_cdf(double x, double mu = 0.0, double sigma = 1.0)
 {
@@ -197,6 +203,11 @@ inline double normal_cdf(double x, double mu = 0.0, double sigma = 1.0)
  */
 inline double normal_quantile(double p, double mu = 0.0, double sigma = 1.0)
 {
+    // R と同じく, 近道(台の外の x, p = 0 や 1)が固定値を返す場合も, NaN の引数は NaN を返す
+    // (docs-ja/NAN_POLICY.md)
+    if (std::isnan(p) || std::isnan(mu) || std::isnan(sigma)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (sigma <= 0.0) {
         throw std::invalid_argument("statcpp::normal_quantile: sigma must be positive");
     }
@@ -261,9 +272,15 @@ inline double normal_rand(double mu = 0.0, double sigma = 1.0)
  * @param lambda 率パラメータ（デフォルト: 1.0）
  * @return 確率密度
  * @throws std::invalid_argument lambda <= 0 の場合
+ * @note R と同じく, 引数が NaN なら NaN を返す(docs-ja/NAN_POLICY.md).
  */
 inline double exponential_pdf(double x, double lambda = 1.0)
 {
+    // R と同じく, 近道(台の外の x, p = 0 や 1)が固定値を返す場合も, NaN の引数は NaN を返す
+    // (docs-ja/NAN_POLICY.md)
+    if (std::isnan(x) || std::isnan(lambda)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (lambda <= 0.0) {
         throw std::invalid_argument("statcpp::exponential_pdf: lambda must be positive");
     }
@@ -280,9 +297,15 @@ inline double exponential_pdf(double x, double lambda = 1.0)
  * @param lambda 率パラメータ（デフォルト: 1.0）
  * @return 累積確率
  * @throws std::invalid_argument lambda <= 0 の場合
+ * @note R と同じく, 引数が NaN なら NaN を返す(docs-ja/NAN_POLICY.md).
  */
 inline double exponential_cdf(double x, double lambda = 1.0)
 {
+    // R と同じく, 近道(台の外の x, p = 0 や 1)が固定値を返す場合も, NaN の引数は NaN を返す
+    // (docs-ja/NAN_POLICY.md)
+    if (std::isnan(x) || std::isnan(lambda)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (lambda <= 0.0) {
         throw std::invalid_argument("statcpp::exponential_cdf: lambda must be positive");
     }
@@ -302,6 +325,11 @@ inline double exponential_cdf(double x, double lambda = 1.0)
  */
 inline double exponential_quantile(double p, double lambda = 1.0)
 {
+    // R と同じく, 近道(台の外の x, p = 0 や 1)が固定値を返す場合も, NaN の引数は NaN を返す
+    // (docs-ja/NAN_POLICY.md)
+    if (std::isnan(p) || std::isnan(lambda)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (lambda <= 0.0) {
         throw std::invalid_argument("statcpp::exponential_quantile: lambda must be positive");
     }
@@ -365,9 +393,15 @@ inline double exponential_rand(double lambda = 1.0)
  * @param rate 率パラメータ β（デフォルト: 1.0）
  * @return 確率密度
  * @throws std::invalid_argument shape <= 0 または rate <= 0 の場合
+ * @note R と同じく, 引数が NaN なら NaN を返す(docs-ja/NAN_POLICY.md).
  */
 inline double gamma_pdf(double x, double shape, double rate = 1.0)
 {
+    // R と同じく, 近道(台の外の x, p = 0 や 1)が固定値を返す場合も, NaN の引数は NaN を返す
+    // (docs-ja/NAN_POLICY.md)
+    if (std::isnan(x) || std::isnan(shape) || std::isnan(rate)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (shape <= 0.0) {
         throw std::invalid_argument("statcpp::gamma_pdf: shape must be positive");
     }
@@ -395,9 +429,15 @@ inline double gamma_pdf(double x, double shape, double rate = 1.0)
  * @return 累積確率
  * @throws std::invalid_argument shape <= 0 または rate <= 0 の場合
  * @throws std::runtime_error 不完全ガンマ関数の級数が収束しない場合(形状が約 1e12 を超える場合)
+ * @note R と同じく, 引数が NaN なら NaN を返す(docs-ja/NAN_POLICY.md).
  */
 inline double gamma_cdf(double x, double shape, double rate = 1.0)
 {
+    // R と同じく, 近道(台の外の x, p = 0 や 1)が固定値を返す場合も, NaN の引数は NaN を返す
+    // (docs-ja/NAN_POLICY.md)
+    if (std::isnan(x) || std::isnan(shape) || std::isnan(rate)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (shape <= 0.0) {
         throw std::invalid_argument("statcpp::gamma_cdf: shape must be positive");
     }
@@ -421,9 +461,15 @@ inline double gamma_cdf(double x, double shape, double rate = 1.0)
  * @return 上側確率 P(X > x)
  * @throws std::invalid_argument shape <= 0 または rate <= 0 の場合
  * @throws std::runtime_error 不完全ガンマ関数の級数が収束しない場合(形状が約 1e12 を超える場合)
+ * @note R と同じく, 引数が NaN なら NaN を返す(docs-ja/NAN_POLICY.md).
  */
 inline double gamma_sf(double x, double shape, double rate = 1.0)
 {
+    // R と同じく, 近道(台の外の x, p = 0 や 1)が固定値を返す場合も, NaN の引数は NaN を返す
+    // (docs-ja/NAN_POLICY.md)
+    if (std::isnan(x) || std::isnan(shape) || std::isnan(rate)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (shape <= 0.0) {
         throw std::invalid_argument("statcpp::gamma_sf: shape must be positive");
     }
@@ -447,6 +493,11 @@ inline double gamma_sf(double x, double shape, double rate = 1.0)
  */
 inline double gamma_quantile(double p, double shape, double rate = 1.0)
 {
+    // R と同じく, 近道(台の外の x, p = 0 や 1)が固定値を返す場合も, NaN の引数は NaN を返す
+    // (docs-ja/NAN_POLICY.md)
+    if (std::isnan(p) || std::isnan(shape) || std::isnan(rate)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (shape <= 0.0) {
         throw std::invalid_argument("statcpp::gamma_quantile: shape must be positive");
     }
@@ -520,9 +571,15 @@ inline double gamma_rand(double shape, double rate = 1.0)
  * @param beta_param 形状パラメータ β
  * @return 確率密度
  * @throws std::invalid_argument alpha <= 0 または beta_param <= 0 の場合
+ * @note R と同じく, 引数が NaN なら NaN を返す(docs-ja/NAN_POLICY.md).
  */
 inline double beta_pdf(double x, double alpha, double beta_param)
 {
+    // R と同じく, 近道(台の外の x, p = 0 や 1)が固定値を返す場合も, NaN の引数は NaN を返す
+    // (docs-ja/NAN_POLICY.md)
+    if (std::isnan(x) || std::isnan(alpha) || std::isnan(beta_param)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (alpha <= 0.0) {
         throw std::invalid_argument("statcpp::beta_pdf: alpha must be positive");
     }
@@ -554,9 +611,15 @@ inline double beta_pdf(double x, double alpha, double beta_param)
  * @param beta_param 形状パラメータ β
  * @return 累積確率
  * @throws std::invalid_argument alpha <= 0 または beta_param <= 0 の場合
+ * @note R と同じく, 引数が NaN なら NaN を返す(docs-ja/NAN_POLICY.md).
  */
 inline double beta_cdf(double x, double alpha, double beta_param)
 {
+    // R と同じく, 近道(台の外の x, p = 0 や 1)が固定値を返す場合も, NaN の引数は NaN を返す
+    // (docs-ja/NAN_POLICY.md)
+    if (std::isnan(x) || std::isnan(alpha) || std::isnan(beta_param)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (alpha <= 0.0) {
         throw std::invalid_argument("statcpp::beta_cdf: alpha must be positive");
     }
@@ -581,6 +644,11 @@ inline double beta_cdf(double x, double alpha, double beta_param)
  */
 inline double beta_quantile(double p, double alpha, double beta_param)
 {
+    // R と同じく, 近道(台の外の x, p = 0 や 1)が固定値を返す場合も, NaN の引数は NaN を返す
+    // (docs-ja/NAN_POLICY.md)
+    if (std::isnan(p) || std::isnan(alpha) || std::isnan(beta_param)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (alpha <= 0.0) {
         throw std::invalid_argument("statcpp::beta_quantile: alpha must be positive");
     }
@@ -712,9 +780,15 @@ inline double beta_rand(double alpha, double beta_param)
  * @param df 自由度
  * @return 確率密度
  * @throws std::invalid_argument df <= 0 の場合
+ * @note R と同じく, 引数が NaN なら NaN を返す(docs-ja/NAN_POLICY.md).
  */
 inline double chisq_pdf(double x, double df)
 {
+    // R と同じく, 近道(台の外の x, p = 0 や 1)が固定値を返す場合も, NaN の引数は NaN を返す
+    // (docs-ja/NAN_POLICY.md)
+    if (std::isnan(x) || std::isnan(df)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (df <= 0.0) {
         throw std::invalid_argument("statcpp::chisq_pdf: df must be positive");
     }
@@ -733,9 +807,15 @@ inline double chisq_pdf(double x, double df)
  * @return 累積確率
  * @throws std::invalid_argument df <= 0 の場合
  * @throws std::runtime_error 不完全ガンマ関数の級数が収束しない場合(形状が約 1e12 を超える場合)
+ * @note R と同じく, 引数が NaN なら NaN を返す(docs-ja/NAN_POLICY.md).
  */
 inline double chisq_cdf(double x, double df)
 {
+    // R と同じく, 近道(台の外の x, p = 0 や 1)が固定値を返す場合も, NaN の引数は NaN を返す
+    // (docs-ja/NAN_POLICY.md)
+    if (std::isnan(x) || std::isnan(df)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (df <= 0.0) {
         throw std::invalid_argument("statcpp::chisq_cdf: df must be positive");
     }
@@ -754,9 +834,15 @@ inline double chisq_cdf(double x, double df)
  * @return 上側確率 P(X > x)
  * @throws std::invalid_argument df <= 0 の場合
  * @throws std::runtime_error 不完全ガンマ関数の級数が収束しない場合(形状が約 1e12 を超える場合)
+ * @note R と同じく, 引数が NaN なら NaN を返す(docs-ja/NAN_POLICY.md).
  */
 inline double chisq_sf(double x, double df)
 {
+    // R と同じく, 近道(台の外の x, p = 0 や 1)が固定値を返す場合も, NaN の引数は NaN を返す
+    // (docs-ja/NAN_POLICY.md)
+    if (std::isnan(x) || std::isnan(df)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (df <= 0.0) {
         throw std::invalid_argument("statcpp::chisq_sf: df must be positive");
     }
@@ -774,6 +860,11 @@ inline double chisq_sf(double x, double df)
  */
 inline double chisq_quantile(double p, double df)
 {
+    // R と同じく, 近道(台の外の x, p = 0 や 1)が固定値を返す場合も, NaN の引数は NaN を返す
+    // (docs-ja/NAN_POLICY.md)
+    if (std::isnan(p) || std::isnan(df)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (df <= 0.0) {
         throw std::invalid_argument("statcpp::chisq_quantile: df must be positive");
     }
@@ -1014,9 +1105,15 @@ inline double t_rand(double df)
  * @param df2 第2自由度
  * @return 確率密度
  * @throws std::invalid_argument df1 <= 0 または df2 <= 0 の場合
+ * @note R と同じく, 引数が NaN なら NaN を返す(docs-ja/NAN_POLICY.md).
  */
 inline double f_pdf(double x, double df1, double df2)
 {
+    // R と同じく, 近道(台の外の x, p = 0 や 1)が固定値を返す場合も, NaN の引数は NaN を返す
+    // (docs-ja/NAN_POLICY.md)
+    if (std::isnan(x) || std::isnan(df1) || std::isnan(df2)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (df1 <= 0.0) {
         throw std::invalid_argument("statcpp::f_pdf: df1 must be positive");
     }
@@ -1044,9 +1141,15 @@ inline double f_pdf(double x, double df1, double df2)
  * @param df2 第2自由度
  * @return 累積確率
  * @throws std::invalid_argument df1 <= 0 または df2 <= 0 の場合
+ * @note R と同じく, 引数が NaN なら NaN を返す(docs-ja/NAN_POLICY.md).
  */
 inline double f_cdf(double x, double df1, double df2)
 {
+    // R と同じく, 近道(台の外の x, p = 0 や 1)が固定値を返す場合も, NaN の引数は NaN を返す
+    // (docs-ja/NAN_POLICY.md)
+    if (std::isnan(x) || std::isnan(df1) || std::isnan(df2)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (df1 <= 0.0) {
         throw std::invalid_argument("statcpp::f_cdf: df1 must be positive");
     }
@@ -1073,6 +1176,11 @@ inline double f_cdf(double x, double df1, double df2)
  */
 inline double f_sf(double x, double df1, double df2)
 {
+    // R と同じく, 近道(台の外の x, p = 0 や 1)が固定値を返す場合も, NaN の引数は NaN を返す
+    // (docs-ja/NAN_POLICY.md)
+    if (std::isnan(x) || std::isnan(df1) || std::isnan(df2)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (df1 <= 0.0) {
         throw std::invalid_argument("statcpp::f_sf: df1 must be positive");
     }
@@ -1184,9 +1292,15 @@ inline double f_rand(double df1, double df2)
  * @param sigma 対数標準偏差（デフォルト: 1.0）
  * @return 確率密度
  * @throws std::invalid_argument sigma <= 0 の場合
+ * @note R と同じく, 引数が NaN なら NaN を返す(docs-ja/NAN_POLICY.md).
  */
 inline double lognormal_pdf(double x, double mu = 0.0, double sigma = 1.0)
 {
+    // R と同じく, 近道(台の外の x, p = 0 や 1)が固定値を返す場合も, NaN の引数は NaN を返す
+    // (docs-ja/NAN_POLICY.md)
+    if (std::isnan(x) || std::isnan(mu) || std::isnan(sigma)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (sigma <= 0.0) {
         throw std::invalid_argument("statcpp::lognormal_pdf: sigma must be positive");
     }
@@ -1208,9 +1322,15 @@ inline double lognormal_pdf(double x, double mu = 0.0, double sigma = 1.0)
  * @param sigma 対数標準偏差（デフォルト: 1.0）
  * @return 累積確率
  * @throws std::invalid_argument sigma <= 0 の場合
+ * @note R と同じく, 引数が NaN なら NaN を返す(docs-ja/NAN_POLICY.md).
  */
 inline double lognormal_cdf(double x, double mu = 0.0, double sigma = 1.0)
 {
+    // R と同じく, 近道(台の外の x, p = 0 や 1)が固定値を返す場合も, NaN の引数は NaN を返す
+    // (docs-ja/NAN_POLICY.md)
+    if (std::isnan(x) || std::isnan(mu) || std::isnan(sigma)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (sigma <= 0.0) {
         throw std::invalid_argument("statcpp::lognormal_cdf: sigma must be positive");
     }
@@ -1234,6 +1354,11 @@ inline double lognormal_cdf(double x, double mu = 0.0, double sigma = 1.0)
  */
 inline double lognormal_quantile(double p, double mu = 0.0, double sigma = 1.0)
 {
+    // R と同じく, 近道(台の外の x, p = 0 や 1)が固定値を返す場合も, NaN の引数は NaN を返す
+    // (docs-ja/NAN_POLICY.md)
+    if (std::isnan(p) || std::isnan(mu) || std::isnan(sigma)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (sigma <= 0.0) {
         throw std::invalid_argument("statcpp::lognormal_quantile: sigma must be positive");
     }
@@ -1302,6 +1427,11 @@ inline double lognormal_rand(double mu = 0.0, double sigma = 1.0)
  */
 inline double weibull_pdf(double x, double shape, double scale = 1.0)
 {
+    // R と同じく, 近道(台の外の x, p = 0 や 1)が固定値を返す場合も, NaN の引数は NaN を返す
+    // (docs-ja/NAN_POLICY.md)
+    if (std::isnan(x) || std::isnan(shape) || std::isnan(scale)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (shape <= 0.0) {
         throw std::invalid_argument("statcpp::weibull_pdf: shape must be positive");
     }
@@ -1369,6 +1499,11 @@ inline double weibull_cdf(double x, double shape, double scale = 1.0)
  */
 inline double weibull_quantile(double p, double shape, double scale = 1.0)
 {
+    // R と同じく, 近道(台の外の x, p = 0 や 1)が固定値を返す場合も, NaN の引数は NaN を返す
+    // (docs-ja/NAN_POLICY.md)
+    if (std::isnan(p) || std::isnan(shape) || std::isnan(scale)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (shape <= 0.0) {
         throw std::invalid_argument("statcpp::weibull_quantile: shape must be positive");
     }

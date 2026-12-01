@@ -66,6 +66,11 @@ inline double uniform_pdf(double x, double a = 0.0, double b = 1.0)
  */
 inline double uniform_cdf(double x, double a = 0.0, double b = 1.0)
 {
+    // A NaN argument gives NaN, as in R, also where a shortcut (x outside the support, p = 0 or 1)
+    // would return a fixed value (docs/NAN_POLICY.md)
+    if (std::isnan(x) || std::isnan(a) || std::isnan(b)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (a >= b) {
         throw std::invalid_argument("statcpp::uniform_cdf: a must be less than b");
     }
@@ -170,6 +175,7 @@ inline double normal_pdf(double x, double mu = 0.0, double sigma = 1.0)
  * @param sigma Standard deviation (default: 1.0)
  * @return Cumulative probability
  * @throws std::invalid_argument If sigma <= 0
+ * @note Returns NaN if an argument is NaN, as R does (docs/NAN_POLICY.md).
  */
 inline double normal_cdf(double x, double mu = 0.0, double sigma = 1.0)
 {
@@ -199,6 +205,11 @@ inline double normal_cdf(double x, double mu = 0.0, double sigma = 1.0)
  */
 inline double normal_quantile(double p, double mu = 0.0, double sigma = 1.0)
 {
+    // A NaN argument gives NaN, as in R, also where a shortcut (x outside the support, p = 0 or 1)
+    // would return a fixed value (docs/NAN_POLICY.md)
+    if (std::isnan(p) || std::isnan(mu) || std::isnan(sigma)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (sigma <= 0.0) {
         throw std::invalid_argument("statcpp::normal_quantile: sigma must be positive");
     }
@@ -263,9 +274,15 @@ inline double normal_rand(double mu = 0.0, double sigma = 1.0)
  * @param lambda Rate parameter (default: 1.0)
  * @return Probability density
  * @throws std::invalid_argument If lambda <= 0
+ * @note Returns NaN if an argument is NaN, as R does (docs/NAN_POLICY.md).
  */
 inline double exponential_pdf(double x, double lambda = 1.0)
 {
+    // A NaN argument gives NaN, as in R, also where a shortcut (x outside the support, p = 0 or 1)
+    // would return a fixed value (docs/NAN_POLICY.md)
+    if (std::isnan(x) || std::isnan(lambda)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (lambda <= 0.0) {
         throw std::invalid_argument("statcpp::exponential_pdf: lambda must be positive");
     }
@@ -282,9 +299,15 @@ inline double exponential_pdf(double x, double lambda = 1.0)
  * @param lambda Rate parameter (default: 1.0)
  * @return Cumulative probability
  * @throws std::invalid_argument If lambda <= 0
+ * @note Returns NaN if an argument is NaN, as R does (docs/NAN_POLICY.md).
  */
 inline double exponential_cdf(double x, double lambda = 1.0)
 {
+    // A NaN argument gives NaN, as in R, also where a shortcut (x outside the support, p = 0 or 1)
+    // would return a fixed value (docs/NAN_POLICY.md)
+    if (std::isnan(x) || std::isnan(lambda)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (lambda <= 0.0) {
         throw std::invalid_argument("statcpp::exponential_cdf: lambda must be positive");
     }
@@ -304,6 +327,11 @@ inline double exponential_cdf(double x, double lambda = 1.0)
  */
 inline double exponential_quantile(double p, double lambda = 1.0)
 {
+    // A NaN argument gives NaN, as in R, also where a shortcut (x outside the support, p = 0 or 1)
+    // would return a fixed value (docs/NAN_POLICY.md)
+    if (std::isnan(p) || std::isnan(lambda)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (lambda <= 0.0) {
         throw std::invalid_argument("statcpp::exponential_quantile: lambda must be positive");
     }
@@ -367,9 +395,15 @@ inline double exponential_rand(double lambda = 1.0)
  * @param rate Rate parameter beta (default: 1.0)
  * @return Probability density
  * @throws std::invalid_argument If shape <= 0 or rate <= 0
+ * @note Returns NaN if an argument is NaN, as R does (docs/NAN_POLICY.md).
  */
 inline double gamma_pdf(double x, double shape, double rate = 1.0)
 {
+    // A NaN argument gives NaN, as in R, also where a shortcut (x outside the support, p = 0 or 1)
+    // would return a fixed value (docs/NAN_POLICY.md)
+    if (std::isnan(x) || std::isnan(shape) || std::isnan(rate)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (shape <= 0.0) {
         throw std::invalid_argument("statcpp::gamma_pdf: shape must be positive");
     }
@@ -397,9 +431,15 @@ inline double gamma_pdf(double x, double shape, double rate = 1.0)
  * @return Cumulative probability
  * @throws std::invalid_argument If shape <= 0 or rate <= 0
  * @throws std::runtime_error If the incomplete gamma series does not converge (shapes above about 1e12)
+ * @note Returns NaN if an argument is NaN, as R does (docs/NAN_POLICY.md).
  */
 inline double gamma_cdf(double x, double shape, double rate = 1.0)
 {
+    // A NaN argument gives NaN, as in R, also where a shortcut (x outside the support, p = 0 or 1)
+    // would return a fixed value (docs/NAN_POLICY.md)
+    if (std::isnan(x) || std::isnan(shape) || std::isnan(rate)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (shape <= 0.0) {
         throw std::invalid_argument("statcpp::gamma_cdf: shape must be positive");
     }
@@ -423,9 +463,15 @@ inline double gamma_cdf(double x, double shape, double rate = 1.0)
  * @return Upper tail probability P(X > x)
  * @throws std::invalid_argument If shape <= 0 or rate <= 0
  * @throws std::runtime_error If the incomplete gamma series does not converge (shapes above about 1e12)
+ * @note Returns NaN if an argument is NaN, as R does (docs/NAN_POLICY.md).
  */
 inline double gamma_sf(double x, double shape, double rate = 1.0)
 {
+    // A NaN argument gives NaN, as in R, also where a shortcut (x outside the support, p = 0 or 1)
+    // would return a fixed value (docs/NAN_POLICY.md)
+    if (std::isnan(x) || std::isnan(shape) || std::isnan(rate)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (shape <= 0.0) {
         throw std::invalid_argument("statcpp::gamma_sf: shape must be positive");
     }
@@ -449,6 +495,11 @@ inline double gamma_sf(double x, double shape, double rate = 1.0)
  */
 inline double gamma_quantile(double p, double shape, double rate = 1.0)
 {
+    // A NaN argument gives NaN, as in R, also where a shortcut (x outside the support, p = 0 or 1)
+    // would return a fixed value (docs/NAN_POLICY.md)
+    if (std::isnan(p) || std::isnan(shape) || std::isnan(rate)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (shape <= 0.0) {
         throw std::invalid_argument("statcpp::gamma_quantile: shape must be positive");
     }
@@ -522,9 +573,15 @@ inline double gamma_rand(double shape, double rate = 1.0)
  * @param beta_param Shape parameter beta
  * @return Probability density
  * @throws std::invalid_argument If alpha <= 0 or beta_param <= 0
+ * @note Returns NaN if an argument is NaN, as R does (docs/NAN_POLICY.md).
  */
 inline double beta_pdf(double x, double alpha, double beta_param)
 {
+    // A NaN argument gives NaN, as in R, also where a shortcut (x outside the support, p = 0 or 1)
+    // would return a fixed value (docs/NAN_POLICY.md)
+    if (std::isnan(x) || std::isnan(alpha) || std::isnan(beta_param)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (alpha <= 0.0) {
         throw std::invalid_argument("statcpp::beta_pdf: alpha must be positive");
     }
@@ -556,9 +613,15 @@ inline double beta_pdf(double x, double alpha, double beta_param)
  * @param beta_param Shape parameter beta
  * @return Cumulative probability
  * @throws std::invalid_argument If alpha <= 0 or beta_param <= 0
+ * @note Returns NaN if an argument is NaN, as R does (docs/NAN_POLICY.md).
  */
 inline double beta_cdf(double x, double alpha, double beta_param)
 {
+    // A NaN argument gives NaN, as in R, also where a shortcut (x outside the support, p = 0 or 1)
+    // would return a fixed value (docs/NAN_POLICY.md)
+    if (std::isnan(x) || std::isnan(alpha) || std::isnan(beta_param)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (alpha <= 0.0) {
         throw std::invalid_argument("statcpp::beta_cdf: alpha must be positive");
     }
@@ -583,6 +646,11 @@ inline double beta_cdf(double x, double alpha, double beta_param)
  */
 inline double beta_quantile(double p, double alpha, double beta_param)
 {
+    // A NaN argument gives NaN, as in R, also where a shortcut (x outside the support, p = 0 or 1)
+    // would return a fixed value (docs/NAN_POLICY.md)
+    if (std::isnan(p) || std::isnan(alpha) || std::isnan(beta_param)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (alpha <= 0.0) {
         throw std::invalid_argument("statcpp::beta_quantile: alpha must be positive");
     }
@@ -717,9 +785,15 @@ inline double beta_rand(double alpha, double beta_param)
  * @param df Degrees of freedom
  * @return Probability density
  * @throws std::invalid_argument If df <= 0
+ * @note Returns NaN if an argument is NaN, as R does (docs/NAN_POLICY.md).
  */
 inline double chisq_pdf(double x, double df)
 {
+    // A NaN argument gives NaN, as in R, also where a shortcut (x outside the support, p = 0 or 1)
+    // would return a fixed value (docs/NAN_POLICY.md)
+    if (std::isnan(x) || std::isnan(df)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (df <= 0.0) {
         throw std::invalid_argument("statcpp::chisq_pdf: df must be positive");
     }
@@ -738,9 +812,15 @@ inline double chisq_pdf(double x, double df)
  * @return Cumulative probability
  * @throws std::invalid_argument If df <= 0
  * @throws std::runtime_error If the incomplete gamma series does not converge (shapes above about 1e12)
+ * @note Returns NaN if an argument is NaN, as R does (docs/NAN_POLICY.md).
  */
 inline double chisq_cdf(double x, double df)
 {
+    // A NaN argument gives NaN, as in R, also where a shortcut (x outside the support, p = 0 or 1)
+    // would return a fixed value (docs/NAN_POLICY.md)
+    if (std::isnan(x) || std::isnan(df)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (df <= 0.0) {
         throw std::invalid_argument("statcpp::chisq_cdf: df must be positive");
     }
@@ -759,9 +839,15 @@ inline double chisq_cdf(double x, double df)
  * @return Upper tail probability P(X > x)
  * @throws std::invalid_argument If df <= 0
  * @throws std::runtime_error If the incomplete gamma series does not converge (shapes above about 1e12)
+ * @note Returns NaN if an argument is NaN, as R does (docs/NAN_POLICY.md).
  */
 inline double chisq_sf(double x, double df)
 {
+    // A NaN argument gives NaN, as in R, also where a shortcut (x outside the support, p = 0 or 1)
+    // would return a fixed value (docs/NAN_POLICY.md)
+    if (std::isnan(x) || std::isnan(df)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (df <= 0.0) {
         throw std::invalid_argument("statcpp::chisq_sf: df must be positive");
     }
@@ -779,6 +865,11 @@ inline double chisq_sf(double x, double df)
  */
 inline double chisq_quantile(double p, double df)
 {
+    // A NaN argument gives NaN, as in R, also where a shortcut (x outside the support, p = 0 or 1)
+    // would return a fixed value (docs/NAN_POLICY.md)
+    if (std::isnan(p) || std::isnan(df)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (df <= 0.0) {
         throw std::invalid_argument("statcpp::chisq_quantile: df must be positive");
     }
@@ -1021,9 +1112,15 @@ inline double t_rand(double df)
  * @param df2 Second degrees of freedom
  * @return Probability density
  * @throws std::invalid_argument If df1 <= 0 or df2 <= 0
+ * @note Returns NaN if an argument is NaN, as R does (docs/NAN_POLICY.md).
  */
 inline double f_pdf(double x, double df1, double df2)
 {
+    // A NaN argument gives NaN, as in R, also where a shortcut (x outside the support, p = 0 or 1)
+    // would return a fixed value (docs/NAN_POLICY.md)
+    if (std::isnan(x) || std::isnan(df1) || std::isnan(df2)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (df1 <= 0.0) {
         throw std::invalid_argument("statcpp::f_pdf: df1 must be positive");
     }
@@ -1051,9 +1148,15 @@ inline double f_pdf(double x, double df1, double df2)
  * @param df2 Second degrees of freedom
  * @return Cumulative probability
  * @throws std::invalid_argument If df1 <= 0 or df2 <= 0
+ * @note Returns NaN if an argument is NaN, as R does (docs/NAN_POLICY.md).
  */
 inline double f_cdf(double x, double df1, double df2)
 {
+    // A NaN argument gives NaN, as in R, also where a shortcut (x outside the support, p = 0 or 1)
+    // would return a fixed value (docs/NAN_POLICY.md)
+    if (std::isnan(x) || std::isnan(df1) || std::isnan(df2)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (df1 <= 0.0) {
         throw std::invalid_argument("statcpp::f_cdf: df1 must be positive");
     }
@@ -1081,6 +1184,11 @@ inline double f_cdf(double x, double df1, double df2)
  */
 inline double f_sf(double x, double df1, double df2)
 {
+    // A NaN argument gives NaN, as in R, also where a shortcut (x outside the support, p = 0 or 1)
+    // would return a fixed value (docs/NAN_POLICY.md)
+    if (std::isnan(x) || std::isnan(df1) || std::isnan(df2)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (df1 <= 0.0) {
         throw std::invalid_argument("statcpp::f_sf: df1 must be positive");
     }
@@ -1192,9 +1300,15 @@ inline double f_rand(double df1, double df2)
  * @param sigma Log-standard deviation (default: 1.0)
  * @return Probability density
  * @throws std::invalid_argument If sigma <= 0
+ * @note Returns NaN if an argument is NaN, as R does (docs/NAN_POLICY.md).
  */
 inline double lognormal_pdf(double x, double mu = 0.0, double sigma = 1.0)
 {
+    // A NaN argument gives NaN, as in R, also where a shortcut (x outside the support, p = 0 or 1)
+    // would return a fixed value (docs/NAN_POLICY.md)
+    if (std::isnan(x) || std::isnan(mu) || std::isnan(sigma)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (sigma <= 0.0) {
         throw std::invalid_argument("statcpp::lognormal_pdf: sigma must be positive");
     }
@@ -1216,9 +1330,15 @@ inline double lognormal_pdf(double x, double mu = 0.0, double sigma = 1.0)
  * @param sigma Log-standard deviation (default: 1.0)
  * @return Cumulative probability
  * @throws std::invalid_argument If sigma <= 0
+ * @note Returns NaN if an argument is NaN, as R does (docs/NAN_POLICY.md).
  */
 inline double lognormal_cdf(double x, double mu = 0.0, double sigma = 1.0)
 {
+    // A NaN argument gives NaN, as in R, also where a shortcut (x outside the support, p = 0 or 1)
+    // would return a fixed value (docs/NAN_POLICY.md)
+    if (std::isnan(x) || std::isnan(mu) || std::isnan(sigma)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (sigma <= 0.0) {
         throw std::invalid_argument("statcpp::lognormal_cdf: sigma must be positive");
     }
@@ -1242,6 +1362,11 @@ inline double lognormal_cdf(double x, double mu = 0.0, double sigma = 1.0)
  */
 inline double lognormal_quantile(double p, double mu = 0.0, double sigma = 1.0)
 {
+    // A NaN argument gives NaN, as in R, also where a shortcut (x outside the support, p = 0 or 1)
+    // would return a fixed value (docs/NAN_POLICY.md)
+    if (std::isnan(p) || std::isnan(mu) || std::isnan(sigma)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (sigma <= 0.0) {
         throw std::invalid_argument("statcpp::lognormal_quantile: sigma must be positive");
     }
@@ -1310,6 +1435,11 @@ inline double lognormal_rand(double mu = 0.0, double sigma = 1.0)
  */
 inline double weibull_pdf(double x, double shape, double scale = 1.0)
 {
+    // A NaN argument gives NaN, as in R, also where a shortcut (x outside the support, p = 0 or 1)
+    // would return a fixed value (docs/NAN_POLICY.md)
+    if (std::isnan(x) || std::isnan(shape) || std::isnan(scale)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (shape <= 0.0) {
         throw std::invalid_argument("statcpp::weibull_pdf: shape must be positive");
     }
@@ -1377,6 +1507,11 @@ inline double weibull_cdf(double x, double shape, double scale = 1.0)
  */
 inline double weibull_quantile(double p, double shape, double scale = 1.0)
 {
+    // A NaN argument gives NaN, as in R, also where a shortcut (x outside the support, p = 0 or 1)
+    // would return a fixed value (docs/NAN_POLICY.md)
+    if (std::isnan(p) || std::isnan(shape) || std::isnan(scale)) {
+        return std::numeric_limits<double>::quiet_NaN();
+    }
     if (shape <= 0.0) {
         throw std::invalid_argument("statcpp::weibull_quantile: shape must be positive");
     }

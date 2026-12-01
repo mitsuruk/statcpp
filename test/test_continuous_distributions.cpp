@@ -794,3 +794,47 @@ TEST(BetaincV080Test, DistributionsAtLargeShapes) {
     EXPECT_NEAR(statcpp::f_cdf(1.0, 9999999.0, 9999999.0), 0.5, 1e-6);
     EXPECT_NEAR(statcpp::f_sf(1.0, 9999999.0, 9999999.0), 0.5, 1e-6);
 }
+
+// ============================================================================
+// v0.8.0: NaN parameters outside the support (review R72)
+// ============================================================================
+
+/**
+ * @brief Tests that a NaN parameter gives NaN even where a shortcut returned a fixed value
+ * @test x outside the support returned 0, 1 or Inf before the parameters were looked at, so
+ *       exponential_cdf(-1, NaN) was 0 and gamma_sf(0, NaN, 1) was 1; R returns NaN for any NaN argument
+ */
+TEST(DistributionsV080Test, NaNParameterOutsideSupport) {
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    const double inf = std::numeric_limits<double>::infinity();
+    EXPECT_TRUE(std::isnan(statcpp::uniform_cdf(2.0, nan, 1.0)));
+    EXPECT_TRUE(std::isnan(statcpp::uniform_cdf(-1.0, 0.0, nan)));
+    EXPECT_TRUE(std::isnan(statcpp::normal_quantile(0.0, nan, 1.0)));
+    EXPECT_TRUE(std::isnan(statcpp::normal_quantile(1.0, 0.0, nan)));
+    EXPECT_TRUE(std::isnan(statcpp::exponential_pdf(-1.0, nan)));
+    EXPECT_TRUE(std::isnan(statcpp::exponential_cdf(-inf, nan)));
+    EXPECT_TRUE(std::isnan(statcpp::exponential_quantile(1.0, nan)));
+    EXPECT_TRUE(std::isnan(statcpp::gamma_pdf(0.0, nan, 1.0)));
+    EXPECT_TRUE(std::isnan(statcpp::gamma_cdf(-1.0, 2.0, nan)));
+    EXPECT_TRUE(std::isnan(statcpp::gamma_sf(0.0, nan, 1.0)));
+    EXPECT_TRUE(std::isnan(statcpp::gamma_quantile(0.0, nan, 1.0)));
+    EXPECT_TRUE(std::isnan(statcpp::beta_pdf(2.0, nan, 3.0)));
+    EXPECT_TRUE(std::isnan(statcpp::beta_cdf(inf, 2.0, nan)));
+    EXPECT_TRUE(std::isnan(statcpp::beta_quantile(1.0, nan, 3.0)));
+    EXPECT_TRUE(std::isnan(statcpp::chisq_pdf(-1.0, nan)));
+    EXPECT_TRUE(std::isnan(statcpp::chisq_cdf(0.0, nan)));
+    EXPECT_TRUE(std::isnan(statcpp::chisq_sf(-inf, nan)));
+    EXPECT_TRUE(std::isnan(statcpp::chisq_quantile(1.0, nan)));
+    EXPECT_TRUE(std::isnan(statcpp::f_pdf(0.0, nan, 4.0)));
+    EXPECT_TRUE(std::isnan(statcpp::f_cdf(-1.0, 3.0, nan)));
+    EXPECT_TRUE(std::isnan(statcpp::f_sf(0.0, nan, 4.0)));
+    EXPECT_TRUE(std::isnan(statcpp::lognormal_pdf(0.0, nan, 1.0)));
+    EXPECT_TRUE(std::isnan(statcpp::lognormal_cdf(-1.0, 0.0, nan)));
+    EXPECT_TRUE(std::isnan(statcpp::lognormal_quantile(1.0, nan, 1.0)));
+    EXPECT_TRUE(std::isnan(statcpp::weibull_pdf(-1.0, nan, 1.0)));
+    EXPECT_TRUE(std::isnan(statcpp::weibull_quantile(0.0, 2.0, nan)));
+    // Valid parameters keep the fixed values outside the support
+    EXPECT_EQ(statcpp::exponential_cdf(-1.0, 1.0), 0.0);
+    EXPECT_EQ(statcpp::gamma_sf(0.0, 2.0, 1.0), 1.0);
+    EXPECT_EQ(statcpp::normal_quantile(1.0, 0.0, 1.0), inf);
+}
