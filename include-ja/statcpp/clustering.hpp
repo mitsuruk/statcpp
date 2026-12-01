@@ -210,12 +210,16 @@ inline std::vector<std::vector<double>> kmeans_plusplus_init(
  * @param data データ点のベクトル (vector of data points)
  * @param k クラスタ数 (number of clusters)
  * @param max_iter 最大反復回数 (maximum number of iterations, default: 100)
- * @param tol 収束判定の閾値 (convergence tolerance, default: 1e-6)
+ * @param tol 重心の最大移動量に対する収束判定の閾値. データの広がり(全体平均への RMS 距離)に対する相対値
+ *            (default: 1e-6)
  * @return クラスタリング結果 (clustering result)
  * @throws std::invalid_argument データが空、kが0、kがデータ数を超える、またはmax_iterが0の場合
  *         (if data is empty, k is 0, k exceeds number of data points, or max_iter is 0)
  * @throws std::invalid_argument データが NaN を含む場合(docs-ja/NAN_POLICY.md)
  * @throws std::invalid_argument tol が NaN の場合(docs-ja/NAN_POLICY.md 第 5 節)
+ * @note 割り当てが変わらなくなったとき(不動点. R の Lloyd 法と同じ), または重心の最大移動量がデータの広がりの
+ *       tol 倍以下になったときに反復を止める(v0.8.0 から). それより前は tol が絶対値で, 1e-7 倍したデータは
+ *       1 回の反復で止まり, 劣った分割を返していた.
  */
 inline kmeans_result kmeans(
     const std::vector<std::vector<double>>& data,
@@ -243,10 +247,26 @@ inline kmeans_result kmeans(
     std::size_t n = data.size();
     std::size_t dim = data[0].size();
 
+    // 収束はデータの広がり(全体平均への RMS 距離)に対して相対的に判定する.
+    // 絶対許容差では, 1e-7 倍したデータが 1 回の反復で止まっていた(レビュー R57)
+    std::vector<double> grand_mean(dim, 0.0);
+    for (const auto& point : data) {
+        for (std::size_t d = 0; d < dim; ++d) {
+            grand_mean[d] += point[d] / static_cast<double>(n);
+        }
+    }
+    double spread_sq = 0.0;
+    for (const auto& point : data) {
+        const double dist = euclidean_distance(point, grand_mean);
+        spread_sq += dist * dist / static_cast<double>(n);
+    }
+    const double spread = std::sqrt(spread_sq);
+
     // K-means++ 初期化
     auto centroids = kmeans_plusplus_init(data, k);
 
     std::vector<std::size_t> labels(n);
+    std::vector<std::size_t> previous_labels;
     std::size_t iter = 0;
 
     for (iter = 0; iter < max_iter; ++iter) {
@@ -264,6 +284,12 @@ inline kmeans_result kmeans(
             }
             labels[i] = best_cluster;
         }
+        if (labels == previous_labels) {
+        // 割り当てが変わらなければ, 重心は各クラスタの平均のままで不動点に達している
+            iter++;
+            break;
+        }
+        previous_labels = labels;
 
         // 更新ステップ
         std::vector<std::vector<double>> new_centroids(k, std::vector<double>(dim, 0.0));
@@ -306,7 +332,7 @@ inline kmeans_result kmeans(
 
         centroids = std::move(new_centroids);
 
-        if (max_shift < tol) {
+        if (max_shift <= tol * spread) {
             iter++;
             break;
         }

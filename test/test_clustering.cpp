@@ -408,3 +408,35 @@ TEST(SilhouetteV080Test, LabelValuesDoNotMatter) {
     EXPECT_DOUBLE_EQ(statcpp::silhouette_score(data, {1, 1, 1, 0, 0, 0}), base);
     EXPECT_GT(base, 0.8);
 }
+
+// ============================================================================
+// v0.8.0: scale-free convergence of k-means (review R57)
+// ============================================================================
+
+/**
+ * @brief Tests that k-means gives the same partition for data at any scale
+ * @test With the absolute tolerance 1e-6 on the centroid shift, data scaled by 1e-7 stopped after the
+ *       first iteration with a poorer partition; convergence is now judged on unchanged assignments and
+ *       relative to the spread of the data
+ */
+TEST(KmeansV080Test, ScaleFreeConvergence) {
+    std::vector<std::vector<double>> data;
+    for (int i = 0; i < 60; ++i) {
+        const double t = static_cast<double>(i);
+        // Three elongated, touching groups, so the first assignment is not yet final
+        data.push_back({std::fmod(t * 7.3, 10.0) + (i % 3) * 6.0, std::fmod(t * 3.1, 4.0) + (i % 3 == 1 ? 3.0 : 0.0)});
+    }
+    for (std::uint64_t seed : {1u, 2u, 3u, 4u, 5u}) {
+        statcpp::set_seed(seed);
+        const auto base = statcpp::kmeans(data, 3);
+        std::vector<std::vector<double>> small;
+        for (const auto& p : data) {
+            small.push_back({p[0] * 1e-7, p[1] * 1e-7});
+        }
+        statcpp::set_seed(seed);
+        const auto scaled = statcpp::kmeans(small, 3);
+        EXPECT_EQ(scaled.labels, base.labels) << "seed " << seed;
+        EXPECT_NEAR(scaled.inertia * 1e14, base.inertia, 1e-9 * base.inertia) << "seed " << seed;
+        EXPECT_EQ(scaled.n_iter, base.n_iter) << "seed " << seed;
+    }
+}

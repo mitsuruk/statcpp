@@ -208,11 +208,15 @@ inline std::vector<std::vector<double>> kmeans_plusplus_init(
  * @param data Vector of data points
  * @param k Number of clusters
  * @param max_iter Maximum number of iterations (default: 100)
- * @param tol Convergence tolerance (default: 1e-6)
+ * @param tol Convergence tolerance on the largest centroid shift, relative to the spread of the data
+ *            (the RMS distance to the grand mean) (default: 1e-6)
  * @return Clustering result
  * @throws std::invalid_argument If data is empty, k is 0, k exceeds number of data points, or max_iter is 0
  * @throws std::invalid_argument If the data contain NaN (docs/NAN_POLICY.md)
  * @throws std::invalid_argument If tol is NaN (docs/NAN_POLICY.md section 5)
+ * @note The iteration stops when no assignment changes (a fixed point, as in R's Lloyd algorithm) or when
+ *       the largest centroid shift is at most tol times the spread of the data (since v0.8.0). Before, tol
+ *       was absolute, so data scaled by 1e-7 stopped after one iteration with a poor partition.
  */
 inline kmeans_result kmeans(
     const std::vector<std::vector<double>>& data,
@@ -240,10 +244,26 @@ inline kmeans_result kmeans(
     std::size_t n = data.size();
     std::size_t dim = data[0].size();
 
+    // Convergence is judged relative to the spread of the data, the RMS distance to the grand mean:
+    // an absolute tolerance stopped data scaled by 1e-7 after one iteration (review R57)
+    std::vector<double> grand_mean(dim, 0.0);
+    for (const auto& point : data) {
+        for (std::size_t d = 0; d < dim; ++d) {
+            grand_mean[d] += point[d] / static_cast<double>(n);
+        }
+    }
+    double spread_sq = 0.0;
+    for (const auto& point : data) {
+        const double dist = euclidean_distance(point, grand_mean);
+        spread_sq += dist * dist / static_cast<double>(n);
+    }
+    const double spread = std::sqrt(spread_sq);
+
     // K-means++ initialization
     auto centroids = kmeans_plusplus_init(data, k);
 
     std::vector<std::size_t> labels(n);
+    std::vector<std::size_t> previous_labels;
     std::size_t iter = 0;
 
     for (iter = 0; iter < max_iter; ++iter) {
@@ -261,6 +281,12 @@ inline kmeans_result kmeans(
             }
             labels[i] = best_cluster;
         }
+        if (labels == previous_labels) {
+        // The assignment did not change, so the centroids are the means of their clusters: a fixed point
+            iter++;
+            break;
+        }
+        previous_labels = labels;
 
         // Update step
         std::vector<std::vector<double>> new_centroids(k, std::vector<double>(dim, 0.0));
@@ -303,7 +329,7 @@ inline kmeans_result kmeans(
 
         centroids = std::move(new_centroids);
 
-        if (max_shift < tol) {
+        if (max_shift <= tol * spread) {
             iter++;
             break;
         }
