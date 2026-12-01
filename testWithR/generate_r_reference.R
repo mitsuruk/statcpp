@@ -966,6 +966,20 @@ local({
     emit("FQuantileTails", "R: qf(p, df1, df2) with small degrees of freedom",
          data = list(p = fp, df1 = fd1, df2 = fd2), expect = list(y = fx), prtol = 1e-10,
          caveat = "The upper quantiles reach 2.7e38; they need 1 - Z of the underlying beta quantile Z to full relative precision, which cannot be recovered from Z.")
+
+    # v0.8.0 (R40): t quantiles in the tails. Before v0.8.0 Newton's method on the CDF stopped at
+    # an absolute error of 1e-10, so qt(1e-12, 10) = -40.53 came out as -26.33. R's qt() itself is
+    # inaccurate in some far tails of df < 2 (qt(1 - 1e-15, 0.1) is 2.14e146; mpmath gives
+    # 1.617e146), so the points are again checked against pt() first.
+    tp  <- c(1e-12, 2.5e-8, 1e-100, 1e-300, 1 - 1e-6, 1e-20, 1e-5, 0.4999, 0.975, 1e-150)
+    tdf <- c(10, 30, 1, 1, 5, 2, 0.5, 100, 3, 4)
+    tx <- qt(tp, tdf)
+    t_err <- ifelse(tp <= 0.5, pt(tx, tdf, log.p = TRUE) - log(tp),
+                    pt(tx, tdf, lower.tail = FALSE, log.p = TRUE) - log1p(-tp))
+    stopifnot(r_roundtrip_ok(t_err))
+    emit("TQuantileTails", "R: qt(p, df) in the tails",
+         data = list(p = tp, df = tdf), expect = list(y = tx), prtol = 1e-10,
+         caveat = "Both sides invert the tail probability with full relative precision; points where R's own qt() does not round-trip through pt() are excluded (some far tails of df < 2).")
 })
 
 # v0.7.0 (R16): the incomplete gamma function with large shapes. Before v0.7.0

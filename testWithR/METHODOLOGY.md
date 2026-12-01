@@ -156,6 +156,9 @@ to within 1e-11 in log space, and the script stops if one does not. `GammaQuanti
 checks `qgamma` through `pgamma` in the same way, with the log error divided by the
 condition number x f(x) / tail (which reaches 3e4 for shape 1e8) and bounded by 1e-12;
 `qgamma(1 - 1e-12, a)` fails that check (by about 2e-11 for a = 2 and 100) and is not used.
+`TQuantileTails` (v0.8.0) checks `qt` through `pt` in the same way. R's `qt` is wrong in some
+far tails of df < 2: `qt(1 - 1e-15, 0.1)` is 2.14e146 and `qt(1e-300, 1.5)` is -5.27e199, where
+mpmath (60 digits) and statcpp give 1.6173e146 and -5.2195e199; such points are not used.
 Inputs that v0.6.0 and v0.7.0 reject (a constant variable, an empty row or column, a one-sided
 alternative opposite to the effect) have no R value and are covered in `test/`.
 

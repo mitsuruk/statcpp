@@ -982,6 +982,21 @@ struct FQuantileTails {
 };
 
 /**
+ * @brief R: qt(p, df) in the tails
+ *
+ * Both sides invert the tail probability with full relative precision; points where R's own
+ * qt() does not round-trip through pt() are excluded (some far tails of df < 2).
+ */
+struct TQuantileTails {
+    static constexpr double kRtol = 1e-12;
+    static constexpr double kAtol = 0.0;
+    static constexpr double kPRtol = 1e-10;
+    static constexpr double kP[] = {0x1.19799812dea11p-40, 0x1.ad7f29abcaf48p-26, 0x1.bff2ee48e052ep-333, 0x1.56e1fc2f8f355p-997, 0x1.ffffde7210be9p-1, 0x1.79ca10c924223p-67, 0x1.4f8b588e368f1p-17, 0x1.ffe5c91d14e3cp-2, 0x1.f333333333333p-1, 0x1.a2fe76a3f9472p-499};
+    static constexpr double kDf[] = {0x1.4p+3, 0x1.ep+4, 0x1p+0, 0x1p+0, 0x1.4p+2, 0x1p+1, 0x1p-1, 0x1.9p+6, 0x1.8p+1, 0x1p+2};
+    static constexpr double kY[] = {-0x1.4441bba42d759p+5, -0x1.cd9bc0cdf7fe1p+2, -0x1.748e53d8d16b2p+330, -0x1.e6b6f220dd8c4p+994, 0x1.8c56234293e7p+4, -0x1.a577eea3dd8fdp+32, -0x1.ea6c3ca287e1p+29, -0x1.077f37398757cp-12, 0x1.975a66893c1a7p+1, -0x1.f4f519b549638p+124};
+};
+
+/**
  * @brief R: pgamma(x, shape) for shapes 1e2 to 1e10 near the centre
  *
  * Just below x = shape the series needs about 9 sqrt(shape) terms; the summation of up to 1e6

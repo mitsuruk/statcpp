@@ -990,18 +990,18 @@ inline double t_sf(double x, double df)
 }
 
 /**
- * @brief t分布の分位点関数（Newton-Raphson法）
+ * @brief t分布の分位点関数
  *
  * @param p 確率 (0 < p < 1)
  * @param df 自由度
- * @return 分位点
- * @throws std::invalid_argument df <= 0 または p が (0, 1) の範囲外の場合
+ * @return 分位点. p = 0 なら -infinity, p = 1 なら +infinity
+ * @throws std::invalid_argument df <= 0 または p が [0, 1] の範囲外の場合
+ * @throws std::runtime_error 不完全ベータ関数の逆関数が収束しない場合
  *
- * @note Newton-Raphson反復法を使用（許容誤差 eps = 1e-10、最大反復回数 50）。
- *       最大反復回数に達しても収束しない場合、その時点での最良の近似値を返します
- *       （例外は送出されません）。内部点（0 < p < 1）では戻り値は有限値です。
- *       境界値 p = 0 または p = 1 では、分布の定義に従い +/-infinity を
- *       返す場合があります。実用上、一般的な入力範囲では常に収束します。
+ * @note 小さい方の裾を不完全ベータ関数で逆算する. P(T <= -t) = I_x(df / 2, 1 / 2) / 2,
+ *       x = df / (df + t^2) を {x, 1 - x} について解く(f_quantile と同じ). 両方の裾で最小の確率まで
+ *       完全な相対精度を持つ. v0.8.0 より前は CDF に対する Newton 法が絶対誤差 1e-10 で止まり,
+ *       t_quantile(1e-12, 10) は -26.33 だった(R は -40.53).
  *
  * @note R と同じく、入力が NaN を含めば NaN を返す(docs-ja/NAN_POLICY.md)。
  */
@@ -1020,41 +1020,28 @@ inline double t_quantile(double p, double df)
         throw std::invalid_argument("statcpp::t_quantile: p must be in (0, 1)");
     }
 
-    // Use normal quantile as initial guess for large df
-    double x = norm_quantile(p);
-
-    // For small df (but df > 2), adjust initial guess using variance scaling
-    if (df > 2.0 && df < 4.0) {
-        x *= std::sqrt(df / (df - 2.0));
+    if (p == 0.5) {
+        return 0.0;
     }
-
-    const double eps = 1e-10;
-    const int max_iter = 50;
-
-    for (int i = 0; i < max_iter; ++i) {
-        if (!std::isfinite(x)) {
-            x = norm_quantile(p);
-        }
-        double f = t_cdf(x, df) - p;
-        if (std::abs(f) < eps) {
-            return x;
-        }
-        double fprime = t_pdf(x, df);
-        if (fprime == 0.0) break;
-
-        double x_new = x - f / fprime;
-
-        if (std::abs(x_new - x) < eps * (1.0 + std::abs(x))) {
-            return x_new;
-        }
-
-        x = x_new;
+    // The smaller tail; 1 - p is exact for p > 0.5
+    const bool upper_tail = p > 0.5;
+    const double tail = upper_tail ? 1.0 - p : p;
+    // P(T <= -t) = I_x(df / 2, 1 / 2) / 2 with x = df / (df + t^2), so t^2 = df (1 - x) / x.
+    // {x, 1 - x} の組で解くと中心付近でも 1 - x が正確で, 裾は完全な相対精度で解ける
+    // (レビュー R40: CDF に対する Newton 法は絶対誤差 1e-10 で止まり, t_quantile(1e-12, 10) が
+    // -40.53 でなく -26.33 だった)
+    const std::pair<double, double> z = detail::betaincinv_pair(df / 2.0, 0.5, 2.0 * tail);
+    double t = 0.0;
+    if (z.first >= std::numeric_limits<double>::min()) {
+        t = std::sqrt(df) * std::sqrt(z.second / z.first);
+    } else {
+        // x が非正規化数か 0(df < 2 の遠い裾). 主要項 I_x(a, 1/2) ~ x^a / (a B(a, 1/2)) は O(x) まで
+        // 正確なので, t = sqrt(df / x) をそこから対数で求める
+        const double a = df / 2.0;
+        const double log_t = 0.5 * std::log(df) - (std::log(2.0 * tail) + std::log(a) + lbeta(a, 0.5)) / df;
+        t = std::exp(log_t);
     }
-
-    if (!std::isfinite(x)) {
-        x = norm_quantile(p);
-    }
-    return x;
+    return upper_tail ? t : -t;
 }
 
 /**

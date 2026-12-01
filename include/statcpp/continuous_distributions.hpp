@@ -999,20 +999,19 @@ inline double t_sf(double x, double df)
 }
 
 /**
- * @brief t-distribution quantile function (Newton-Raphson method)
+ * @brief t-distribution quantile function
  *
  * @param p Probability (0 < p < 1)
  * @param df Degrees of freedom
- * @return Quantile
- * @throws std::invalid_argument If df <= 0 or p is outside (0, 1)
+ * @return Quantile; -infinity for p = 0 and +infinity for p = 1
+ * @throws std::invalid_argument If df <= 0 or p is outside [0, 1]
+ * @throws std::runtime_error If the inversion of the incomplete beta function does not converge
  *
- * @note Uses Newton-Raphson iteration with tolerance eps = 1e-10 and
- *       maximum 50 iterations. If the iteration does not converge within
- *       the maximum number of iterations, the best approximation so far is
- *       returned (no exception is thrown). For interior points (0 < p < 1),
- *       the result is a finite value. Boundary values p = 0 or p = 1 may
- *       return +/-infinity as per the distribution definition. In practice,
- *       convergence is achieved for all typical input ranges.
+ * @note Inverts the smaller tail through the incomplete beta function,
+ *       P(T <= -t) = I_x(df / 2, 1 / 2) / 2 with x = df / (df + t^2), solved for {x, 1 - x}
+ *       (as f_quantile does). Both tails have full relative precision down to the smallest
+ *       probabilities. Before v0.8.0 Newton's method on the CDF stopped at an absolute error of
+ *       1e-10: t_quantile(1e-12, 10) was -26.33 (R: -40.53).
  *
  * @note Returns NaN if the input contains NaN, as R does (docs/NAN_POLICY.md).
  */
@@ -1031,41 +1030,28 @@ inline double t_quantile(double p, double df)
         throw std::invalid_argument("statcpp::t_quantile: p must be in (0, 1)");
     }
 
-    // Use normal quantile as initial guess for large df
-    double x = norm_quantile(p);
-
-    // For small df (but df > 2), adjust initial guess using variance scaling
-    if (df > 2.0 && df < 4.0) {
-        x *= std::sqrt(df / (df - 2.0));
+    if (p == 0.5) {
+        return 0.0;
     }
-
-    const double eps = 1e-10;
-    const int max_iter = 50;
-
-    for (int i = 0; i < max_iter; ++i) {
-        if (!std::isfinite(x)) {
-            x = norm_quantile(p);
-        }
-        double f = t_cdf(x, df) - p;
-        if (std::abs(f) < eps) {
-            return x;
-        }
-        double fprime = t_pdf(x, df);
-        if (fprime == 0.0) break;
-
-        double x_new = x - f / fprime;
-
-        if (std::abs(x_new - x) < eps * (1.0 + std::abs(x))) {
-            return x_new;
-        }
-
-        x = x_new;
+    // The smaller tail; 1 - p is exact for p > 0.5
+    const bool upper_tail = p > 0.5;
+    const double tail = upper_tail ? 1.0 - p : p;
+    // P(T <= -t) = I_x(df / 2, 1 / 2) / 2 with x = df / (df + t^2), so t^2 = df (1 - x) / x.
+    // Solving for the pair {x, 1 - x} keeps 1 - x accurate near the centre, and the tail is solved to
+    // full relative precision (review R40: Newton's method on the CDF stopped at an absolute error of
+    // 1e-10, so t_quantile(1e-12, 10) was -26.33 instead of -40.53)
+    const std::pair<double, double> z = detail::betaincinv_pair(df / 2.0, 0.5, 2.0 * tail);
+    double t = 0.0;
+    if (z.first >= std::numeric_limits<double>::min()) {
+        t = std::sqrt(df) * std::sqrt(z.second / z.first);
+    } else {
+        // x is subnormal or 0 (df < 2, far tail): the leading term I_x(a, 1/2) ~ x^a / (a B(a, 1/2))
+        // is exact to O(x), so t = sqrt(df / x) is taken from it in log space
+        const double a = df / 2.0;
+        const double log_t = 0.5 * std::log(df) - (std::log(2.0 * tail) + std::log(a) + lbeta(a, 0.5)) / df;
+        t = std::exp(log_t);
     }
-
-    if (!std::isfinite(x)) {
-        x = norm_quantile(p);
-    }
-    return x;
+    return upper_tail ? t : -t;
 }
 
 /**

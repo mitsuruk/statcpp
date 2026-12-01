@@ -61,6 +61,18 @@ R_SWEEP_TEST(RContinuousDistributions, TCdf, kX, EXPECT_R_PVALUE_RANGE,
 R_SWEEP_TEST(RContinuousDistributions, TQuantile, kP, EXPECT_R_PVALUE_RANGE,
              statcpp::t_quantile(v, Case::kDf))
 
+/// @brief t quantiles in the tails against qt (review R40).
+///
+/// Before v0.8.0 the inversion stopped at an absolute error of 1e-10 in the probability.
+TEST(RContinuousDistributions, TQuantileTails) {
+    using Case = ref::TQuantileTails;
+    std::vector<double> actual;
+    for (std::size_t i = 0; i < std::size(Case::kP); ++i) {
+        actual.push_back(statcpp::t_quantile(Case::kP[i], Case::kDf[i]));
+    }
+    EXPECT_R_PVALUE_RANGE(actual, Case, kY);
+}
+
 R_SWEEP_TEST(RContinuousDistributions, ChisqPdf, kX, EXPECT_R_RANGE,
              statcpp::chisq_pdf(v, Case::kDf))
 R_SWEEP_TEST(RContinuousDistributions, ChisqCdf, kX, EXPECT_R_PVALUE_RANGE,
