@@ -581,7 +581,10 @@ inline std::vector<std::size_t> cut_dendrogram(
  * @return Silhouette score (-1 to 1, closer to 1 is better)
  * @throws std::invalid_argument If data is empty or sizes don't match
  * @throws std::invalid_argument If the data contain NaN (docs/NAN_POLICY.md)
+ * @throws std::invalid_argument If the labels name fewer than 2 distinct clusters (the score is undefined;
+ *         R's cluster::silhouette gives NA). Before v0.8.0 it returned 0, or 1 when every label was 1
  *
+ * @note Labels need not be consecutive; the clusters are the distinct label values (since v0.8.0).
  * @note Score interpretation: 0.7-1.0: strong structure, 0.5-0.7: reasonable structure,
  * 0.25-0.5: weak structure, < 0.25: no substantial structure
  */
@@ -600,48 +603,46 @@ inline double silhouette_score(
 
     std::size_t n = data.size();
 
-    // Check number of clusters
-    std::size_t k = *std::max_element(labels.begin(), labels.end()) + 1;
-    if (k == 1) {
-        return 0.0;  // Single cluster case
+    // Compact the labels: k is the number of distinct labels, not the largest label + 1. All points
+    // in one cluster leave the silhouette undefined (R gives NA); like a constant variable in
+    // pearson_correlation it is an error, rather than 1 (labels all 1) or 0 (labels all 0)
+    std::map<std::size_t, std::size_t> index_of;
+    for (std::size_t label : labels) {
+        index_of.emplace(label, index_of.size());
+    }
+    const std::size_t k = index_of.size();
+    if (k < 2) {
+        throw std::invalid_argument("statcpp::silhouette_score: need at least 2 clusters");
+    }
+    std::vector<std::size_t> cluster(n);
+    std::vector<std::size_t> cluster_size(k, 0);
+    for (std::size_t i = 0; i < n; ++i) {
+        cluster[i] = index_of[labels[i]];
+        ++cluster_size[cluster[i]];
     }
 
     double total_silhouette = 0.0;
+    std::vector<double> distance_sum(k);
 
     for (std::size_t i = 0; i < n; ++i) {
-        // a(i): Average distance to points in the same cluster
-        double a = 0.0;
-        std::size_t same_cluster_count = 0;
-
+        // One pass over the points sums the distances to every cluster: O(n^2 + n k) in total
+        std::fill(distance_sum.begin(), distance_sum.end(), 0.0);
         for (std::size_t j = 0; j < n; ++j) {
-            if (i != j && labels[j] == labels[i]) {
-                a += euclidean_distance(data[i], data[j]);
-                same_cluster_count++;
+            if (j != i) {
+                distance_sum[cluster[j]] += euclidean_distance(data[i], data[j]);
             }
         }
-        if (same_cluster_count > 0) {
-            a /= static_cast<double>(same_cluster_count);
-        }
+
+        // a(i): Average distance to points in the same cluster
+        const std::size_t own = cluster[i];
+        const std::size_t same_cluster_count = cluster_size[own] - 1;
+        const double a = same_cluster_count > 0 ? distance_sum[own] / static_cast<double>(same_cluster_count) : 0.0;
 
         // b(i): Average distance to points in the nearest other cluster
-        double b = std::numeric_limits<double>::max();
-
+        double b = std::numeric_limits<double>::infinity();
         for (std::size_t c = 0; c < k; ++c) {
-            if (c == labels[i]) continue;
-
-            double cluster_dist = 0.0;
-            std::size_t cluster_count = 0;
-
-            for (std::size_t j = 0; j < n; ++j) {
-                if (labels[j] == c) {
-                    cluster_dist += euclidean_distance(data[i], data[j]);
-                    cluster_count++;
-                }
-            }
-
-            if (cluster_count > 0) {
-                cluster_dist /= static_cast<double>(cluster_count);
-                b = std::min(b, cluster_dist);
+            if (c != own) {
+                b = std::min(b, distance_sum[c] / static_cast<double>(cluster_size[c]));
             }
         }
 

@@ -589,7 +589,10 @@ inline std::vector<std::size_t> cut_dendrogram(
  * @throws std::invalid_argument データが空、またはサイズが一致しない場合
  *         (if data is empty or sizes don't match)
  * @throws std::invalid_argument データが NaN を含む場合(docs-ja/NAN_POLICY.md)
+ * @throws std::invalid_argument 異なるラベルが 2 種類未満の場合(スコアが定まらない. R の cluster::silhouette は NA).
+ *         v0.8.0 より前は 0 を, 全ラベルが 1 なら 1 を返していた
  *
+ * @note ラベルは連番でなくてよい. クラスタは異なるラベル値で決まる(v0.8.0 から).
  * @note スコアの解釈：0.7-1.0: 強い構造、0.5-0.7: 妥当な構造、0.25-0.5: 弱い構造、< 0.25: 構造なし
  * Score interpretation: 0.7-1.0: strong structure, 0.5-0.7: reasonable structure,
  * 0.25-0.5: weak structure, < 0.25: no substantial structure
@@ -609,48 +612,46 @@ inline double silhouette_score(
 
     std::size_t n = data.size();
 
-    // クラスタ数を確認
-    std::size_t k = *std::max_element(labels.begin(), labels.end()) + 1;
-    if (k == 1) {
-        return 0.0;  // 単一クラスタの場合
+    // ラベルを詰める. k は最大ラベル + 1 ではなく異なるラベルの数. 全点が 1 つのクラスタなら
+    // シルエットは定まらない(R は NA). pearson_correlation の定数変数と同じく, 1(全ラベルが 1)や
+    // 0(全ラベルが 0)を返さずに例外とする
+    std::map<std::size_t, std::size_t> index_of;
+    for (std::size_t label : labels) {
+        index_of.emplace(label, index_of.size());
+    }
+    const std::size_t k = index_of.size();
+    if (k < 2) {
+        throw std::invalid_argument("statcpp::silhouette_score: need at least 2 clusters");
+    }
+    std::vector<std::size_t> cluster(n);
+    std::vector<std::size_t> cluster_size(k, 0);
+    for (std::size_t i = 0; i < n; ++i) {
+        cluster[i] = index_of[labels[i]];
+        ++cluster_size[cluster[i]];
     }
 
     double total_silhouette = 0.0;
+    std::vector<double> distance_sum(k);
 
     for (std::size_t i = 0; i < n; ++i) {
-        // a(i): 同じクラスタ内の平均距離
-        double a = 0.0;
-        std::size_t same_cluster_count = 0;
-
+        // 1 回の走査で各クラスタへの距離の和を求める. 全体で O(n^2 + n k)
+        std::fill(distance_sum.begin(), distance_sum.end(), 0.0);
         for (std::size_t j = 0; j < n; ++j) {
-            if (i != j && labels[j] == labels[i]) {
-                a += euclidean_distance(data[i], data[j]);
-                same_cluster_count++;
+            if (j != i) {
+                distance_sum[cluster[j]] += euclidean_distance(data[i], data[j]);
             }
         }
-        if (same_cluster_count > 0) {
-            a /= static_cast<double>(same_cluster_count);
-        }
+
+        // a(i): 同じクラスタ内の平均距離
+        const std::size_t own = cluster[i];
+        const std::size_t same_cluster_count = cluster_size[own] - 1;
+        const double a = same_cluster_count > 0 ? distance_sum[own] / static_cast<double>(same_cluster_count) : 0.0;
 
         // b(i): 最も近い他クラスタへの平均距離
-        double b = std::numeric_limits<double>::max();
-
+        double b = std::numeric_limits<double>::infinity();
         for (std::size_t c = 0; c < k; ++c) {
-            if (c == labels[i]) continue;
-
-            double cluster_dist = 0.0;
-            std::size_t cluster_count = 0;
-
-            for (std::size_t j = 0; j < n; ++j) {
-                if (labels[j] == c) {
-                    cluster_dist += euclidean_distance(data[i], data[j]);
-                    cluster_count++;
-                }
-            }
-
-            if (cluster_count > 0) {
-                cluster_dist /= static_cast<double>(cluster_count);
-                b = std::min(b, cluster_dist);
+            if (c != own) {
+                b = std::min(b, distance_sum[c] / static_cast<double>(cluster_size[c]));
             }
         }
 

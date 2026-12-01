@@ -242,14 +242,13 @@ TEST(SilhouetteTest, PerfectClusters) {
 
 /**
  * @brief Tests silhouette score for a single cluster
- * @test Verifies that silhouette score is zero when all points belong to one cluster
+ * @test Verifies that a single cluster, whose silhouette is undefined (R: NA), is rejected (since v0.8.0;
+ *       before, labels {0, 0, 0} gave 0 and labels {1, 1, 1} gave 1)
  */
 TEST(SilhouetteTest, SingleCluster) {
     std::vector<std::vector<double>> data = {{0, 0}, {1, 1}, {2, 2}};
-    std::vector<std::size_t> labels = {0, 0, 0};
-
-    double score = statcpp::silhouette_score(data, labels);
-    EXPECT_DOUBLE_EQ(score, 0.0);
+    EXPECT_THROW(statcpp::silhouette_score(data, {0, 0, 0}), std::invalid_argument);
+    EXPECT_THROW(statcpp::silhouette_score(data, {1, 1, 1}), std::invalid_argument);
 }
 
 /**
@@ -391,4 +390,21 @@ TEST(HierarchicalV080Test, NonFiniteDistancesThrow) {
     // Large finite distances still work
     std::vector<std::vector<double>> large = {{0.0}, {1e100}, {-1e100}, {3e100}};
     EXPECT_EQ(statcpp::hierarchical_clustering(large, statcpp::linkage_type::ward).size(), 3u);
+}
+
+// ============================================================================
+// v0.8.0: silhouette score with non-consecutive labels (review R59)
+// ============================================================================
+
+/**
+ * @brief Tests that the silhouette score depends on the partition, not on the label values
+ * @test The number of clusters was the largest label + 1, so large labels cost O(n^2 x label) and empty
+ *       clusters entered the search. Relabelling {0, 1} as {7, 1000000} must give the same score
+ */
+TEST(SilhouetteV080Test, LabelValuesDoNotMatter) {
+    std::vector<std::vector<double>> data = {{0.0, 0.0}, {0.5, 0.2}, {0.1, 0.9}, {5.0, 5.0}, {5.5, 4.8}, {4.9, 5.6}};
+    const double base = statcpp::silhouette_score(data, {0, 0, 0, 1, 1, 1});
+    EXPECT_DOUBLE_EQ(statcpp::silhouette_score(data, {7, 7, 7, 1000000, 1000000, 1000000}), base);
+    EXPECT_DOUBLE_EQ(statcpp::silhouette_score(data, {1, 1, 1, 0, 0, 0}), base);
+    EXPECT_GT(base, 0.8);
 }
