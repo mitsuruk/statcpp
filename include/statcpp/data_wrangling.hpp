@@ -622,6 +622,8 @@ std::vector<T> sort_values(const std::vector<T>& data, bool ascending = true)
  * @return Indices in sorted order
  *
  * @note NaN values are placed last in their original order, as R's order() does (docs/NAN_POLICY.md).
+ * @note Tied values keep their original order in both directions, as R's order() and
+ *       order(decreasing = TRUE) do (since v0.8.0; before, the order of ties was unspecified).
  */
 template <typename T>
 std::vector<std::size_t> argsort(const std::vector<T>& data, bool ascending = true)
@@ -639,7 +641,8 @@ std::vector<std::size_t> argsort(const std::vector<T>& data, bool ascending = tr
         }
         return ascending ? data[i] < data[j] : data[i] > data[j];
     };
-    std::sort(indices.begin(), indices.end(), before);
+    // A stable sort keeps tied values in their original order, as R's order() does
+    std::stable_sort(indices.begin(), indices.end(), before);
     return indices;
 }
 
@@ -1193,8 +1196,8 @@ inline std::vector<std::size_t> bin_equal_width(const std::vector<double>& data,
  * @param n_bins Number of bins
  * @return Vector of bin numbers
  * @throws std::invalid_argument If the data contain NaN (docs/NAN_POLICY.md)
- * @note The element of rank i (ties in the order of argsort()) goes to bin floor(i * n_bins / n),
- *       so bin sizes differ by at most one (since v0.8.0). R's cut(rank(x, ties.method = "first"),
+ * @note The element of rank i (ties in their original order, as argsort() keeps them) goes to bin
+ *       floor(i * n_bins / n), so bin sizes differ by at most one (since v0.8.0). R's cut(rank(x, ties.method = "first"),
  *       n_bins) also balances the bins but may place the larger ones elsewhere.
  */
 inline std::vector<std::size_t> bin_equal_freq(const std::vector<double>& data, std::size_t n_bins)

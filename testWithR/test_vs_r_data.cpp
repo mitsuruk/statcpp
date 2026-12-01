@@ -67,6 +67,16 @@ TEST(RDataWrangling, RollingInfinite) {
     EXPECT_R_RANGE(statcpp::rolling_mean(x, Case::kWindow), Case, kRollingMean);
 }
 
+/// @brief argsort with many ties in both directions (review R102).
+///
+/// Before v0.8.0 std::sort left the order of ties unspecified.
+TEST(RDataWrangling, ArgsortTies) {
+    using Case = ref::ArgsortTies;
+    const auto x = AsVector(Case::kX);
+    EXPECT_R_RANGE(ToDouble(statcpp::argsort(x)), Case, kArgsort);
+    EXPECT_R_RANGE(ToDouble(statcpp::argsort(x, false)), Case, kArgsortDesc);
+}
+
 /// @brief Element-wise transforms, ranks and rolling windows.
 TEST(RDataWrangling, TransformsAndRolling) {
     using Case = ref::Transforms;

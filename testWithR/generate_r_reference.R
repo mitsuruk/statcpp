@@ -2218,6 +2218,15 @@ local({
              one_hot = as.vector(t(outer(cat_v, unique(cat_v), function(a, b) as.double(a == b))))),
          caveat = "argsort and label_encode are zero-based in C++ and one-based in R. label_encode assigns codes in order of first appearance, not by sorted level, so the reference uses match(x, unique(x)). get_duplicates returns its values in unspecified order, so both sides are sorted before comparison.")
 
+    # v0.8.0 (R102): argsort keeps ties in their original order, as order() does. 150 values
+    # exceed the small-array insertion sort that kept the earlier case stable by chance.
+    tie_v <- as.double(rep(c(5, 2, 9, 2, 5, 7), length.out = 150))
+    emit("ArgsortTies", "R: order(x) and order(x, decreasing = TRUE) with many ties",
+         data   = list(x = tie_v),
+         expect = list(argsort = as.double(order(tie_v) - 1L),
+                       argsort_desc = as.double(order(tie_v, decreasing = TRUE) - 1L)),
+         caveat = "argsort is zero-based in C++ and one-based in R.")
+
     bd <- c(1.0, 2.5, 3.0, 4.5, 5.0, 6.5, 7.0, 8.5, 9.0, 10.5, 11.0, 12.5)
     nb <- 3L
     width_bins <- pmin(nb - 1L, floor((bd - min(bd)) / ((max(bd) - min(bd)) / nb)))

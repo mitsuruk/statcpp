@@ -621,6 +621,8 @@ std::vector<T> sort_values(const std::vector<T>& data, bool ascending = true)
  * @return ソート順のインデックス
  *
  * @note R の order() と同じく、NaN を元の順序のまま末尾に置く(docs-ja/NAN_POLICY.md)。
+ * @note 同値は昇順・降順のどちらでも元の順序を保つ(R の order() と order(decreasing = TRUE) と同じ.
+ *       v0.8.0 から. それより前は同値の順序が未規定だった).
  */
 template <typename T>
 std::vector<std::size_t> argsort(const std::vector<T>& data, bool ascending = true)
@@ -638,7 +640,8 @@ std::vector<std::size_t> argsort(const std::vector<T>& data, bool ascending = tr
         }
         return ascending ? data[i] < data[j] : data[i] > data[j];
     };
-    std::sort(indices.begin(), indices.end(), before);
+    // 安定ソートで同値を元の順序に保つ(R の order() と同じ)
+    std::stable_sort(indices.begin(), indices.end(), before);
     return indices;
 }
 
@@ -1188,7 +1191,7 @@ inline std::vector<std::size_t> bin_equal_width(const std::vector<double>& data,
  * @param n_bins ビン数
  * @return ビン番号のベクトル
  * @throws std::invalid_argument データが NaN を含む場合(docs-ja/NAN_POLICY.md)
- * @note 順位 i の要素(同値は argsort() の順)をビン floor(i * n_bins / n) に入れるため、ビンの度数の
+ * @note 順位 i の要素(同値は元の順序. argsort() と同じ)をビン floor(i * n_bins / n) に入れるため、ビンの度数の
  *       差は高々 1 になる(v0.8.0 から)。R の cut(rank(x, ties.method = "first"), n_bins) も度数を
  *       そろえるが、度数の多いビンの位置が異なることがある。
  */
