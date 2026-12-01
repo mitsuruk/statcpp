@@ -57,6 +57,16 @@ std::vector<double> ToDouble(const std::vector<T>& v)
 // data_wrangling.hpp
 // ============================================================================
 
+/// @brief Rolling sum and mean with +Inf and -Inf (review R63).
+///
+/// Before v0.8.0 an infinite value leaving the window subtracted Inf - Inf = NaN from the running sum.
+TEST(RDataWrangling, RollingInfinite) {
+    using Case = ref::RollingInfinite;
+    const auto x = AsVector(Case::kX);
+    EXPECT_R_RANGE(statcpp::rolling_sum(x, Case::kWindow), Case, kRollingSum);
+    EXPECT_R_RANGE(statcpp::rolling_mean(x, Case::kWindow), Case, kRollingMean);
+}
+
 /// @brief Element-wise transforms, ranks and rolling windows.
 TEST(RDataWrangling, TransformsAndRolling) {
     using Case = ref::Transforms;

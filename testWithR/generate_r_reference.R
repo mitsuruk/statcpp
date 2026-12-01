@@ -2114,6 +2114,17 @@ local({
              rolling_min = rmin, rolling_max = rmax, rolling_std = rsd),
          caveat = "The rolling functions return one value per complete window, so the result is shorter than the input by window - 1. rolling_std uses the sample standard deviation.")
 
+    # Infinite values must not spread beyond the windows that contain them. zoo::rollsum is not
+    # the reference here: it differences a cumulative sum, so once both +Inf and -Inf have been
+    # seen every later window is NaN. rollapply evaluates each window; the functions are wrapped
+    # because rollapply(x, k, mean) is itself dispatched to rollmean.
+    xinf <- c(1, Inf, 2, 3, -Inf, 5, 6, Inf, -Inf, 7, 8, 9)
+    emit("RollingInfinite", "R: zoo::rollapply(x, 3, function(w) sum(w)) and the same with mean(w), with +Inf and -Inf",
+         data   = list(x = xinf, window = 3L),
+         expect = list(rolling_sum = as.numeric(zoo::rollapply(xinf, 3, function(w) sum(w))),
+                       rolling_mean = as.numeric(zoo::rollapply(xinf, 3, function(w) mean(w)))),
+         caveat = "zoo::rollsum and zoo::rollmean difference a cumulative sum and turn every window after the first +Inf/-Inf pair into NaN; rollapply evaluates each window.")
+
     na_v <- c(1.0, NA, 3.0, NA, NA, 6.0, 7.0, NA, 9.0, 10.0)
     obs  <- na_v[!is.na(na_v)]
     ff <- na_v; for (i in seq_along(ff)) if (is.na(ff[i]) && i > 1) ff[i] <- ff[i - 1]

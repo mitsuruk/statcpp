@@ -43,6 +43,22 @@ struct Transforms {
 };
 
 /**
+ * @brief R: zoo::rollapply(x, 3, function(w) sum(w)) and the same with mean(w), with +Inf and -Inf
+ *
+ * zoo::rollsum and zoo::rollmean difference a cumulative sum and turn every window after the
+ * first +Inf/-Inf pair into NaN; rollapply evaluates each window.
+ */
+struct RollingInfinite {
+    static constexpr double kRtol = 1e-12;
+    static constexpr double kAtol = 0.0;
+    static constexpr double kPRtol = 1e-08;
+    static constexpr double kX[] = {0x1p+0, ::statcpp_test::kInf, 0x1p+1, 0x1.8p+1, -::statcpp_test::kInf, 0x1.4p+2, 0x1.8p+2, ::statcpp_test::kInf, -::statcpp_test::kInf, 0x1.cp+2, 0x1p+3, 0x1.2p+3};
+    static constexpr std::size_t kWindow = 3;
+    static constexpr double kRollingSum[] = {::statcpp_test::kInf, ::statcpp_test::kInf, -::statcpp_test::kInf, -::statcpp_test::kInf, -::statcpp_test::kInf, ::statcpp_test::kInf, ::statcpp_test::kNaN, ::statcpp_test::kNaN, -::statcpp_test::kInf, 0x1.8p+4};
+    static constexpr double kRollingMean[] = {::statcpp_test::kInf, ::statcpp_test::kInf, -::statcpp_test::kInf, -::statcpp_test::kInf, -::statcpp_test::kInf, ::statcpp_test::kInf, ::statcpp_test::kNaN, ::statcpp_test::kNaN, -::statcpp_test::kInf, 0x1p+3};
+};
+
+/**
  * @brief R: mean/median imputation, zoo::na.locf and zoo::na.approx
  */
 struct FillNa {

@@ -842,6 +842,61 @@ std::vector<T> get_duplicates(const std::vector<T>& data)
     return result;
 }
 
+namespace detail {
+
+/**
+ * @brief Running sum of a sliding window that keeps NaN and infinite values out of the sum
+ *
+ * NaN, +Inf and -Inf are counted instead of added, so a value leaving the window never subtracts
+ * Inf - Inf = NaN and corrupts the windows after it. The sum of a window is NaN if it contains NaN
+ * or both infinities, +Inf or -Inf if it contains only one kind, and the finite sum otherwise,
+ * which is the sum of each window evaluated directly.
+ */
+class rolling_window_sum {
+public:
+    /// @brief Add a value entering the window
+    void add(double v) { update(v, 1); }
+    /// @brief Remove a value leaving the window
+    void remove(double v) { update(v, -1); }
+    /// @brief Sum of the values currently in the window
+    [[nodiscard]] double total() const
+    {
+        if (nan_count_ > 0 || (pos_inf_count_ > 0 && neg_inf_count_ > 0)) {
+            return std::numeric_limits<double>::quiet_NaN();
+        }
+        if (pos_inf_count_ > 0) {
+            return std::numeric_limits<double>::infinity();
+        }
+        if (neg_inf_count_ > 0) {
+            return -std::numeric_limits<double>::infinity();
+        }
+        return sum_;
+    }
+
+private:
+    void update(double v, int sign)
+    {
+        if (std::isnan(v)) {
+            nan_count_ += sign;
+        } else if (v == std::numeric_limits<double>::infinity()) {
+            pos_inf_count_ += sign;
+        } else if (v == -std::numeric_limits<double>::infinity()) {
+            neg_inf_count_ += sign;
+        } else if (sign > 0) {
+            sum_ += v;
+        } else {
+            sum_ -= v;
+        }
+    }
+
+    double sum_ = 0.0;               ///< Sum of the finite values in the window
+    long long nan_count_ = 0;        ///< Number of NaN values in the window
+    long long pos_inf_count_ = 0;    ///< Number of +Inf values in the window
+    long long neg_inf_count_ = 0;    ///< Number of -Inf values in the window
+};
+
+}  // namespace detail
+
 // ============================================================================
 // Rolling Aggregations
 // ============================================================================
@@ -851,6 +906,10 @@ std::vector<T> get_duplicates(const std::vector<T>& data)
  * @param data Data vector
  * @param window Window size
  * @return Vector of moving averages
+ * @note A window containing NaN gives NaN. Infinite values give +Inf or -Inf only in the windows that
+ *       contain them (NaN if a window holds both), as evaluating each window does in
+ *       zoo::rollapply (since v0.8.0). zoo::rollmean differs once both infinities have appeared: it differences
+ *       a cumulative sum and returns NaN from then on.
  */
 inline std::vector<double> rolling_mean(const std::vector<double>& data, std::size_t window)
 {
@@ -861,32 +920,16 @@ inline std::vector<double> rolling_mean(const std::vector<double>& data, std::si
     std::vector<double> result;
     result.reserve(data.size() - window + 1);
 
-    // Track the running sum over non-NaN values plus the NaN count in the current
-    // window, so a window containing NaN yields NaN without permanently corrupting
-    // the running sum (consistent with rolling_std/min/max).
-    double sum = 0.0;
-    std::size_t nan_count = 0;
+    detail::rolling_window_sum window_sum;
     for (std::size_t i = 0; i < window; ++i) {
-        if (std::isnan(data[i])) {
-            ++nan_count;
-        } else {
-            sum += data[i];
-        }
+        window_sum.add(data[i]);
     }
-    result.push_back(nan_count > 0 ? NA : sum / static_cast<double>(window));
+    result.push_back(window_sum.total() / static_cast<double>(window));
 
     for (std::size_t i = window; i < data.size(); ++i) {
-        if (std::isnan(data[i])) {
-            ++nan_count;
-        } else {
-            sum += data[i];
-        }
-        if (std::isnan(data[i - window])) {
-            --nan_count;
-        } else {
-            sum -= data[i - window];
-        }
-        result.push_back(nan_count > 0 ? NA : sum / static_cast<double>(window));
+        window_sum.add(data[i]);
+        window_sum.remove(data[i - window]);
+        result.push_back(window_sum.total() / static_cast<double>(window));
     }
     return result;
 }
@@ -977,6 +1020,10 @@ inline std::vector<double> rolling_max(const std::vector<double>& data, std::siz
  * @param data Data vector
  * @param window Window size
  * @return Vector of moving sums
+ * @note A window containing NaN gives NaN. Infinite values give +Inf or -Inf only in the windows that
+ *       contain them (NaN if a window holds both), as evaluating each window does in
+ *       zoo::rollapply (since v0.8.0). zoo::rollsum differs once both infinities have appeared: it differences
+ *       a cumulative sum and returns NaN from then on.
  */
 inline std::vector<double> rolling_sum(const std::vector<double>& data, std::size_t window)
 {
@@ -987,32 +1034,16 @@ inline std::vector<double> rolling_sum(const std::vector<double>& data, std::siz
     std::vector<double> result;
     result.reserve(data.size() - window + 1);
 
-    // Track the running sum over non-NaN values plus the NaN count in the current
-    // window, so a window containing NaN yields NaN without permanently corrupting
-    // the running sum (consistent with rolling_std/min/max).
-    double s = 0.0;
-    std::size_t nan_count = 0;
+    detail::rolling_window_sum window_sum;
     for (std::size_t i = 0; i < window; ++i) {
-        if (std::isnan(data[i])) {
-            ++nan_count;
-        } else {
-            s += data[i];
-        }
+        window_sum.add(data[i]);
     }
-    result.push_back(nan_count > 0 ? NA : s);
+    result.push_back(window_sum.total());
 
     for (std::size_t i = window; i < data.size(); ++i) {
-        if (std::isnan(data[i])) {
-            ++nan_count;
-        } else {
-            s += data[i];
-        }
-        if (std::isnan(data[i - window])) {
-            --nan_count;
-        } else {
-            s -= data[i - window];
-        }
-        result.push_back(nan_count > 0 ? NA : s);
+        window_sum.add(data[i]);
+        window_sum.remove(data[i - window]);
+        result.push_back(window_sum.total());
     }
     return result;
 }

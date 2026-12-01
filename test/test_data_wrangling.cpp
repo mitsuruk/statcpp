@@ -948,3 +948,36 @@ TEST(BinEqualFreqV080Test, BalancedBinSizes) {
     const auto bins = statcpp::bin_equal_freq({1, 2, 3, 4, 5, 6, 7, 8, 9}, 4);
     EXPECT_EQ(bins, (std::vector<std::size_t>{0, 0, 0, 1, 1, 2, 2, 3, 3}));
 }
+
+// ============================================================================
+// v0.8.0: infinite values leaving the rolling window (review R63)
+// ============================================================================
+
+/**
+ * @brief Tests rolling_sum and rolling_mean when an infinite value leaves the window
+ * @test The running sum subtracted Inf - Inf = NaN when Inf left the window, so every later window was
+ *       NaN: {1, Inf, 2, 3, 4, 5} with window 2 gave Inf Inf NaN NaN NaN instead of Inf Inf 5 7 9.
+ *       A window with both +Inf and -Inf is NaN
+ */
+TEST(RollingV080Test, InfinityLeavesWindow) {
+    const double inf = std::numeric_limits<double>::infinity();
+    std::vector<double> x = {1.0, inf, 2.0, 3.0, 4.0, 5.0};
+    const auto s = statcpp::rolling_sum(x, 2);
+    ASSERT_EQ(s.size(), 5u);
+    EXPECT_EQ(s[0], inf);
+    EXPECT_EQ(s[1], inf);
+    EXPECT_DOUBLE_EQ(s[2], 5.0);
+    EXPECT_DOUBLE_EQ(s[3], 7.0);
+    EXPECT_DOUBLE_EQ(s[4], 9.0);
+    const auto m = statcpp::rolling_mean(x, 2);
+    EXPECT_EQ(m[1], inf);
+    EXPECT_DOUBLE_EQ(m[4], 4.5);
+
+    std::vector<double> y = {inf, 1.0, -inf, 2.0, 3.0, 4.0};
+    const auto t = statcpp::rolling_sum(y, 3);
+    ASSERT_EQ(t.size(), 4u);
+    EXPECT_TRUE(std::isnan(t[0]));  // Inf and -Inf in one window
+    EXPECT_EQ(t[1], -inf);
+    EXPECT_EQ(t[2], -inf);
+    EXPECT_DOUBLE_EQ(t[3], 9.0);
+}

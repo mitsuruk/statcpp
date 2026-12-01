@@ -841,6 +841,60 @@ std::vector<T> get_duplicates(const std::vector<T>& data)
     return result;
 }
 
+namespace detail {
+
+/**
+ * @brief NaN と無限大を和に入れずに保持する, 移動窓の累積和
+ *
+ * NaN, +Inf, -Inf は加算せずに個数で数える. このため窓から出る値が Inf - Inf = NaN を引き,
+ * 以後の窓をすべて壊すことがない. 窓の和は, NaN か両方の無限大を含めば NaN, 一方の無限大だけなら
+ * +Inf または -Inf, それ以外は有限値の和になる(各窓を直接合計した値と同じ).
+ */
+class rolling_window_sum {
+public:
+    /// @brief 窓に入る値を加える
+    void add(double v) { update(v, 1); }
+    /// @brief 窓から出る値を除く
+    void remove(double v) { update(v, -1); }
+    /// @brief 現在の窓の値の和
+    [[nodiscard]] double total() const
+    {
+        if (nan_count_ > 0 || (pos_inf_count_ > 0 && neg_inf_count_ > 0)) {
+            return std::numeric_limits<double>::quiet_NaN();
+        }
+        if (pos_inf_count_ > 0) {
+            return std::numeric_limits<double>::infinity();
+        }
+        if (neg_inf_count_ > 0) {
+            return -std::numeric_limits<double>::infinity();
+        }
+        return sum_;
+    }
+
+private:
+    void update(double v, int sign)
+    {
+        if (std::isnan(v)) {
+            nan_count_ += sign;
+        } else if (v == std::numeric_limits<double>::infinity()) {
+            pos_inf_count_ += sign;
+        } else if (v == -std::numeric_limits<double>::infinity()) {
+            neg_inf_count_ += sign;
+        } else if (sign > 0) {
+            sum_ += v;
+        } else {
+            sum_ -= v;
+        }
+    }
+
+    double sum_ = 0.0;               ///< 窓内の有限値の和
+    long long nan_count_ = 0;        ///< 窓内の NaN の個数
+    long long pos_inf_count_ = 0;    ///< 窓内の +Inf の個数
+    long long neg_inf_count_ = 0;    ///< 窓内の -Inf の個数
+};
+
+}  // namespace detail
+
 // ============================================================================
 // Rolling Aggregations
 // ============================================================================
@@ -850,6 +904,9 @@ std::vector<T> get_duplicates(const std::vector<T>& data)
  * @param data データベクトル
  * @param window ウィンドウサイズ
  * @return 移動平均のベクトル
+ * @note NaN を含む窓は NaN. 無限大は, それを含む窓だけを +Inf か -Inf にする(両方を含む窓は NaN).
+ *       窓ごとに評価する zoo::rollapply と同じ(v0.8.0 から). zoo::rollmean は累積和の差で計算するため,
+ *       両方の無限大が現れた後はすべて NaN になる.
  */
 inline std::vector<double> rolling_mean(const std::vector<double>& data, std::size_t window)
 {
@@ -860,31 +917,16 @@ inline std::vector<double> rolling_mean(const std::vector<double>& data, std::si
     std::vector<double> result;
     result.reserve(data.size() - window + 1);
 
-    // 非NaN値の累積和と現窓の NaN 個数を追跡し, NaN を含む窓は NaN を返す.
-    // 累積和を NaN で恒久汚染しない(rolling_std/min/max と整合).
-    double sum = 0.0;
-    std::size_t nan_count = 0;
+    detail::rolling_window_sum window_sum;
     for (std::size_t i = 0; i < window; ++i) {
-        if (std::isnan(data[i])) {
-            ++nan_count;
-        } else {
-            sum += data[i];
-        }
+        window_sum.add(data[i]);
     }
-    result.push_back(nan_count > 0 ? NA : sum / static_cast<double>(window));
+    result.push_back(window_sum.total() / static_cast<double>(window));
 
     for (std::size_t i = window; i < data.size(); ++i) {
-        if (std::isnan(data[i])) {
-            ++nan_count;
-        } else {
-            sum += data[i];
-        }
-        if (std::isnan(data[i - window])) {
-            --nan_count;
-        } else {
-            sum -= data[i - window];
-        }
-        result.push_back(nan_count > 0 ? NA : sum / static_cast<double>(window));
+        window_sum.add(data[i]);
+        window_sum.remove(data[i - window]);
+        result.push_back(window_sum.total() / static_cast<double>(window));
     }
     return result;
 }
@@ -975,6 +1017,9 @@ inline std::vector<double> rolling_max(const std::vector<double>& data, std::siz
  * @param data データベクトル
  * @param window ウィンドウサイズ
  * @return 移動合計のベクトル
+ * @note NaN を含む窓は NaN. 無限大は, それを含む窓だけを +Inf か -Inf にする(両方を含む窓は NaN).
+ *       窓ごとに評価する zoo::rollapply と同じ(v0.8.0 から). zoo::rollsum は累積和の差で計算するため,
+ *       両方の無限大が現れた後はすべて NaN になる.
  */
 inline std::vector<double> rolling_sum(const std::vector<double>& data, std::size_t window)
 {
@@ -985,31 +1030,16 @@ inline std::vector<double> rolling_sum(const std::vector<double>& data, std::siz
     std::vector<double> result;
     result.reserve(data.size() - window + 1);
 
-    // 非NaN値の累積和と現窓の NaN 個数を追跡し, NaN を含む窓は NaN を返す.
-    // 累積和を NaN で恒久汚染しない(rolling_std/min/max と整合).
-    double s = 0.0;
-    std::size_t nan_count = 0;
+    detail::rolling_window_sum window_sum;
     for (std::size_t i = 0; i < window; ++i) {
-        if (std::isnan(data[i])) {
-            ++nan_count;
-        } else {
-            s += data[i];
-        }
+        window_sum.add(data[i]);
     }
-    result.push_back(nan_count > 0 ? NA : s);
+    result.push_back(window_sum.total());
 
     for (std::size_t i = window; i < data.size(); ++i) {
-        if (std::isnan(data[i])) {
-            ++nan_count;
-        } else {
-            s += data[i];
-        }
-        if (std::isnan(data[i - window])) {
-            --nan_count;
-        } else {
-            s -= data[i - window];
-        }
-        result.push_back(nan_count > 0 ? NA : s);
+        window_sum.add(data[i]);
+        window_sum.remove(data[i - window]);
+        result.push_back(window_sum.total());
     }
     return result;
 }
