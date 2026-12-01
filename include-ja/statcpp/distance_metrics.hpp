@@ -405,6 +405,10 @@ double cosine_distance(Iterator1 first1, Iterator1 last1,
  * @param cov_matrix 共分散行列 (2x2)
  * @return マハラノビス距離
  * @throw std::invalid_argument 次元が一致しない場合,または共分散行列が特異な場合
+ * @throws std::invalid_argument 共分散行列が正定値でない場合(R の mahalanobis() は検査せず,
+ *         不定値の行列でも値を返す)
+ * @note 特異性は R の solve() と同じく尺度に相対的に det <= eps * trace^2 で判定する(v0.8.0 から).
+ *       diag(1e-6, 1e-6) も受け付ける. 以前の絶対判定 det < 1e-10 はこれを拒否していた.
  */
 inline double mahalanobis_distance(const std::vector<double>& x,
                                    const std::vector<double>& mean,
@@ -437,7 +441,14 @@ inline double mahalanobis_distance(const std::vector<double>& x,
 
     double det = a * d - b * c;
 
-    if (std::abs(det) < 1e-10) {
+    // 共分散行列は正定値でなければならない. 特異性の判定は R の solve() と同じく相対的に行う
+    // (逆条件数が機械イプシロン未満なら失敗. 2x2 では det / trace^2 がその目安). 以前の絶対判定
+    // det < 1e-10 は diag(1e-6, 1e-6) を拒否し, 不定値の行列では負の二次形式を 0 にしていた
+    if (!(a > 0.0 && d > 0.0 && det > 0.0)) {
+        throw std::invalid_argument("statcpp::mahalanobis_distance: covariance matrix must be positive definite");
+    }
+    const double trace = a + d;
+    if (det <= std::numeric_limits<double>::epsilon() * trace * trace) {
         throw std::invalid_argument("statcpp::mahalanobis_distance: covariance matrix is singular");
     }
 

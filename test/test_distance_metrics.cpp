@@ -600,3 +600,23 @@ TEST(MinkowskiV080Test, InfiniteOrderIsChebyshev) {
     // A large finite p approaches the same value
     EXPECT_NEAR(statcpp::minkowski_distance(a.begin(), a.end(), b.begin(), b.end(), 200.0), 4.0, 1e-2);
 }
+
+// ============================================================================
+// v0.8.0: positive definiteness and relative singularity of the covariance (review R60)
+// ============================================================================
+
+/**
+ * @brief Tests that an indefinite or singular covariance matrix is rejected
+ * @test An indefinite matrix gave a negative quadratic form, silently set to 0; singularity was an
+ *       absolute det < 1e-10. A scaled singular matrix must still be rejected
+ */
+TEST(MahalanobisV080Test, PositiveDefiniteRequired) {
+    const std::vector<double> x = {1.0, 2.0};
+    const std::vector<double> mean = {0.0, 0.0};
+    EXPECT_THROW(statcpp::mahalanobis_distance(x, mean, {{1.0, 2.0}, {2.0, 1.0}}), std::invalid_argument);
+    EXPECT_THROW(statcpp::mahalanobis_distance(x, mean, {{-1.0, 0.0}, {0.0, -1.0}}), std::invalid_argument);
+    EXPECT_THROW(statcpp::mahalanobis_distance(x, mean, {{1e-20, 1e-20}, {1e-20, 1e-20}}), std::invalid_argument);
+    EXPECT_THROW(statcpp::mahalanobis_distance(x, mean, {{1e6, 1e6}, {1e6, 1e6}}), std::invalid_argument);
+    // Scale-free: the same correlation structure at any scale is accepted
+    EXPECT_NEAR(statcpp::mahalanobis_distance(x, mean, {{1e-12, 0.0}, {0.0, 1e-12}}), std::sqrt(5.0) * 1e6, 1e-3);
+}

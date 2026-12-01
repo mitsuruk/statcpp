@@ -319,6 +319,26 @@ struct Mahalanobis {
 };
 
 /**
+ * @brief R: sqrt(mahalanobis(x, center, cov)) with covariances of order 1e-6
+ */
+struct MahalanobisSmallScale {
+    static constexpr double kRtol = 1e-12;
+    static constexpr double kAtol = 0.0;
+    static constexpr double kPRtol = 1e-08;
+    static constexpr double kX[] = {0x1.0624dd2f1a9fcp-10, 0x1.0624dd2f1a9fcp-9};
+    static constexpr double kMean[] = {0x0p+0, 0x1.0624dd2f1a9fcp-11};
+    static constexpr double kCovFlat[] = {0x1.0c6f7a0b5ed8dp-20, 0x1.ad7f29abcaf48p-22, 0x1.ad7f29abcaf48p-22, 0x1.0c6f7a0b5ed8dp-19};
+    static constexpr std::size_t kCovRows = 2;
+    static constexpr std::size_t kCovCols = 2;
+    static constexpr double kX2[] = {0x1p+0, 0x1p+1};
+    static constexpr double kCov2Flat[] = {0x1.0c6f7a0b5ed8dp-20, 0x0p+0, 0x0p+0, 0x1.0c6f7a0b5ed8dp-20};
+    static constexpr std::size_t kCov2Rows = 2;
+    static constexpr std::size_t kCov2Cols = 2;
+    static constexpr double kY = 0x1.499863c2d466bp+0;
+    static constexpr double kY2 = 0x1.17822cdf264ecp+11;
+};
+
+/**
  * @brief R: table, prop.table(table), cumsum(table), cumsum(prop.table(table))
  *
  * statcpp returns these keyed by value in ascending order, matching table()'s ordering.

@@ -406,6 +406,10 @@ double cosine_distance(Iterator1 first1, Iterator1 last1,
  * @param cov_matrix Covariance matrix (2x2)
  * @return Mahalanobis distance
  * @throw std::invalid_argument if dimensions mismatch or covariance matrix is singular
+ * @throws std::invalid_argument If the covariance matrix is not positive definite (R's mahalanobis()
+ *         does not check and returns a value for an indefinite matrix)
+ * @note Singularity is judged relative to the scale, det <= eps * trace^2, like R's solve() (since v0.8.0):
+ *       diag(1e-6, 1e-6) is accepted. The former absolute test det < 1e-10 rejected it.
  */
 inline double mahalanobis_distance(const std::vector<double>& x,
                                    const std::vector<double>& mean,
@@ -438,7 +442,15 @@ inline double mahalanobis_distance(const std::vector<double>& x,
 
     double det = a * d - b * c;
 
-    if (std::abs(det) < 1e-10) {
+    // A covariance matrix must be positive definite. The singularity test is relative, like R's
+    // solve(), which fails when the reciprocal condition number is below machine epsilon; for a 2x2
+    // matrix det / trace^2 measures it. The former absolute test det < 1e-10 rejected
+    // diag(1e-6, 1e-6), and an indefinite matrix gave a negative quadratic form that was set to 0
+    if (!(a > 0.0 && d > 0.0 && det > 0.0)) {
+        throw std::invalid_argument("statcpp::mahalanobis_distance: covariance matrix must be positive definite");
+    }
+    const double trace = a + d;
+    if (det <= std::numeric_limits<double>::epsilon() * trace * trace) {
         throw std::invalid_argument("statcpp::mahalanobis_distance: covariance matrix is singular");
     }
 

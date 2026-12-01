@@ -335,6 +335,17 @@ TEST(RDistance, Mahalanobis) {
     EXPECT_THROW(statcpp::mahalanobis_distance(x3, mean3, cov3), std::invalid_argument);
 }
 
+/// @brief Mahalanobis distance with covariances of order 1e-6 (review R60).
+///
+/// Before v0.8.0 an absolute determinant threshold of 1e-10 rejected these matrices as singular.
+TEST(RDistance, MahalanobisSmallScale) {
+    using Case = ref::MahalanobisSmallScale;
+    const auto cov = MakeMatrix(Case::kCovFlat, Case::kCovRows, Case::kCovCols);
+    EXPECT_R_FIELD(statcpp::mahalanobis_distance(AsVector(Case::kX), AsVector(Case::kMean), cov), Case, kY);
+    const auto cov2 = MakeMatrix(Case::kCov2Flat, Case::kCov2Rows, Case::kCov2Cols);
+    EXPECT_R_FIELD(statcpp::mahalanobis_distance(AsVector(Case::kX2), std::vector<double>{0.0, 0.0}, cov2), Case, kY2);
+}
+
 // ============================================================================
 // frequency_distribution.hpp
 // ============================================================================

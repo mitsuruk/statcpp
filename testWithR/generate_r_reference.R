@@ -1304,6 +1304,14 @@ local({
          data   = list(x = x, mean = mu, cov = S),
          expect = list(y = sqrt(mahalanobis(x, mu, S))),
          caveat = "R's mahalanobis() returns the squared distance; statcpp returns the distance itself, so the reference takes a square root. statcpp supports two dimensions only.")
+
+    # v0.8.0 (R60): a small-scale covariance matrix. The former absolute test det < 1e-10 treated
+    # diag(1e-6, 1e-6) as singular; the test is now relative to the scale.
+    Ss <- matrix(c(1e-6, 4e-7, 4e-7, 2e-6), 2)
+    emit("MahalanobisSmallScale", "R: sqrt(mahalanobis(x, center, cov)) with covariances of order 1e-6",
+         data   = list(x = c(1e-3, 2e-3), mean = c(0, 5e-4), cov = Ss, x2 = c(1, 2), cov2 = diag(c(1e-6, 1e-6))),
+         expect = list(y = sqrt(mahalanobis(c(1e-3, 2e-3), c(0, 5e-4), Ss)),
+                       y2 = sqrt(mahalanobis(c(1, 2), c(0, 0), diag(c(1e-6, 1e-6))))))
 })
 
 # ---------------------------------------------------------------------------
