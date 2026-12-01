@@ -574,3 +574,29 @@ TEST(DistanceNanTest, CosineDropsIncompletePairs) {
     std::vector<double> b = {2.0, nan};
     EXPECT_TRUE(std::isnan(statcpp::cosine_similarity(a.begin(), a.end(), b.begin(), b.end())));
 }
+
+// ============================================================================
+// v0.8.0: Minkowski distance with p = Inf (review R61)
+// ============================================================================
+
+/**
+ * @brief Tests that p = Inf gives the Chebyshev distance
+ * @test pow(sum, 1 / Inf) = pow(sum, 0) returned 1 for every input, even identical points;
+ *       the limit p -> Inf is max |x_i - y_i| (scipy's minkowski with p = inf)
+ */
+TEST(MinkowskiV080Test, InfiniteOrderIsChebyshev) {
+    const double inf = std::numeric_limits<double>::infinity();
+    std::vector<double> a = {0.0, 0.0, 1.0};
+    std::vector<double> b = {3.0, -4.0, 1.5};
+    EXPECT_DOUBLE_EQ(statcpp::minkowski_distance(a.begin(), a.end(), b.begin(), b.end(), inf), 4.0);
+    EXPECT_DOUBLE_EQ(statcpp::minkowski_distance(a.begin(), a.end(), a.begin(), a.end(), inf), 0.0);
+    EXPECT_DOUBLE_EQ(statcpp::minkowski_distance(a.begin(), a.end(), b.begin(), b.end(), inf),
+                     statcpp::chebyshev_distance(a.begin(), a.end(), b.begin(), b.end()));
+    auto id = [](double v) { return v; };
+    EXPECT_DOUBLE_EQ(statcpp::minkowski_distance(a.begin(), a.end(), b.begin(), b.end(), inf, id, id), 4.0);
+    // NaN coordinates are skipped; no scaling applies in the limit
+    std::vector<double> c = {3.0, std::numeric_limits<double>::quiet_NaN(), 1.5};
+    EXPECT_DOUBLE_EQ(statcpp::minkowski_distance(a.begin(), a.end(), c.begin(), c.end(), inf), 3.0);
+    // A large finite p approaches the same value
+    EXPECT_NEAR(statcpp::minkowski_distance(a.begin(), a.end(), b.begin(), b.end(), 200.0), 4.0, 1e-2);
+}

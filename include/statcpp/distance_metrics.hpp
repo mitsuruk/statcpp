@@ -488,6 +488,8 @@ inline double mahalanobis_distance(const std::vector<double>& x,
  *
  * @note Coordinates whose difference is NaN are skipped and the sum is scaled by n / n_used, as R's dist()
  *       does; NaN if no coordinate is usable (docs/NAN_POLICY.md).
+ * @note p = +Inf gives the limit, the Chebyshev distance max |x_i - y_i| (as scipy does; R's dist() rejects
+ *       p = Inf). Before v0.8.0 it returned 1 for any input.
  */
 template <typename Iterator1, typename Iterator2>
 double minkowski_distance(Iterator1 first1, Iterator1 last1,
@@ -511,6 +513,9 @@ double minkowski_distance(Iterator1 first1, Iterator1 last1,
 
     // A coordinate whose difference is NaN is skipped and the sum is scaled up by n / n_used,
     // as R's dist() does; no usable coordinate gives NaN (docs/NAN_POLICY.md)
+    // p = Inf is the limit of the sum, max |x_i - y_i| (the Chebyshev distance); pow(sum, 1 / Inf)
+    // would give 1. The n / n_used scaling tends to 1 in that limit, so it is not applied
+    const bool chebyshev = std::isinf(p);
     double sum = 0.0;
     std::size_t n_used = 0;
     auto it1 = first1;
@@ -519,7 +524,11 @@ double minkowski_distance(Iterator1 first1, Iterator1 last1,
     while (it1 != last1) {
         double diff = std::abs(static_cast<double>(*it1) - static_cast<double>(*it2));
         if (!std::isnan(diff)) {
-            sum += std::pow(diff, p);
+            if (chebyshev) {
+                sum = std::max(sum, diff);
+            } else {
+                sum += std::pow(diff, p);
+            }
             ++n_used;
         }
         ++it1;
@@ -527,6 +536,9 @@ double minkowski_distance(Iterator1 first1, Iterator1 last1,
     }
     if (n_used == 0) {
         return std::numeric_limits<double>::quiet_NaN();
+    }
+    if (chebyshev) {
+        return sum;
     }
     if (n_used < static_cast<std::size_t>(n1)) {
         sum *= static_cast<double>(n1) / static_cast<double>(n_used);
@@ -565,6 +577,9 @@ double minkowski_distance(Iterator1 first1, Iterator1 last1,
 
     // A coordinate whose difference is NaN is skipped and the sum is scaled up by n / n_used,
     // as R's dist() does; no usable coordinate gives NaN (docs/NAN_POLICY.md)
+    // p = Inf is the limit of the sum, max |x_i - y_i| (the Chebyshev distance); pow(sum, 1 / Inf)
+    // would give 1. The n / n_used scaling tends to 1 in that limit, so it is not applied
+    const bool chebyshev = std::isinf(p);
     double sum = 0.0;
     std::size_t n_used = 0;
     auto it1 = first1;
@@ -575,7 +590,11 @@ double minkowski_distance(Iterator1 first1, Iterator1 last1,
         double v2 = static_cast<double>(proj2(*it2));
         double diff = std::abs(v1 - v2);
         if (!std::isnan(diff)) {
-            sum += std::pow(diff, p);
+            if (chebyshev) {
+                sum = std::max(sum, diff);
+            } else {
+                sum += std::pow(diff, p);
+            }
             ++n_used;
         }
         ++it1;
@@ -583,6 +602,9 @@ double minkowski_distance(Iterator1 first1, Iterator1 last1,
     }
     if (n_used == 0) {
         return std::numeric_limits<double>::quiet_NaN();
+    }
+    if (chebyshev) {
+        return sum;
     }
     if (n_used < static_cast<std::size_t>(n1)) {
         sum *= static_cast<double>(n1) / static_cast<double>(n_used);

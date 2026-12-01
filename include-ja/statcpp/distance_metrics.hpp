@@ -486,6 +486,8 @@ inline double mahalanobis_distance(const std::vector<double>& x,
  * @throw std::invalid_argument 系列の長さが異なる場合,またはp < 1の場合
  *
  * @note R の dist() と同じく、差が NaN の座標を除き、和を n / n_used 倍に補正する。使える座標がなければ NaN を返す(docs-ja/NAN_POLICY.md)。
+ * @note p = +Inf は極限の Chebyshev 距離 max |x_i - y_i| を返す(scipy と同じ. R の dist() は p = Inf を拒否する).
+ *       v0.8.0 より前は入力によらず 1 を返していた.
  */
 template <typename Iterator1, typename Iterator2>
 double minkowski_distance(Iterator1 first1, Iterator1 last1,
@@ -509,6 +511,9 @@ double minkowski_distance(Iterator1 first1, Iterator1 last1,
 
     // R の dist() と同じく、差が NaN の座標は除き、和を n / n_used 倍に補正する。
     // 使える座標がなければ NaN を返す(docs-ja/NAN_POLICY.md)
+    // p = Inf は和の極限 max |x_i - y_i|(Chebyshev 距離). pow(sum, 1 / Inf) では 1 になってしまう.
+    // n / n_used の拡大はこの極限で 1 に近づくため適用しない
+    const bool chebyshev = std::isinf(p);
     double sum = 0.0;
     std::size_t n_used = 0;
     auto it1 = first1;
@@ -517,7 +522,11 @@ double minkowski_distance(Iterator1 first1, Iterator1 last1,
     while (it1 != last1) {
         double diff = std::abs(static_cast<double>(*it1) - static_cast<double>(*it2));
         if (!std::isnan(diff)) {
-            sum += std::pow(diff, p);
+            if (chebyshev) {
+                sum = std::max(sum, diff);
+            } else {
+                sum += std::pow(diff, p);
+            }
             ++n_used;
         }
         ++it1;
@@ -525,6 +534,9 @@ double minkowski_distance(Iterator1 first1, Iterator1 last1,
     }
     if (n_used == 0) {
         return std::numeric_limits<double>::quiet_NaN();
+    }
+    if (chebyshev) {
+        return sum;
     }
     if (n_used < static_cast<std::size_t>(n1)) {
         sum *= static_cast<double>(n1) / static_cast<double>(n_used);
@@ -562,6 +574,9 @@ double minkowski_distance(Iterator1 first1, Iterator1 last1,
 
     // R の dist() と同じく、差が NaN の座標は除き、和を n / n_used 倍に補正する。
     // 使える座標がなければ NaN を返す(docs-ja/NAN_POLICY.md)
+    // p = Inf は和の極限 max |x_i - y_i|(Chebyshev 距離). pow(sum, 1 / Inf) では 1 になってしまう.
+    // n / n_used の拡大はこの極限で 1 に近づくため適用しない
+    const bool chebyshev = std::isinf(p);
     double sum = 0.0;
     std::size_t n_used = 0;
     auto it1 = first1;
@@ -572,7 +587,11 @@ double minkowski_distance(Iterator1 first1, Iterator1 last1,
         double v2 = static_cast<double>(proj2(*it2));
         double diff = std::abs(v1 - v2);
         if (!std::isnan(diff)) {
-            sum += std::pow(diff, p);
+            if (chebyshev) {
+                sum = std::max(sum, diff);
+            } else {
+                sum += std::pow(diff, p);
+            }
             ++n_used;
         }
         ++it1;
@@ -580,6 +599,9 @@ double minkowski_distance(Iterator1 first1, Iterator1 last1,
     }
     if (n_used == 0) {
         return std::numeric_limits<double>::quiet_NaN();
+    }
+    if (chebyshev) {
+        return sum;
     }
     if (n_used < static_cast<std::size_t>(n1)) {
         sum *= static_cast<double>(n1) / static_cast<double>(n_used);
