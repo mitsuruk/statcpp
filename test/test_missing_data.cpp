@@ -800,3 +800,41 @@ TEST(SelectionModelV070Test, MeanShiftInStandardDeviations) {
     EXPECT_NEAR(r.estimated_means[0], 1.9375, 1e-15);
     EXPECT_NE(r.interpretation.find("no selection model is fitted"), std::string::npos);
 }
+
+// ============================================================================
+// v0.8.0: scale-free thresholds of the imputation functions (reviews R66, R67)
+// ============================================================================
+
+/**
+ * @brief Tests conditional mean imputation with a predictor in small units
+ * @test The slope was set to 0 when the predictor's sum of squares was below the absolute 1e-10, so a
+ *       predictor of order 1e-6 imputed the complete-case mean (5.5) instead of the regression value 4
+ */
+TEST(ConditionalMeanV080Test, SmallScalePredictor) {
+    std::vector<std::vector<double>> data = {
+        {1.0, 2e-6}, {2.0, 4e-6}, {3.0, 6e-6}, {statcpp::NA, 8e-6}, {5.0, 10e-6}, {6.0, 12e-6}};
+    const auto imputed = statcpp::impute_conditional_mean(data, 0, {1});
+    EXPECT_NEAR(imputed[3], 4.0, 1e-9);
+}
+
+/**
+ * @brief Tests that lambda of multiple imputation does not depend on the units of the data
+ * @test pooled_vars below the absolute 1e-10 fixed fraction_missing_info at 0; with data scaled by 1e-6
+ *       T is about 1e-12, yet lambda is scale-invariant
+ */
+TEST(MultipleImputationV080Test, LambdaScaleInvariant) {
+    std::vector<std::vector<double>> data = {
+        {1.0, 2.0}, {2.0, 4.1}, {3.0, 5.8}, {statcpp::NA, 8.0}, {5.0, statcpp::NA}, {6.0, 12.3}, {7.0, 13.9}};
+    std::vector<std::vector<double>> small = data;
+    for (auto& row : small) {
+        for (double& v : row) {
+            v *= 1e-6;
+        }
+    }
+    const auto base = statcpp::multiple_imputation_bootstrap(data, 10, 7);
+    const auto scaled = statcpp::multiple_imputation_bootstrap(small, 10, 7);
+    for (std::size_t j = 0; j < 2; ++j) {
+        EXPECT_GT(base.fraction_missing_info[j], 0.0) << "column " << j;
+        EXPECT_NEAR(scaled.fraction_missing_info[j], base.fraction_missing_info[j], 1e-9) << "column " << j;
+    }
+}

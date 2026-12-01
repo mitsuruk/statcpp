@@ -290,7 +290,8 @@ inline mcar_test_result test_mcar_simple(
             double n2 = static_cast<double>(obs_when_j_observed.size());
 
             double se = std::sqrt(var1 / n1 + var2 / n2);
-            if (se > 1e-10) {
+            // Only a zero standard error is degenerate; an absolute threshold ignored data in small units
+            if (se > 0.0) {
                 double t_stat = (mean1 - mean2) / se;
                 total_chi_sq += t_stat * t_stat;
                 ++total_df;
@@ -494,7 +495,9 @@ inline std::vector<double> impute_conditional_mean(
         var_x += dx * dx;
     }
 
-    double beta = (var_x > 1e-10) ? cov_xy / var_x : 0.0;
+    // Only an exactly constant predictor has no slope (the refined mean makes its sum of squares exactly 0);
+    // the former absolute threshold 1e-10 gave slope 0 for predictors of order 1e-6 (review R67)
+    double beta = (var_x > 0.0) ? cov_xy / var_x : 0.0;
     double alpha = y_mean - beta * x_mean;
 
     // Imputation
@@ -678,7 +681,9 @@ inline multiple_imputation_result multiple_imputation_pmm(
 
         // Proportion of the variance due to the missing data, lambda = (1 + 1/m) * B / T.
         // Rubin's FMI (r + 2/(df+3)) / (r+1), r = (1 + 1/m) * B / W, is not computed (see the struct)
-        if (result.pooled_vars[j] > 1e-10) {
+        // lambda is defined whenever T > 0; the former absolute threshold 1e-10 fixed it at 0 for data in
+        // small units or large samples, where T = s^2 / n is tiny (review R66)
+        if (result.pooled_vars[j] > 0.0) {
             result.fraction_missing_info[j] =
                 (1.0 + 1.0 / static_cast<double>(m)) * result.between_vars[j] /
                 result.pooled_vars[j];
@@ -837,7 +842,9 @@ inline multiple_imputation_result multiple_imputation_bootstrap(
                                 (1.0 + 1.0 / static_cast<double>(m)) * result.between_vars[j];
 
         // Proportion of the variance due to the missing data, lambda = (1 + 1/m) * B / T (not Rubin's FMI)
-        if (result.pooled_vars[j] > 1e-10) {
+        // lambda is defined whenever T > 0; the former absolute threshold 1e-10 fixed it at 0 for data in
+        // small units or large samples, where T = s^2 / n is tiny (review R66)
+        if (result.pooled_vars[j] > 0.0) {
             result.fraction_missing_info[j] =
                 (1.0 + 1.0 / static_cast<double>(m)) * result.between_vars[j] /
                 result.pooled_vars[j];

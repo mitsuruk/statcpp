@@ -295,7 +295,8 @@ inline mcar_test_result test_mcar_simple(
             double n2 = static_cast<double>(obs_when_j_observed.size());
 
             double se = std::sqrt(var1 / n1 + var2 / n2);
-            if (se > 1e-10) {
+            // 標準誤差がちょうど 0 の場合だけが退化. 絶対しきい値では小さい単位のデータを無視していた
+            if (se > 0.0) {
                 double t_stat = (mean1 - mean2) / se;
                 total_chi_sq += t_stat * t_stat;
                 ++total_df;
@@ -501,7 +502,9 @@ inline std::vector<double> impute_conditional_mean(
         var_x += dx * dx;
     }
 
-    double beta = (var_x > 1e-10) ? cov_xy / var_x : 0.0;
+    // 傾きがないのは厳密に定数の説明変数だけ(補正した平均で平方和はちょうど 0 になる).
+    // 以前の絶対しきい値 1e-10 は 1e-6 規模の説明変数で傾きを 0 にしていた(レビュー R67)
+    double beta = (var_x > 0.0) ? cov_xy / var_x : 0.0;
     double alpha = y_mean - beta * x_mean;
 
     // 代入
@@ -682,7 +685,9 @@ inline multiple_imputation_result multiple_imputation_pmm(
 
         // 欠損データによる分散の割合 λ = (1 + 1/m) * B / T.
         // Rubin の FMI (r + 2/(df+3)) / (r+1), r = (1 + 1/m) * B / W は計算しない(構造体の説明を参照)
-        if (result.pooled_vars[j] > 1e-10) {
+        // λ は T > 0 なら定義される. 以前の絶対しきい値 1e-10 は, T = s^2 / n が小さい小単位のデータや
+        // 大標本で λ を 0 に固定していた(レビュー R66)
+        if (result.pooled_vars[j] > 0.0) {
             result.fraction_missing_info[j] =
                 (1.0 + 1.0 / static_cast<double>(m)) * result.between_vars[j] /
                 result.pooled_vars[j];
@@ -836,7 +841,9 @@ inline multiple_imputation_result multiple_imputation_bootstrap(
                                 (1.0 + 1.0 / static_cast<double>(m)) * result.between_vars[j];
 
         // 欠損データによる分散の割合 λ = (1 + 1/m) * B / T(Rubin の FMI ではない)
-        if (result.pooled_vars[j] > 1e-10) {
+        // λ は T > 0 なら定義される. 以前の絶対しきい値 1e-10 は, T = s^2 / n が小さい小単位のデータや
+        // 大標本で λ を 0 に固定していた(レビュー R66)
+        if (result.pooled_vars[j] > 0.0) {
             result.fraction_missing_info[j] =
                 (1.0 + 1.0 / static_cast<double>(m)) * result.between_vars[j] /
                 result.pooled_vars[j];
