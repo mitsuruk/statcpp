@@ -479,6 +479,9 @@ test_result ks_test_normal(Iterator first, Iterator last)
  *
  * @note 帰無仮説: 全てのグループの分散は等しい
  * @note F統計量が大きいほど分散の不均一性が大きいことを示します
+ * @note 絶対偏差がどの群でも変動しない場合(例: 全群が 2 値)は, 群平均が異なれば one_way_anova と同じく
+ *       F = Inf, p = 0 とする. R は丸め誤差から F を求める. {1, 3}, {10, 30}, {5, 6} では 2.9e33,
+ *       {1, 2}, {5, 6}, {9, 10} では任意の値 F = 1 になる(statcpp は F = 0, p = 1).
  *
  * @note R の既定と同じく、NaN を除去してから計算する(docs-ja/NAN_POLICY.md)。
  */
@@ -545,10 +548,14 @@ inline test_result levene_test(const std::vector<std::vector<double>>& groups)
     double df1 = static_cast<double>(k - 1);
     double df2 = static_cast<double>(total_n - k);
 
-    // ガード: 全偏差がゼロ（各グループ内で全値が同一）の場合、
-    // 分散は自明に等しい → F = 0, p = 1
+    // 偏差の群内変動が 0 の場合は one_way_anova と同じに扱う. 偏差の平均が等しければ F = 0/0 を
+    // F = 0, p = 1 とし, そうでなければ群がノイズなしに異なるので F = Inf, p = 0.
+    // (2 値の群の偏差は必ず {d, d} なので, 全群が 2 値なら ss_within は常に 0)
     if (ss_within == 0.0) {
-        return {0.0, 1.0, df1, alternative_hypothesis::greater};
+        if (ss_between == 0.0) {
+            return {0.0, 1.0, df1, alternative_hypothesis::greater};
+        }
+        return {std::numeric_limits<double>::infinity(), 0.0, df1, alternative_hypothesis::greater};
     }
 
     double f = (ss_between / df1) / (ss_within / df2);

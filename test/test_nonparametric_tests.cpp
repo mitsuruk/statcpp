@@ -851,3 +851,23 @@ TEST(NormalityV080Test, ExtremeScalesMatchUnscaled) {
     }
     EXPECT_LT(sw.statistic, 1.0);
 }
+
+// ============================================================================
+// v0.8.0: Levene test without within-group spread of the deviations (review R48)
+// ============================================================================
+
+/**
+ * @brief Tests the Levene test when every group has two values
+ * @test The deviations of a two-value group are {d, d}, so the within sum of squares is 0 and the test
+ *       returned F = 0, p = 1 whatever the groups; R's car::leveneTest gives F = 2.9e33 for
+ *       {1, 3}, {10, 30}, {5, 6}. Equal deviations keep F = 0, p = 1, as one_way_anova does
+ */
+TEST(LeveneV080Test, NoWithinSpreadOfDeviations) {
+    const auto differ = statcpp::levene_test({{1.0, 3.0}, {10.0, 30.0}, {5.0, 6.0}});
+    EXPECT_TRUE(std::isinf(differ.statistic));
+    EXPECT_EQ(differ.p_value, 0.0);
+    EXPECT_DOUBLE_EQ(differ.df, 2.0);
+    const auto equal = statcpp::levene_test({{1.0, 2.0}, {5.0, 6.0}, {9.0, 10.0}});
+    EXPECT_EQ(equal.statistic, 0.0);
+    EXPECT_EQ(equal.p_value, 1.0);
+}

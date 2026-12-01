@@ -482,6 +482,10 @@ test_result ks_test_normal(Iterator first, Iterator last)
  *
  * @note Null hypothesis: All groups have equal variance
  * @note Larger F statistic indicates greater heterogeneity of variance
+ * @note When the absolute deviations do not vary within any group (for example, every group has two
+ *       values), F is Inf and p = 0 if their group means differ, as in one_way_anova. R computes F from rounding
+ *       noise instead: 2.9e33 for {1, 3}, {10, 30}, {5, 6}, and an arbitrary F = 1 for {1, 2}, {5, 6}, {9, 10},
+ *       where statcpp reports F = 0, p = 1.
  *
  * @note NaN values are removed before computing, as R does by default (docs/NAN_POLICY.md).
  */
@@ -548,10 +552,14 @@ inline test_result levene_test(const std::vector<std::vector<double>>& groups)
     double df1 = static_cast<double>(k - 1);
     double df2 = static_cast<double>(total_n - k);
 
-    // Guard: if all deviations are zero (all values identical within each group),
-    // variances are trivially equal → F = 0, p = 1
+    // Degenerate within-group spread of the deviations, handled as one_way_anova does: with equal mean
+    // deviations F = 0/0 is reported as F = 0, p = 1; otherwise the groups differ without any noise,
+    // F = Inf, p = 0. (Every group of two values has deviations {d, d}, so ss_within is always 0 there.)
     if (ss_within == 0.0) {
-        return {0.0, 1.0, df1, alternative_hypothesis::greater};
+        if (ss_between == 0.0) {
+            return {0.0, 1.0, df1, alternative_hypothesis::greater};
+        }
+        return {std::numeric_limits<double>::infinity(), 0.0, df1, alternative_hypothesis::greater};
     }
 
     double f = (ss_between / df1) / (ss_within / df2);
