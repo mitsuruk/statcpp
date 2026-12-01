@@ -549,3 +549,20 @@ TEST(CiProportionDiffV060Test, ClippedToFeasibleRange) {
     EXPECT_GT(ci.lower, -1.0);
     EXPECT_LT(ci.lower, ci.point_estimate);
 }
+
+// ============================================================================
+// v0.8.0: NaN confidence level of the proportion intervals (review R92)
+// ============================================================================
+
+/**
+ * @brief Tests that a NaN confidence level is rejected by the proportion functions
+ * @test ci_proportion_diff returned [-1, 1] (the 0.6.0 clipping turned NaN bounds into the full range)
+ *       and the margin-of-error functions returned NaN; NAN_POLICY section 5 treats a NaN level as invalid
+ */
+TEST(ProportionV080Test, NaNConfidenceThrows) {
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    EXPECT_THROW(statcpp::ci_proportion_diff(3, 10, 5, 10, nan), std::invalid_argument);
+    EXPECT_THROW(statcpp::margin_of_error_proportion(3, 10, nan), std::invalid_argument);
+    EXPECT_THROW(statcpp::margin_of_error_proportion_worst_case(10, nan), std::invalid_argument);
+    EXPECT_NO_THROW(statcpp::ci_proportion_diff(3, 10, 5, 10, 0.95));
+}

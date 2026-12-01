@@ -810,10 +810,12 @@ inline std::vector<double> odds_ratios(const glm_result& model)
  * @return 各説明変数のオッズ比の信頼区間（下限、上限）のペアベクトル
  * @throws std::invalid_argument モデルがロジスティック回帰でない場合、
  *         信頼水準が(0,1)の範囲外の場合
+ * @throws std::invalid_argument confidence が NaN の場合(docs-ja/NAN_POLICY.md 第 5 節)
  */
 inline std::vector<std::pair<double, double>> odds_ratios_ci(
     const glm_result& model, double confidence = 0.95)
 {
+    detail::require_param_not_nan(confidence, "odds_ratios_ci", "confidence");
     if (model.family != distribution_family::binomial || model.link != link_function::logit) {
         throw std::invalid_argument("statcpp::odds_ratios_ci: requires logistic regression model");
     }

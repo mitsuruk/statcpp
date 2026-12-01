@@ -404,10 +404,12 @@ std::vector<double> moving_average(Iterator first, Iterator last, std::size_t wi
  * @param alpha 平滑化パラメータ（0 < alpha <= 1）
  * @return 指数移動平均のベクトル
  * @throws std::invalid_argument 空の範囲の場合、またはalphaが(0, 1]の範囲外の場合
+ * @throws std::invalid_argument alpha が NaN の場合(docs-ja/NAN_POLICY.md 第 5 節)
  */
 template <typename Iterator>
 std::vector<double> exponential_moving_average(Iterator first, Iterator last, double alpha)
 {
+    detail::require_param_not_nan(alpha, "exponential_moving_average", "alpha");
     auto n = static_cast<std::size_t>(std::distance(first, last));
     if (n == 0) {
         throw std::invalid_argument("statcpp::exponential_moving_average: empty range");

@@ -604,9 +604,11 @@ double margin_of_error_mean(Iterator first, Iterator last, double confidence, Pr
  * @param confidence 信頼水準（デフォルト: 0.95）
  * @return 誤差限界
  * @throws std::invalid_argument 信頼水準が (0, 1) の範囲外、nが0、または成功回数がnを超える場合
+ * @throws std::invalid_argument confidence が NaN の場合(docs-ja/NAN_POLICY.md 第 5 節)
  */
 inline double margin_of_error_proportion(std::size_t successes, std::size_t n, double confidence = 0.95)
 {
+    detail::require_param_not_nan(confidence, "margin_of_error_proportion", "confidence");
     if (confidence <= 0.0 || confidence >= 1.0) {
         throw std::invalid_argument("statcpp::margin_of_error_proportion: confidence must be in (0, 1)");
     }
@@ -635,9 +637,11 @@ inline double margin_of_error_proportion(std::size_t successes, std::size_t n, d
  * @param confidence 信頼水準（デフォルト: 0.95）
  * @return 誤差限界
  * @throws std::invalid_argument 信頼水準が (0, 1) の範囲外、またはnが0の場合
+ * @throws std::invalid_argument confidence が NaN の場合(docs-ja/NAN_POLICY.md 第 5 節)
  */
 inline double margin_of_error_proportion_worst_case(std::size_t n, double confidence = 0.95)
 {
+    detail::require_param_not_nan(confidence, "margin_of_error_proportion_worst_case", "confidence");
     if (confidence <= 0.0 || confidence >= 1.0) {
         throw std::invalid_argument("statcpp::margin_of_error_proportion_worst_case: confidence must be in (0, 1)");
     }
@@ -786,11 +790,13 @@ confidence_interval ci_mean_diff_pooled(Iterator1 first1, Iterator1 last1,
  * @return 信頼区間
  * @throws std::invalid_argument パラメータが有効な範囲外の場合
  * @note R の prop.test と同じく、区間を [-1, 1] に切り詰める
+ * @throws std::invalid_argument confidence が NaN の場合(docs-ja/NAN_POLICY.md 第 5 節)
  */
 inline confidence_interval ci_proportion_diff(std::size_t successes1, std::size_t n1,
                                                std::size_t successes2, std::size_t n2,
                                                double confidence = 0.95)
 {
+    detail::require_param_not_nan(confidence, "ci_proportion_diff", "confidence");
     if (confidence <= 0.0 || confidence >= 1.0) {
         throw std::invalid_argument("statcpp::ci_proportion_diff: confidence must be in (0, 1)");
     }

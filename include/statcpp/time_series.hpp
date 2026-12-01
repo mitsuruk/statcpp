@@ -405,10 +405,12 @@ std::vector<double> moving_average(Iterator first, Iterator last, std::size_t wi
  * @param alpha Smoothing parameter (0 < alpha <= 1)
  * @return Vector of exponential moving averages
  * @throws std::invalid_argument If range is empty or alpha is outside (0, 1]
+ * @throws std::invalid_argument If alpha is NaN (docs/NAN_POLICY.md section 5)
  */
 template <typename Iterator>
 std::vector<double> exponential_moving_average(Iterator first, Iterator last, double alpha)
 {
+    detail::require_param_not_nan(alpha, "exponential_moving_average", "alpha");
     auto n = static_cast<std::size_t>(std::distance(first, last));
     if (n == 0) {
         throw std::invalid_argument("statcpp::exponential_moving_average: empty range");

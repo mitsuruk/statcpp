@@ -813,10 +813,12 @@ inline std::vector<double> odds_ratios(const glm_result& model)
  * @param confidence Confidence level (default: 0.95)
  * @return Vector of (lower, upper) pairs for each predictor's odds ratio
  * @throws std::invalid_argument If model is not logistic regression or confidence level is outside (0,1)
+ * @throws std::invalid_argument If confidence is NaN (docs/NAN_POLICY.md section 5)
  */
 inline std::vector<std::pair<double, double>> odds_ratios_ci(
     const glm_result& model, double confidence = 0.95)
 {
+    detail::require_param_not_nan(confidence, "odds_ratios_ci", "confidence");
     if (model.family != distribution_family::binomial || model.link != link_function::logit) {
         throw std::invalid_argument("statcpp::odds_ratios_ci: requires logistic regression model");
     }

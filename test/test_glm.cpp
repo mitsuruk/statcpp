@@ -628,3 +628,19 @@ TEST(GlmNullLikelihoodV070Test, ZeroSlopeEqualsNullModel) {
         EXPECT_NEAR(m.bic, -2.0 * m.log_likelihood + 3.0 * std::log(6.0), 1e-12);
     }
 }
+
+// ============================================================================
+// v0.8.0: NaN confidence level of odds_ratios_ci (review R92)
+// ============================================================================
+
+/**
+ * @brief Tests that a NaN confidence level is rejected by odds_ratios_ci
+ * @test NaN passed the (0, 1) range check and gave NaN bounds; NAN_POLICY section 5 treats it as invalid
+ */
+TEST(OddsRatiosCiV080Test, NaNConfidenceThrows) {
+    std::vector<std::vector<double>> X = {{1.0}, {2.0}, {3.0}, {4.0}, {5.0}, {6.0}};
+    std::vector<double> y = {0.0, 1.0, 0.0, 1.0, 0.0, 1.0};
+    auto model = statcpp::logistic_regression(X, y);
+    EXPECT_THROW(statcpp::odds_ratios_ci(model, std::numeric_limits<double>::quiet_NaN()), std::invalid_argument);
+    EXPECT_NO_THROW(statcpp::odds_ratios_ci(model, 0.95));
+}

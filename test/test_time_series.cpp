@@ -275,3 +275,18 @@ TEST(TimeSeriesNanTest, MovingAverageInfPerWindow) {
     EXPECT_EQ(rb[1], -inf);
     EXPECT_EQ(rb[2], -inf);
 }
+
+// ============================================================================
+// v0.8.0: NaN smoothing parameter (review R106)
+// ============================================================================
+
+/**
+ * @brief Tests that a NaN alpha is rejected by exponential_moving_average
+ * @test NaN passed the (0, 1] range check and every output became NaN; NAN_POLICY section 5
+ *       treats a NaN range-checked parameter as invalid
+ */
+TEST(ExponentialMovingAverageV080Test, NaNAlphaThrows) {
+    std::vector<double> x = {1.0, 2.0, 3.0};
+    EXPECT_THROW(statcpp::exponential_moving_average(x.begin(), x.end(), std::numeric_limits<double>::quiet_NaN()),
+                 std::invalid_argument);
+}

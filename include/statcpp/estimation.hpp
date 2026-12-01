@@ -606,9 +606,11 @@ double margin_of_error_mean(Iterator first, Iterator last, double confidence, Pr
  * @param confidence Confidence level (default: 0.95)
  * @return Margin of error
  * @throws std::invalid_argument If confidence level is outside (0, 1), n is 0, or successes exceeds n
+ * @throws std::invalid_argument If confidence is NaN (docs/NAN_POLICY.md section 5)
  */
 inline double margin_of_error_proportion(std::size_t successes, std::size_t n, double confidence = 0.95)
 {
+    detail::require_param_not_nan(confidence, "margin_of_error_proportion", "confidence");
     if (confidence <= 0.0 || confidence >= 1.0) {
         throw std::invalid_argument("statcpp::margin_of_error_proportion: confidence must be in (0, 1)");
     }
@@ -637,9 +639,11 @@ inline double margin_of_error_proportion(std::size_t successes, std::size_t n, d
  * @param confidence Confidence level (default: 0.95)
  * @return Margin of error
  * @throws std::invalid_argument If confidence level is outside (0, 1) or n is 0
+ * @throws std::invalid_argument If confidence is NaN (docs/NAN_POLICY.md section 5)
  */
 inline double margin_of_error_proportion_worst_case(std::size_t n, double confidence = 0.95)
 {
+    detail::require_param_not_nan(confidence, "margin_of_error_proportion_worst_case", "confidence");
     if (confidence <= 0.0 || confidence >= 1.0) {
         throw std::invalid_argument("statcpp::margin_of_error_proportion_worst_case: confidence must be in (0, 1)");
     }
@@ -789,11 +793,13 @@ confidence_interval ci_mean_diff_pooled(Iterator1 first1, Iterator1 last1,
  * @return Confidence interval
  * @throws std::invalid_argument If parameters are outside valid range
  * @note The interval is clipped to [-1, 1], as R's prop.test does
+ * @throws std::invalid_argument If confidence is NaN (docs/NAN_POLICY.md section 5)
  */
 inline confidence_interval ci_proportion_diff(std::size_t successes1, std::size_t n1,
                                                std::size_t successes2, std::size_t n2,
                                                double confidence = 0.95)
 {
+    detail::require_param_not_nan(confidence, "ci_proportion_diff", "confidence");
     if (confidence <= 0.0 || confidence >= 1.0) {
         throw std::invalid_argument("statcpp::ci_proportion_diff: confidence must be in (0, 1)");
     }
