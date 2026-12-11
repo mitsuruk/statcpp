@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <limits>
 #include <numeric>
+#include <stdexcept>
 #include <utility>
 #include <vector>
 
@@ -618,6 +619,30 @@ TEST(DiscreteRandV081Test, GeometricSeededDrawsArePortable) {
         actual.push_back(statcpp::geometric_rand(0.3));
     }
     EXPECT_EQ(actual, expected);
+}
+
+/**
+ * @brief Tests nbinom_rand when the gamma draw exceeds the representable range
+ * @test For r = 1 and p = 1.0869565217391304e-19 the mean is just below 2^63, and the gamma draw
+ *       that is the Poisson mean is 2^64 or more with probability 13%. libstdc++'s
+ *       std::poisson_distribution then never returned, and libc++ saturated at UINT64_MAX. A
+ *       draw of 2^63 or more (probability 37%) now throws, as poisson_rand() does
+ */
+TEST(DiscreteRandV081Test, NbinomHugeGammaDrawThrows) {
+    statcpp::set_seed(42);
+    int thrown = 0;
+    int returned = 0;
+    for (int i = 0; i < 200; ++i) {
+        try {
+            const std::uint64_t v = statcpp::nbinom_rand(1.0, 1.0869565217391304e-19);
+            EXPECT_LT(v, std::numeric_limits<std::uint64_t>::max());
+            ++returned;
+        } catch (const std::invalid_argument&) {
+            ++thrown;
+        }
+    }
+    EXPECT_GT(thrown, 0);
+    EXPECT_GT(returned, 0);
 }
 
 // ============================================================================

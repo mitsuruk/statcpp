@@ -6,7 +6,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [0.8.1] - 2026-12-12
 
-Fixes `geometric_rand()` under libstdc++ (GCC). **No public signature changes.**
+Fixes `geometric_rand()` and `nbinom_rand()` under libstdc++ (GCC). **No public signature
+changes.**
 
 ### Fixed
 
@@ -18,6 +19,13 @@ Fixes `geometric_rand()` under libstdc++ (GCC). **No public signature changes.**
   0.90 and a variance 0.80 of the theoretical ones. The function now draws by inversion,
   `floor(log(U) / log1p(-p))`, which keeps the accuracy for small p. libc++ (Apple Clang)
   was not affected.
+- **`nbinom_rand()` never returned under libstdc++**: The function draws a gamma value and
+  then a Poisson value with that mean. The limit on the mean r (1 - p) / p < 2^63 does not
+  bound the gamma draw: for r = 1 near the limit (`nbinom_rand(1, 1.087e-19)`) it is 2^64
+  or more with probability 13%. libstdc++'s `std::poisson_distribution` then rejected every
+  candidate and never returned, and libc++ saturated at UINT64_MAX. A gamma draw of 2^63
+  or more, the limit of `poisson_rand()`, now throws "result is too large to represent".
+  Draws for ordinary parameters are unchanged.
 
 ### Changed
 

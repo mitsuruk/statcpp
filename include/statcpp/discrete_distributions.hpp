@@ -923,6 +923,8 @@ inline std::uint64_t nbinom_quantile(double prob, double r, double p)
  * @throws std::invalid_argument If p or r is NaN (docs/NAN_POLICY.md section 5)
  * @throw std::invalid_argument If parameters are outside valid range
  * @throws std::invalid_argument If r is infinite or the mean r (1 - p) / p is 2^63 or more
+ * @throws std::invalid_argument If the gamma draw that is the Poisson mean is 2^63 or more (the
+ *         result cannot be represented; it happens only when the mean is near 2^63)
  */
 template <typename Engine = default_random_engine>
 std::uint64_t nbinom_rand(double r, double p, Engine& engine)
@@ -947,7 +949,14 @@ std::uint64_t nbinom_rand(double r, double p, Engine& engine)
     // Negative binomial as Poisson-Gamma mixture
     // X ~ NB(r, p) can be generated as Poisson(Y) where Y ~ Gamma(r, p/(1-p))
     std::gamma_distribution<double> gamma_dist(r, (1.0 - p) / p);
-    double y = gamma_dist(engine);
+    const double y = gamma_dist(engine);
+    // The mean limit above does not bound the gamma draw: for r = 1 it exceeds 2^64 with probability
+    // exp(-2^64 / mean), 13% at a mean just below 2^63. libstdc++'s std::poisson_distribution then
+    // rejected every candidate and never returned, and libc++ saturated at UINT64_MAX. Apply the
+    // limit of poisson_rand() to the draw
+    if (!(y < detail::kRandResultLimit)) {
+        throw std::invalid_argument("statcpp::nbinom_rand: result is too large to represent");
+    }
     std::poisson_distribution<std::uint64_t> poisson_dist(y);
     return poisson_dist(engine);
 }
@@ -960,6 +969,8 @@ std::uint64_t nbinom_rand(double r, double p, Engine& engine)
  * @return Generated random number
  * @throws std::invalid_argument If p or r is NaN (docs/NAN_POLICY.md section 5)
  * @throws std::invalid_argument If r is infinite or the mean r (1 - p) / p is 2^63 or more
+ * @throws std::invalid_argument If the gamma draw that is the Poisson mean is 2^63 or more (the
+ *         result cannot be represented; it happens only when the mean is near 2^63)
  */
 inline std::uint64_t nbinom_rand(double r, double p)
 {

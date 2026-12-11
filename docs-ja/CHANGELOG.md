@@ -6,7 +6,7 @@ statcpp ライブラリの変更履歴を記録します.
 
 ## [0.8.1] - 2026-12-12
 
-libstdc++ (GCC) での `geometric_rand()` の修正. **公開シグネチャの変更はない.**
+libstdc++ (GCC) での `geometric_rand()` と `nbinom_rand()` の修正. **公開シグネチャの変更はない.**
 
 ### 修正
 
@@ -16,6 +16,11 @@ libstdc++ (GCC) での `geometric_rand()` の修正. **公開シグネチャの�
   (`geometric_rand(2.2e-18)` が arm64 では 0,x86-64 では INT64_MAX を超える値). p = 1e-16 付近でも
   丸めにより平均が理論値の 0.90 倍,分散が 0.80 倍になっていた. 逆関数法 `floor(log(U) / log1p(-p))`
   で生成するよう変更し,小さな p でも精度を保つ. libc++ (Apple Clang) は影響を受けていなかった.
+- **libstdc++ で `nbinom_rand()` が戻らない**: ガンマ乱数を作り,それを平均とするポアソン乱数を返す.
+  平均 r (1 - p) / p < 2^63 の上限はガンマ乱数を抑えず,上限付近の r = 1(`nbinom_rand(1, 1.087e-19)`)
+  では確率 13% で 2^64 以上になる. そのとき libstdc++ の `std::poisson_distribution` はすべての候補を
+  棄却し続けて戻らず,libc++ は UINT64_MAX に飽和していた. `poisson_rand()` と同じ上限 2^63 以上の
+  ガンマ乱数で "result is too large to represent" の例外を投げるようにした. 通常の引数の乱数は変わらない.
 
 ### 変更
 

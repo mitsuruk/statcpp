@@ -915,6 +915,8 @@ inline std::uint64_t nbinom_quantile(double prob, double r, double p)
  * @throws std::invalid_argument p、r が NaN の場合(docs-ja/NAN_POLICY.md 第 5 節)
  * @throw std::invalid_argument パラメータが不正な範囲の場合
  * @throws std::invalid_argument r が無限大、または平均 r (1 - p) / p が 2^63 以上の場合
+ * @throws std::invalid_argument ポアソン分布の平均になるガンマ乱数が 2^63 以上の場合
+ *         (結果を表現できない。平均が 2^63 に近いときにだけ起きる)
  */
 template <typename Engine = default_random_engine>
 std::uint64_t nbinom_rand(double r, double p, Engine& engine)
@@ -939,7 +941,13 @@ std::uint64_t nbinom_rand(double r, double p, Engine& engine)
     // Negative binomial as Poisson-Gamma mixture
     // X ~ NB(r, p) can be generated as Poisson(Y) where Y ~ Gamma(r, p/(1-p))
     std::gamma_distribution<double> gamma_dist(r, (1.0 - p) / p);
-    double y = gamma_dist(engine);
+    const double y = gamma_dist(engine);
+    // 上の平均の上限はガンマ乱数を抑えない。r = 1 では確率 exp(-2^64 / 平均) で 2^64 を超え、平均が 2^63 の
+    // 直前なら 13% になる。そのとき libstdc++ の std::poisson_distribution はすべての候補を棄却し続けて
+    // 戻らず、libc++ は UINT64_MAX に飽和していた。poisson_rand() と同じ上限を乱数に適用する
+    if (!(y < detail::kRandResultLimit)) {
+        throw std::invalid_argument("statcpp::nbinom_rand: result is too large to represent");
+    }
     std::poisson_distribution<std::uint64_t> poisson_dist(y);
     return poisson_dist(engine);
 }
@@ -952,6 +960,8 @@ std::uint64_t nbinom_rand(double r, double p, Engine& engine)
  * @return 生成された乱数
  * @throws std::invalid_argument p、r が NaN の場合(docs-ja/NAN_POLICY.md 第 5 節)
  * @throws std::invalid_argument r が無限大、または平均 r (1 - p) / p が 2^63 以上の場合
+ * @throws std::invalid_argument ポアソン分布の平均になるガンマ乱数が 2^63 以上の場合
+ *         (結果を表現できない。平均が 2^63 に近いときにだけ起きる)
  */
 inline std::uint64_t nbinom_rand(double r, double p)
 {
