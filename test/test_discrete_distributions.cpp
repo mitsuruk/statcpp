@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <limits>
 #include <numeric>
+#include <utility>
 #include <vector>
 
 // ============================================================================
@@ -548,6 +549,75 @@ TEST(DiscreteRandV080Test, DegenerateProbabilities) {
     EXPECT_EQ(statcpp::binomial_rand(10, 1.0), 10u);
     EXPECT_EQ(statcpp::geometric_rand(1.0), 0u);
     EXPECT_EQ(statcpp::nbinom_rand(2.0, 1.0), 0u);
+}
+
+// ============================================================================
+// v0.8.1: geometric_rand for tiny p under libstdc++
+// ============================================================================
+
+/**
+ * @brief Draws n values of geometric_rand(p) and returns their mean and variance relative to the
+ *        theoretical (1 - p) / p and (1 - p) / p^2
+ * @param p Success probability
+ * @param n Number of draws
+ * @return {mean / theoretical mean, variance / theoretical variance}
+ */
+static std::pair<double, double> geometric_moment_ratios(double p, int n)
+{
+    double sum = 0.0;
+    double sum_sq = 0.0;
+    for (int i = 0; i < n; ++i) {
+        const double v = static_cast<double>(statcpp::geometric_rand(p));
+        sum += v;
+        sum_sq += v * v;
+    }
+    const double mean = sum / n;
+    const double var = (sum_sq - n * mean * mean) / (n - 1);
+    return {mean / ((1.0 - p) / p), var / ((1.0 - p) / (p * p))};
+}
+
+/**
+ * @brief Tests the moments of geometric_rand for p below the double epsilon
+ * @test libstdc++'s std::geometric_distribution computes log(1.0 - p), which is 0 for p = 2.2e-18, so
+ *       every draw was undefined behaviour (all 0 on arm64; values above INT64_MAX on x86-64), and for
+ *       p = 1e-16 the rounding of 1 - p gave a mean 0.90 and a variance 0.80 of the theoretical ones.
+ *       With 20000 draws the relative standard error is about 0.7% for the mean and 2% for the variance.
+ */
+TEST(DiscreteRandV081Test, GeometricTinyProbabilityMoments) {
+    statcpp::set_seed(42);
+    for (double p : {2.2e-18, 1e-16}) {
+        const auto [mean_ratio, var_ratio] = geometric_moment_ratios(p, 20000);
+        EXPECT_NEAR(mean_ratio, 1.0, 0.04) << "p = " << p;
+        EXPECT_NEAR(var_ratio, 1.0, 0.1) << "p = " << p;
+    }
+}
+
+/**
+ * @brief Tests the moments of geometric_rand for an ordinary p
+ * @test Guards the inversion algorithm that replaced std::geometric_distribution
+ */
+TEST(DiscreteRandV081Test, GeometricOrdinaryProbabilityMoments) {
+    statcpp::set_seed(42);
+    const auto [mean_ratio, var_ratio] = geometric_moment_ratios(0.3, 20000);
+    EXPECT_NEAR(mean_ratio, 1.0, 0.04);
+    EXPECT_NEAR(var_ratio, 1.0, 0.1);
+}
+
+/**
+ * @brief Tests that a seeded geometric_rand gives the same draws under every standard library
+ * @test std::geometric_distribution is implementation-defined, so libstdc++ and libc++ gave
+ *       different draws for the same seed (0 0 1 0 1 6 and 0 0 1 3 2 2). The inversion uses only
+ *       std::mt19937_64 and std::uniform_real_distribution, which gave the same draws under both;
+ *       the CI runs this test on GCC and Clang.
+ */
+TEST(DiscreteRandV081Test, GeometricSeededDrawsArePortable) {
+    statcpp::set_seed(1);
+    const std::vector<std::uint64_t> expected = {5, 5, 2, 10, 2, 0};
+    std::vector<std::uint64_t> actual;
+    for (std::size_t i = 0; i < expected.size(); ++i) {
+        actual.push_back(statcpp::geometric_rand(0.3));
+    }
+    EXPECT_EQ(actual, expected);
 }
 
 // ============================================================================

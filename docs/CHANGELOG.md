@@ -4,6 +4,29 @@ This document records the change history of the statcpp library.
 
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [0.8.1] - 2026-12-12
+
+Fixes `geometric_rand()` under libstdc++ (GCC). **No public signature changes.**
+
+### Fixed
+
+- **`geometric_rand()` for small p under libstdc++**: The function called
+  `std::geometric_distribution`, which libstdc++ computes from `log(1.0 - p)`. For p below
+  the double epsilon (about 1.1e-16) `1.0 - p` rounds to 1, so every draw was -inf / 0
+  converted to an integer: undefined behaviour that gave 0 on arm64 and values above
+  INT64_MAX on x86-64 (`geometric_rand(2.2e-18)`). Near p = 1e-16 the rounding gave a mean
+  0.90 and a variance 0.80 of the theoretical ones. The function now draws by inversion,
+  `floor(log(U) / log1p(-p))`, which keeps the accuracy for small p. libc++ (Apple Clang)
+  was not affected.
+
+### Changed
+
+- **`geometric_rand()` draws**: The inversion replaces the implementation-defined
+  algorithm of `std::geometric_distribution`, so a seeded sequence differs from 0.8.0
+  (`set_seed(1)` and p = 0.3 give 5 5 2 10 2 0). It is now the same under libstdc++ and
+  libc++, which gave 0 0 1 0 1 6 and 0 0 1 3 2 2 before. The output of
+  `examples/example_discrete_distributions.cpp` changes accordingly.
+
 ## [0.8.0] - 2026-11-30
 
 Corrections from the full review of 0.7.0: the high-priority items R29-R39, the medium items

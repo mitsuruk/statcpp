@@ -507,8 +507,25 @@ std::uint64_t geometric_rand(double p, Engine& engine)
         throw std::invalid_argument("statcpp::geometric_rand: result is too large to represent");
     }
     if (p == 1.0) return 0;
-    std::geometric_distribution<std::uint64_t> dist(p);
-    return dist(engine);
+
+    // 逆関数法: U を (0, 1] の一様乱数として X = floor(log(U) / log(1 - p))。
+    // std::geometric_distribution は使わない。libstdc++ は log(1.0 - p) を計算するため、p が倍精度の
+    // 計算機イプシロン（約 1.1e-16）未満だと 0 になり、すべての乱数が -inf / 0 の整数変換という未定義動作
+    // （arm64 では 0、x86-64 では INT64_MAX を超える値）になっていた。p が 1e-16 前後でも 1 - p の丸めで平均が最大 11% ずれた。
+    // log1p(-p) は小さな p でも精度を保ち、同じアルゴリズムにより libstdc++ と libc++ で乱数列が一致する。
+    const double log_q = std::log1p(-p);
+    std::uniform_real_distribution<double> unif(0.0, 1.0);
+    double draw = 0.0;
+    do {
+        double u = 0.0;
+        do {
+            u = unif(engine);
+        } while (u <= 0.0);  // log(0) は -inf
+        draw = std::floor(std::log(u) / log_q);
+        // p が下限 40 / 2^64 付近のとき、2^64 以上の値は U が約 2^-64 未満の場合にだけ出る。
+        // 表現できない値を変換せず、libstdc++ と同様に棄却する
+    } while (draw >= 18446744073709551616.0);
+    return static_cast<std::uint64_t>(draw);
 }
 
 /**

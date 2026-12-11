@@ -512,8 +512,26 @@ std::uint64_t geometric_rand(double p, Engine& engine)
         throw std::invalid_argument("statcpp::geometric_rand: result is too large to represent");
     }
     if (p == 1.0) return 0;
-    std::geometric_distribution<std::uint64_t> dist(p);
-    return dist(engine);
+
+    // Inversion: X = floor(log(U) / log(1 - p)) for U uniform on (0, 1]. std::geometric_distribution
+    // is not used because libstdc++ computes log(1.0 - p), which is 0 for p below the double epsilon
+    // (about 1.1e-16): every draw became -inf / 0 cast to an integer, undefined behaviour that gave 0
+    // on arm64 and values above INT64_MAX on x86-64. For p near 1e-16 the rounding of 1 - p biased
+    // the mean by up to 11%. log1p(-p) keeps the accuracy for small p, and the same algorithm makes
+    // the draws identical under libstdc++ and libc++.
+    const double log_q = std::log1p(-p);
+    std::uniform_real_distribution<double> unif(0.0, 1.0);
+    double draw = 0.0;
+    do {
+        double u = 0.0;
+        do {
+            u = unif(engine);
+        } while (u <= 0.0);  // log(0) is -inf
+        draw = std::floor(std::log(u) / log_q);
+        // A draw of 2^64 or more needs U below about 2^-64 when p is near the 40 / 2^64 bound;
+        // reject it, as libstdc++ does, rather than convert an unrepresentable value
+    } while (draw >= 18446744073709551616.0);
+    return static_cast<std::uint64_t>(draw);
 }
 
 /**

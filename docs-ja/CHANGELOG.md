@@ -4,6 +4,26 @@ statcpp ライブラリの変更履歴を記録します.
 
 このプロジェクトは [Semantic Versioning](https://semver.org/) に従います.
 
+## [0.8.1] - 2026-12-12
+
+libstdc++ (GCC) での `geometric_rand()` の修正. **公開シグネチャの変更はない.**
+
+### 修正
+
+- **libstdc++ での小さな p の `geometric_rand()`**: `std::geometric_distribution` を呼んでおり,
+  libstdc++ はこれを `log(1.0 - p)` から計算する. p が倍精度の計算機イプシロン(約 1.1e-16)未満だと
+  `1.0 - p` が 1 に丸められ,すべての乱数が -inf / 0 の整数変換という未定義動作になっていた
+  (`geometric_rand(2.2e-18)` が arm64 では 0,x86-64 では INT64_MAX を超える値). p = 1e-16 付近でも
+  丸めにより平均が理論値の 0.90 倍,分散が 0.80 倍になっていた. 逆関数法 `floor(log(U) / log1p(-p))`
+  で生成するよう変更し,小さな p でも精度を保つ. libc++ (Apple Clang) は影響を受けていなかった.
+
+### 変更
+
+- **`geometric_rand()` の乱数列**: 実装依存の `std::geometric_distribution` のアルゴリズムを逆関数法に
+  置き換えたため,同じ種でも 0.8.0 とは乱数列が異なる(`set_seed(1)`,p = 0.3 で 5 5 2 10 2 0).
+  libstdc++ と libc++ で同じ乱数列になった(以前はそれぞれ 0 0 1 0 1 6 と 0 0 1 3 2 2).
+  `examples-ja/example_discrete_distributions.cpp` の出力もこれに伴い変わる.
+
 ## [0.8.0] - 2026-11-30
 
 0.7.0 の全体レビューによる修正. 対象は重要度「高」の R29-R39,「中」の R40,R42,R45-R49,R51-R53,R55-R63,
