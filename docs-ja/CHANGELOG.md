@@ -4,6 +4,18 @@ statcpp ライブラリの変更履歴を記録します.
 
 このプロジェクトは [Semantic Versioning](https://semver.org/) に従います.
 
+## [Unreleased]
+
+### ドキュメント
+
+- **動作確認環境** (`README.ja.md`,`docs-ja/INSTALLATION.md`,`docs-ja/BUILDING.md` と英語版):
+  Apple clang 21.0.0 (clang-2100.4.1.1),Homebrew GCC 16.2.0 (g++-16),Ubuntu 24.04 の GCC 13.3.0
+  (g++-13) に更新し,コンパイラのバージョン文字列を完全な形で記載した. 以前は Apple Clang 17.0.0,
+  GCC 15,GCC 13.3.0 だった.
+- **謝辞** (`README.ja.md` と英語版の `README.md`,`docs/README.md`): AI 利用の記述を書き直した.
+  Claude Code for VS Code Opus 5.5 Medium と OpenAI ChatGPT 6.2 Sol を挙げ,その用途を列挙する.
+  ChatGPT 5.2,Claude Code Opus 4.5,LM Studio gemma-2-27b,llama.cpp の項目は削除し,R 4.4.2 の項目は残した.
+
 ## [0.8.1] - 2026-12-12
 
 libstdc++ (GCC) での `geometric_rand()` と `nbinom_rand()` の修正. **公開シグネチャの変更はない.**

@@ -14,9 +14,9 @@ statcpp は C++17 ヘッダーオンリーライブラリです。ヘッダー�
 
 ## 動作確認環境
 
-- macOS + Apple Clang 17.0.0
-- macOS + GCC 15 (Homebrew)
-- Ubuntu 24.04 ARM64 + GCC
+- macOS + Apple clang version 21.0.0 (clang-2100.4.1.1)
+- macOS + g++-16 (Homebrew GCC 16.2.0) 16.2.0
+- Ubuntu 24.04 g++-13 (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
 
 ## インストール方法
 

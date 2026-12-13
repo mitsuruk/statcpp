@@ -4,6 +4,19 @@ This document records the change history of the statcpp library.
 
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Documentation
+
+- **Tested environments** (`README.md`, `docs/README.md`, `docs/INSTALLATION.md`,
+  `docs/BUILDING.md` and their Japanese versions): Updated to Apple clang 21.0.0
+  (clang-2100.4.1.1), Homebrew GCC 16.2.0 (g++-16) and Ubuntu 24.04 GCC 13.3.0 (g++-13), with
+  the full compiler version strings. They were Apple Clang 17.0.0, GCC 15 and GCC 13.3.0.
+- **Acknowledgments** (`README.md`, `docs/README.md` and `README.ja.md`): Rewrote the description of AI
+  use. It now names Claude Code for VS Code Opus 5.5 Medium and OpenAI ChatGPT 6.2 Sol and lists what
+  they were used for. The ChatGPT 5.2, Claude Code Opus 4.5, LM Studio gemma-2-27b and llama.cpp entries
+  were removed; the R 4.4.2 entry is kept.
+
 ## [0.8.1] - 2026-12-12
 
 Fixes `geometric_rand()` and `nbinom_rand()` under libstdc++ (GCC). **No public signature

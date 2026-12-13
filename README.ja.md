@@ -249,9 +249,9 @@ xdg-open doc/html/index.html  # Linux
 
 ## 動作確認環境
 
-- macOS + Apple Clang 17.0.0
-- macOS + GCC 15 (Homebrew)
-- Ubuntu 24.04 ARM64 + GCC 13.3.0
+- macOS + Apple clang version 21.0.0 (clang-2100.4.1.1)
+- macOS + g++-16 (Homebrew GCC 16.2.0) 16.2.0
+- Ubuntu 24.04 g++-13 (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
 
 ## 開発の目的
 
@@ -277,13 +277,21 @@ xdg-open doc/html/index.html  # Linux
 
 ## 謝辞
 
-このプロジェクトの開発には以下のツールと AI を活用しています:
+このプロジェクトの開発には以下のツールを活用しています:
 
 - **R version 4.4.2** Rによって計算結果との比較テスト
-- **OpenAI ChatGPT 5.2** - ドキュメント類の構文確認、説明不足の確認
-- **Claude Code for VS Code Opus 4.5** - Google Test 用コードの生成、サンプルコードの修正、リファクタリング
-- **LM Studio google/gemma-2-27b** - ドキュメント類の構文確認、説明不足の確認
-- **llmama.cpp/gemma-2-27b** - 統合ビルドとエラーログの管理
+
+英語を母語としないため, 次の用途で AI ツールを使いました.
+
+- **Claude Code for VS Code Opus 5.5 Medium**
+- **OpenAI ChatGPT 6.2 Sol**
+
+用途:
+
+- 長い英文 (ドキュメントやコメント) の添削と, 日本語版から英語版への訳し漏れのチェック
+- 適切な関数名, 変数名の候補の提案
+- Google Test のテストコードのテンプレート作成. エッジケースなどのテストは手で追加しています
+- API仕様変更に伴うサンプルコードのリファクタリング項目のリストアップ
 
 ---
 

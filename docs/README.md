@@ -216,9 +216,9 @@ xdg-open doc/html/index.html  # Linux
 
 ## Tested Environments
 
-- macOS + Apple Clang 17.0.0
-- macOS + GCC 15 (Homebrew)
-- Ubuntu 24.04 ARM64 + GCC 13.3.0
+- macOS + Apple clang version 21.0.0 (clang-2100.4.1.1)
+- macOS + g++-16 (Homebrew GCC 16.2.0) 16.2.0
+- Ubuntu 24.04 g++-13 (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
 
 ## Development Purpose
 
@@ -246,12 +246,22 @@ For details, see [Contributing Guide](CONTRIBUTING.md).
 
 ## Acknowledgments
 
-The following tools and AI were used in developing this project:
+English is not my native language, so I used AI tools for the following
+purposes.
 
-- **OpenAI ChatGPT 5.2** - Syntax checking and completeness review of documentation
-- **Claude Code for VS Code Opus 4.5** - Google Test code generation, sample code fixes, refactoring
-- **LM Studio google/gemma-2-27b** - Syntax checking and completeness review of documentation
-- **llama.cpp** - Integrated build and error log management
+- **Claude Code for VS Code Opus 5.5 Medium**
+- **OpenAI ChatGPT 6.2 Sol**
+
+Uses:
+
+- Proofreading long English text (documentation and comments), and checking
+  the English version for passages missed in translation from the Japanese
+  version
+- Suggesting candidate names for functions and variables
+- Creating templates for the Google Test code. Tests for edge cases and
+  similar cases were added by hand
+- Listing the refactoring items for the sample code that followed API
+  specification changes
 
 ---
 
