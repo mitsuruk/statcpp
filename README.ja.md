@@ -19,7 +19,9 @@ C++17 ヘッダーオンリー統計ライブラリ
 | --- | --- | --- |
 | C++ ライブラリ | **statcpp** (このリポジトリ) | C++17 ヘッダーオンリー統計ライブラリ (390 関数) |
 | UNIX CLI | [statcppCLI](https://github.com/mitsuruk/statcppCLI) | UNIX パイプライン向けコマンドラインツール |
-| SQL (SQLite3) | [sqlite3-stats](https://github.com/mitsuruk/sqlite3-stats) | SQLite3 ロード可能な拡張機能 (249 関数) |
+| SQL (SQLite3) | [sqlite3-stats](https://github.com/mitsuruk/sqlite3-stats) | SQLite3 ロード可能な拡張機能 (258 関数) |
+| SQL (DuckDB 2.x) | [DuckDB2-stats](https://github.com/mitsuruk/DuckDB2-stats) | DuckDB v2.0.1 ロード可能な拡張機能 (259 関数) |
+| SQL (DuckDB 1.5) | [DuckDB-stats](https://github.com/mitsuruk/DuckDB-stats) | DuckDB v1.5.6 ロード可能な拡張機能 (259 関数、凍結予定) |
 
 ## 概要
 

@@ -19,7 +19,9 @@ C++17 Header-only Statistics Library
 | --- | --- | --- |
 | C++ library | **statcpp** (this repo) | C++17 header-only statistics library (390 functions) |
 | UNIX CLI | [statcppCLI](https://github.com/mitsuruk/statcppCLI) | Command-line interface for UNIX pipelines |
-| SQL (SQLite3) | [sqlite3-stats](https://github.com/mitsuruk/sqlite3-stats) | SQLite3 loadable extension (249 functions) |
+| SQL (SQLite3) | [sqlite3-stats](https://github.com/mitsuruk/sqlite3-stats) | SQLite3 loadable extension (258 functions) |
+| SQL (DuckDB 2.x) | [DuckDB2-stats](https://github.com/mitsuruk/DuckDB2-stats) | DuckDB v2.0.1 loadable extension (259 functions) |
+| SQL (DuckDB 1.5) | [DuckDB-stats](https://github.com/mitsuruk/DuckDB-stats) | DuckDB v1.5.6 loadable extension (259 functions, to be frozen) |
 
 ## Overview
 
